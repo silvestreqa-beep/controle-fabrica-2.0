@@ -1,0 +1,1957 @@
+// Adaptador Supabase para Controle Fábrica 2.0
+// Mantém a interface api(acao, ...args) esperada pelo index.html, substituindo o backend Google Apps Script por Supabase (PostgreSQL + Auth + Edge Functions).
+(() => {
+  if (!window.supabase || typeof SUPABASE_URL === "undefined") {
+    throw new Error("Supabase SDK ou config.js não carregados.");
+  }
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  });
+  window.sb = sb;
+
+  // ---- Helpers de conversão ----
+  const sn = v => (v === false ? "NÃO" : v === true ? "SIM" : "");
+  const toBool = (v, def = true) => {
+    if (typeof v === "boolean") return v;
+    const s = String(v ?? "").trim().toUpperCase();
+    if (!s) return def;
+    return !["NÃO", "NAO", "FALSE", "0", "N"].includes(s);
+  };
+  const iso = v => (v ? String(v).slice(0, 10) : "");
+  const hhmm = v => (v ? String(v).slice(0, 5) : "");
+  const num = v => (v === "" || v == null ? null : Number(v));
+  const txt = v => (v == null || String(v).trim() === "" ? null : String(v).trim());
+  const uid = p => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const uiPerfil = p => (p === "FROTA" ? "FROTAS" : p);
+  const normUsuario = u => String(u || "").trim().toLowerCase();
+  const emailDe = u => {
+    const s = normUsuario(u);
+    return s.includes("@") ? s : `${s}@controlefabrica.app`;
+  };
+  const spAgora = () => new Date().toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 16);
+
+  function err(msg) {
+    return Object.assign(new Error(msg), { _sbMsg: msg });
+  }
+
+  function chk(res) {
+    if (res.error) {
+      if (res.error.code === "42501" || res.error.status === 401) throw err("Sem permissão ou sessão expirada.");
+      throw err(res.error.message || "Erro no banco de dados.");
+    }
+    return res.data;
+  }
+
+  async function edgeAuth(acao, args = []) {
+    const { data: { session } } = await sb.auth.getSession();
+    const headers = { "Content-Type": "application/json", apikey: SUPABASE_KEY };
+    if (session?.access_token) headers.Authorization = "Bearer " + session.access_token;
+    const r = await fetch(ADMIN_AUTH_URL, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ acao, args }),
+    });
+    const j = await r.json();
+    if (!j.ok) {
+      if (j.erro === "SESSAO_EXPIRADA") throw err("SESSAO_EXPIRADA");
+      throw err(j.erro || "Erro de autenticação.");
+    }
+    return j.dados;
+  }
+
+  async function meuPerfil(forcar = false) {
+    if (!forcar && window._cfPerfilCache) return window._cfPerfilCache;
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) throw err("SESSAO_EXPIRADA");
+    const data = chk(await sb.from("perfis").select("*").eq("user_id", user.id).maybeSingle());
+    if (!data || !data.ativo) throw err("SESSAO_EXPIRADA");
+    window._cfPerfilCache = data;
+    return data;
+  }
+
+  async function registrarLog(modulo, acao, resumo) {
+    try {
+      const p = await meuPerfil();
+      if (!p || p.perfil === "VISITANTE") return;
+      await sb.from("atividade_log").insert({
+        data_hora_texto: spAgora(),
+        usuario: p.usuario,
+        perfil: p.perfil,
+        modulo,
+        acao,
+        resumo,
+      });
+    } catch { /* log nunca bloqueia a operação */ }
+  }
+
+  // ---- Mapeadores de tabelas ----
+  const mapPessoaOut = r => ({
+    NOME: r.nome || "",
+    EQUIPE: r.equipe || "",
+    "FUNÇÃO": r.funcao || "",
+    "CLASSIFICAÇÃO": r.classificacao || "",
+    EMPRESA: r.empresa || "",
+    TC: r.tc || "",
+    "OBSERVAÇÃO PADRÃO": r.observacao_padrao || "",
+    ATIVO: r.ativo === false ? "NÃO" : "SIM",
+    "DESLIGADO EM": iso(r.desligado_em),
+  });
+  const mapPessoaIn = r => ({
+    nome: String(r.NOME || "").trim(),
+    equipe: txt(r.EQUIPE),
+    funcao: txt(r["FUNÇÃO"]),
+    classificacao: txt(r["CLASSIFICAÇÃO"]),
+    empresa: txt(r.EMPRESA),
+    tc: txt(r.TC),
+    observacao_padrao: txt(r["OBSERVAÇÃO PADRÃO"]),
+    ativo: toBool(r.ATIVO, true),
+    desligado_em: txt(r["DESLIGADO EM"]),
+  });
+
+  const mapObraOut = r => ({
+    "ABREVIAÇÃO": r.abreviacao || "",
+    NOME: r.nome || "",
+    LOCAL: r.local_obra || "",
+    "OBSERVAÇÃO": r.observacao || "",
+    ETAPAS: r.etapas || "",
+    ATIVA: r.ativa === false ? "NÃO" : "SIM",
+    "CÓDIGO": r.codigo || "",
+    TIPO: r.tipo || "",
+    FINALIZADA_EM: iso(r.finalizada_em),
+    CONTRATANTE: r.contratante || "",
+    CLIENTE_FINAL: r.cliente_final || "",
+    PROPOSTA_REF: r.proposta_ref || "",
+    CONTRATO: r.contrato || "",
+    ORDEM_COMPRA: r.ordem_compra || "",
+    TEM_MONTAGEM: !!r.tem_montagem,
+  });
+  const mapObraIn = r => ({
+    abreviacao: String(r["ABREVIAÇÃO"] || "").trim(),
+    nome: txt(r.NOME),
+    local_obra: txt(r.LOCAL),
+    observacao: txt(r["OBSERVAÇÃO"]),
+    etapas: txt(r.ETAPAS),
+    ativa: toBool(r.ATIVA, true),
+    codigo: txt(r["CÓDIGO"]),
+    tipo: txt(r.TIPO),
+    finalizada_em: txt(r.FINALIZADA_EM),
+    contratante: txt(r.CONTRATANTE),
+    cliente_final: txt(r.CLIENTE_FINAL),
+    ...(r.PROPOSTA_REF !== undefined ? { proposta_ref: txt(r.PROPOSTA_REF) } : {}),
+    ...(r.CONTRATO !== undefined ? { contrato: txt(r.CONTRATO) } : {}),
+    ...(r.ORDEM_COMPRA !== undefined ? { ordem_compra: txt(r.ORDEM_COMPRA) } : {}),
+    ...(r.TEM_MONTAGEM !== undefined ? { tem_montagem: toBool(r.TEM_MONTAGEM, false) } : {}),
+  });
+
+  const mapFuncaoOut = r => ({ "FUNÇÃO": r.funcao || "", GRUPO: r.grupo || "" });
+  const mapFuncaoIn = r => ({ funcao: String(r["FUNÇÃO"] || "").trim(), grupo: txt(r.GRUPO) });
+
+  const mapSitOut = r => ({
+    "SITUAÇÃO": r.situacao || "",
+    "CONTA NO TOTAL": r.conta_no_total === false ? "NÃO" : "SIM",
+    CATEGORIA: r.categoria || "",
+    COR: r.cor || "",
+  });
+  const mapSitIn = r => ({
+    situacao: String(r["SITUAÇÃO"] || "").trim(),
+    conta_no_total: toBool(r["CONTA NO TOTAL"], true),
+    categoria: txt(r.CATEGORIA),
+    cor: txt(r.COR),
+  });
+
+  const mapListaOut = r => ({ ID: r.id, EQUIPE: r.equipe || "", EMPRESA: r.empresa || "", TC: r.tc || "" });
+  const mapAtivOut = r => ({ ATIVIDADE: r.atividade || "", ATIVA: r.ativa === false ? "NÃO" : "SIM" });
+
+  const mapApontOut = r => ({
+    DATA: iso(r.data),
+    NOME: r.nome || "",
+    EQUIPE: r.equipe || "",
+    "FUNÇÃO": r.funcao || "",
+    "CLASSIFICAÇÃO": r.classificacao || "",
+    EMPRESA: r.empresa || "",
+    TC: r.tc || "",
+    "MANHÃ": r.manha || "",
+    "OBRA MANHÃ": r.obra_manha || "",
+    "ATIVIDADE MANHÃ": r.atividade_manha || "",
+    TARDE: r.tarde || "",
+    "OBRA TARDE": r.obra_tarde || "",
+    "ATIVIDADE TARDE": r.atividade_tarde || "",
+    TAREFA: r.tarefa || "",
+    "OBSERVAÇÃO": r.observacao || "",
+  });
+  const mapApontIn = (dataISO, r) => ({
+    data: dataISO,
+    nome: r.NOME,
+    equipe: txt(r.EQUIPE),
+    funcao: txt(r["FUNÇÃO"]),
+    classificacao: txt(r["CLASSIFICAÇÃO"]),
+    empresa: txt(r.EMPRESA),
+    tc: txt(r.TC),
+    manha: txt(r["MANHÃ"]),
+    obra_manha: txt(r["OBRA MANHÃ"]),
+    atividade_manha: txt(r["ATIVIDADE MANHÃ"]),
+    tarde: txt(r.TARDE),
+    obra_tarde: txt(r["OBRA TARDE"]),
+    atividade_tarde: txt(r["ATIVIDADE TARDE"]),
+    tarefa: txt(r.TAREFA),
+    observacao: txt(r["OBSERVAÇÃO"]),
+  });
+
+  const mapConcretoOut = r => ({
+    ID: r.id,
+    DATA: iso(r.data),
+    VOLUME: r.volume == null ? "" : Number(r.volume),
+    FORNECEDOR: r.fornecedor || "",
+    "OBSERVAÇÕES": r.observacoes || "",
+  });
+
+  const mapVeicOut = r => {
+    const extra = r.dados && typeof r.dados === "object" ? { ...r.dados } : {};
+    const vendido = extra._vendido === true;
+    delete extra._vendido;
+    return {
+      ID: r.id,
+      "CÓDIGO": r.codigo || "",
+      PLACA: r.placa || "",
+      "DESCRIÇÃO": r.descricao || "",
+      CATEGORIA: r.categoria || "",
+      EMPRESA: r.empresa || "",
+      ANO: r.ano || "",
+      "PREÇO FIPE": r.preco_fipe ?? "",
+      "VALOR AQUISIÇÃO": r.valor_aquisicao ?? "",
+      "DATA AQUISIÇÃO": iso(r.data_aquisicao),
+      "ALUGUEL MENSAL": r.aluguel_mensal ?? "",
+      "VINCULADO A": r.vinculado_a || "",
+      ATIVO: vendido ? "VENDIDO" : r.ativo === false ? "NÃO" : "SIM",
+      FOTO: r.foto || "",
+      "OBSERVAÇÕES": r.observacoes || "",
+      DADOS: Object.keys(extra).length ? JSON.stringify(extra) : "",
+    };
+  };
+
+  const mapMotOut = r => ({
+    ID: r.id,
+    NOME: r.nome || "",
+    EMPRESA: r.empresa || "",
+    "OBSERVAÇÃO": r.observacao || "",
+    ATIVO: r.ativo === false ? "NÃO" : "SIM",
+    TIPO: r.tipo || "PROFISSIONAL",
+  });
+
+  const mapFrotaApontOut = r => ({
+    DATA: iso(r.data),
+    "VEÍCULO": r.veiculo || "",
+    OBRAS: r.obras || "",
+    MOTORISTA: r.motorista || "",
+    "OBSERVAÇÃO": r.observacao || "",
+    ATIVIDADES: r.atividades || "",
+    LOCAL: r.local_obra || "",
+    DETALHES: r.detalhes || "",
+    INICIO: hhmm(r.inicio),
+    FIM: hhmm(r.fim),
+    STATUS: r.status || "",
+    INDISP_MOTIVO: r.indisp_motivo || "",
+    INDISP_PREVISAO: iso(r.indisp_previsao),
+    INDISP_RESP: r.indisp_resp || "",
+    FIM_DIA_SEGUINTE: r.fim_dia_seguinte ? "SIM" : "",
+    DATA_FIM: iso(r.data_fim),
+    ATIV: r.atividade || "",
+  });
+
+  const mapCustoOut = r => ({
+    ID: r.id,
+    DATA: iso(r.data),
+    "VEÍCULO": r.veiculo || "",
+    TIPO: r.tipo || "",
+    "DESCRIÇÃO": r.descricao || "",
+    VALOR: r.valor == null ? 0 : Number(r.valor),
+  });
+
+  const mapSolicOut = r => ({
+    ID: r.id,
+    DATA: iso(r.data),
+    "VEÍCULO": r.veiculo || "",
+    MATERIAL: r.material || "",
+    NUMERO: r.numero || "",
+    PRIORIDADE: r.prioridade || "média",
+    STATUS: r.status || "Solicitado",
+  });
+
+  const mapInstrOut = r => ({
+    ID: r.id,
+    TAG: r.tag || "",
+    EQUIPAMENTO: r.equipamento || "",
+    "CÓDIGO": r.codigo || "",
+    MARCA: r.marca || "",
+    "NÚMERO": r.numero || "",
+    "SITUAÇÃO": r.situacao || "",
+    DATA: iso(r.data),
+    VENCIMENTO: iso(r.vencimento),
+    CERTIFICADO: r.certificado || "",
+    "RESPONSÁVEL": r.responsavel || "",
+    ATIVO: r.ativo === false ? "NÃO" : "SIM",
+    "OBSERVAÇÃO": r.observacao || "",
+    "OBRA/LOCAL": r.obra_local || "",
+    "USUÁRIO RESPONSÁVEL": r.usuario_responsavel || "",
+    "LABORATÓRIO": r.laboratorio || "",
+    "FREQUÊNCIA (MESES)": r.frequencia_meses ?? "",
+  });
+
+  // Qual_Pecas: reconstrói todas as 58 colunas a partir de valores.linha (ou colunas estruturadas)
+  const PECA_COLS = (window.COLUNAS_PECAS || []).map(([c]) => c);
+  function mapPecaOut(r) {
+    const out = {};
+    const arr = r.valores && Array.isArray(r.valores.linha) ? r.valores.linha : null;
+    if (arr && PECA_COLS.length) {
+      PECA_COLS.forEach((col, idx) => {
+        out[col] = arr[idx] ?? "";
+      });
+    }
+    const over = {
+      ID: r.id,
+      OBRA: r.obra ?? out.OBRA ?? "",
+      ORDEM: r.ordem ?? out.ORDEM ?? "",
+      NOTA: r.nota ?? out.NOTA ?? "",
+      DATA: iso(r.data) || out.DATA || "",
+      "NOME DO PROJETO": r.nome_projeto ?? out["NOME DO PROJETO"] ?? "",
+      "O.C.": r.oc ?? out["O.C."] ?? "",
+      LOCAL: r.local_peca ?? out.LOCAL ?? "",
+      "NOME DA PEÇA": r.nome_peca ?? out["NOME DA PEÇA"] ?? "",
+      PLANNIX: r.planix ?? out.PLANNIX ?? "",
+      "ETAPAS DE CONCRETAGEM": r.etapas ?? out["ETAPAS DE CONCRETAGEM"] ?? "",
+      QTD: r.qtd ?? out.QTD ?? "",
+      "VOLUME PEÇA (m³)": r.volume_peca ?? out["VOLUME PEÇA (m³)"] ?? "",
+      "VOLUME NOTA (m³)": r.volume_nota ?? out["VOLUME NOTA (m³)"] ?? "",
+      "FCK PROJETO": r.fck_projeto ?? out["FCK PROJETO"] ?? "",
+      "SLUMP LOCAL": r.slump_local ?? out["SLUMP LOCAL"] ?? "",
+      "DATA ENVIO": iso(r.data_envio) || out["DATA ENVIO"] || "",
+      CARGA: r.carga ?? out.CARGA ?? "",
+      "DATA ENTREGA": iso(r.data_entrega) || out["DATA ENTREGA"] || "",
+      "NOTA FATURAMENTO": r.nota_faturamento ?? out["NOTA FATURAMENTO"] ?? "",
+      "APROVAÇÃO": r.aprovacao ?? out["APROVAÇÃO"] ?? "",
+      "OBSERVAÇÃO": r.observacao ?? out["OBSERVAÇÃO"] ?? "",
+    };
+    const final = { ...out, ...over };
+    // Normaliza decimais com vírgula vindos da importação da planilha para campos numéricos
+    ["QTD", "VOLUME PEÇA (m³)", "VOLUME NOTA (m³)", "FCK PROJETO", "FCK RODADO", "ÁGUA RETIDA", "ÁGUA ADICIONADA",
+     "EXC HORAS", "EXC DIAS", "EXC CARGA", "EXC RESIST", "R7 CARGA", "R7 RESIST", "R28 CARGA", "R28 RESIST"].forEach(k => {
+      if (typeof final[k] === "string" && /^\d+,\d+$/.test(final[k].trim())) {
+        final[k] = final[k].trim().replace(",", ".");
+      }
+    });
+    return final;
+  }
+
+  function mapPecaIn(p, id) {
+    const obj = { ...p, ID: id };
+    const linha = PECA_COLS.map(col => (obj[col] == null ? "" : String(obj[col])));
+    return {
+      id,
+      obra: txt(obj.OBRA),
+      ordem: txt(obj.ORDEM),
+      nota: txt(obj.NOTA),
+      data: txt(obj.DATA),
+      nome_projeto: txt(obj["NOME DO PROJETO"]),
+      oc: txt(obj["O.C."]),
+      local_peca: txt(obj.LOCAL),
+      nome_peca: txt(obj["NOME DA PEÇA"]),
+      planix: txt(obj.PLANNIX),
+      etapas: txt(obj["ETAPAS DE CONCRETAGEM"]),
+      qtd: num(obj.QTD),
+      volume_peca: num(obj["VOLUME PEÇA (m³)"]),
+      volume_nota: num(obj["VOLUME NOTA (m³)"]),
+      fck_projeto: txt(obj["FCK PROJETO"]),
+      slump_local: txt(obj["SLUMP LOCAL"]),
+      data_envio: txt(obj["DATA ENVIO"]),
+      carga: txt(obj.CARGA),
+      data_entrega: txt(obj["DATA ENTREGA"]),
+      nota_faturamento: txt(obj["NOTA FATURAMENTO"]),
+      aprovacao: txt(obj["APROVAÇÃO"]),
+      observacao: txt(obj["OBSERVAÇÃO"]),
+      valores: { linha },
+    };
+  }
+
+  const mapEmpresaOut = (r, comLogo = false) => ({
+    ID: r.id,
+    NOME: r.nome || "",
+    TIPO: r.tipo || "CLIENTE",
+    ...(comLogo ? { LOGO: r.logo || "" } : {}),
+    "OBSERVAÇÃO": r.observacao || "",
+    ATIVA: r.ativa === false ? "NÃO" : "SIM",
+  });
+
+  // ---- Cache de Cadastros ----
+  async function carregarCadastros() {
+    const [pes, obr, fun, sit, lis, ati] = await Promise.all([
+      sb.from("pessoas").select("*").order("nome"),
+      sb.from("obras").select("*").order("abreviacao"),
+      sb.from("funcoes").select("*").order("funcao"),
+      sb.from("situacoes").select("*").order("situacao"),
+      sb.from("listas").select("*").order("id"),
+      sb.from("atividades").select("*").order("atividade"),
+    ]);
+    return {
+      pessoas: chk(pes).map(mapPessoaOut),
+      obras: chk(obr).map(mapObraOut),
+      funcoes: chk(fun).map(mapFuncaoOut),
+      situacoes: chk(sit).map(mapSitOut),
+      listas: chk(lis).map(mapListaOut),
+      atividades: chk(ati).map(mapAtivOut),
+    };
+  }
+
+  async function calcularResumo(dataISO, { turno = "MANHÃ", funcao = "TODAS", tc = "TODOS" } = {}) {
+    const [cadAtual, diaRows] = await Promise.all([
+      window.cad ? Promise.resolve(window.cad) : carregarCadastros(),
+      chk(await sb.from("apontamentos").select("*").eq("data", dataISO)).map(mapApontOut),
+    ]);
+    const sitMap = Object.fromEntries(cadAtual.situacoes.map(s => [s["SITUAÇÃO"], s]));
+    const fnGrupo = Object.fromEntries(cadAtual.funcoes.map(f => [f["FUNÇÃO"], f.GRUPO || "SEM GRUPO"]));
+    const porNome = Object.fromEntries(diaRows.map(l => [l.NOME, l]));
+    const ativos = cadAtual.pessoas.filter(p => p.ATIVO !== "NÃO");
+    const ativosSet = new Set(ativos.map(p => p.NOME));
+
+    const todosDoDia = ativos.map(p => porNome[p.NOME] || {
+      NOME: p.NOME, EQUIPE: p.EQUIPE, "FUNÇÃO": p["FUNÇÃO"], TC: p.TC, "MANHÃ": "", TARDE: "", "OBSERVAÇÃO": "",
+    }).concat(diaRows.filter(l => !ativosSet.has(l.NOME) && (l["MANHÃ"] || l.TARDE)));
+
+    const semApontamento = [];
+    const porTC = {};
+    const ensureTC = k => (porTC[k] ||= { total: 0, presente: 0, falta: 0, atestado: 0, outros: 0, feriasAfast: 0, pct: 0 });
+    const gruposMap = new Map();
+    const ausencias = { total: 0, naTaxa: 0, fora: 0, porMotivo: {}, pessoas: [] };
+    const direta = { total: 0, presente: 0 };
+    let presentes = 0;
+
+    for (const l of todosDoDia) {
+      const fn = l["FUNÇÃO"] || "(sem função)";
+      const tcVal = l.TC || "(sem TC)";
+      if (funcao !== "TODAS" && fn !== funcao) continue;
+      if (tc !== "TODOS" && tcVal !== tc) continue;
+
+      const s = String(l[turno] || "").trim();
+      if (!s) {
+        semApontamento.push({ nome: l.NOME, funcao: l["FUNÇÃO"] || "" });
+        continue;
+      }
+
+      const info = sitMap[s] || { "CONTA NO TOTAL": "SIM", CATEGORIA: "OUTRO" };
+      const conta = info["CONTA NO TOTAL"] !== "NÃO";
+      const cat = String(info.CATEGORIA || "OUTRO").toUpperCase();
+      const ehPresente = cat === "PRESENTE";
+      const ehFalta = cat === "FALTA";
+      const ehAtest = cat === "ATESTADO";
+      const ehFeriasAfast = cat === "FÉRIAS" || cat === "AFASTADO";
+
+      const rowTC = ensureTC(tcVal);
+      if (conta) rowTC.total++;
+      if (ehPresente) {
+        rowTC.presente++;
+        presentes++;
+      } else {
+        ausencias.total++;
+        ausencias.porMotivo[s] = (ausencias.porMotivo[s] || 0) + 1;
+        if (ehFeriasAfast) {
+          rowTC.feriasAfast++;
+          ausencias.fora++;
+        } else {
+          if (conta) ausencias.naTaxa++;
+          if (ehFalta) rowTC.falta++;
+          else if (ehAtest) rowTC.atestado++;
+          else rowTC.outros++;
+        }
+        ausencias.pessoas.push({
+          nome: l.NOME,
+          motivo: s,
+          foraDaTaxa: ehFeriasAfast,
+          falta: ehFalta,
+          equipe: l.EQUIPE || "",
+        });
+      }
+
+      const ehExt = /^OBRA EXTERNA/i.test(String(l["OBSERVAÇÃO"] || ""));
+      const ehTerc = /^TERCEI?RIZAD/i.test(tcVal);
+      const grupoNome = ehExt ? "OBRA EXTERNA" : ehTerc ? "TERCEIRIZADOS" : (fnGrupo[fn] || "SEM GRUPO");
+
+      if (grupoNome === "DIRETA") {
+        if (conta) direta.total++;
+        if (ehPresente) direta.presente++;
+      }
+
+      if (!gruposMap.has(grupoNome)) gruposMap.set(grupoNome, { nome: grupoNome, total: 0, presente: 0, falta: 0, funcoes: new Map() });
+      const g = gruposMap.get(grupoNome);
+      if (conta) g.total++;
+      if (ehPresente) g.presente++;
+      if (ehFalta) g.falta++;
+
+      if (!g.funcoes.has(fn)) g.funcoes.set(fn, { funcao: fn, total: 0, presente: 0, falta: 0, porTC: {} });
+      const gf = g.funcoes.get(fn);
+      if (conta) gf.total++;
+      if (ehPresente) gf.presente++;
+      if (ehFalta) gf.falta++;
+      const gft = (gf.porTC[tcVal] ||= { total: 0, presente: 0, falta: 0 });
+      if (conta) gft.total++;
+      if (ehPresente) gft.presente++;
+      if (ehFalta) gft.falta++;
+    }
+
+    const totalGeral = { total: 0, presente: 0, falta: 0, atestado: 0, outros: 0, feriasAfast: 0, pct: 0 };
+    Object.values(porTC).forEach(v => {
+      v.pct = v.total ? v.presente / v.total : 0;
+      totalGeral.total += v.total;
+      totalGeral.presente += v.presente;
+      totalGeral.falta += v.falta;
+      totalGeral.atestado += v.atestado;
+      totalGeral.outros += v.outros;
+      totalGeral.feriasAfast += v.feriasAfast;
+    });
+    totalGeral.pct = totalGeral.total ? totalGeral.presente / totalGeral.total : 0;
+    porTC.TOTAL = totalGeral;
+
+    const ordemGrupos = ["DIRETA", "INDIRETA", "LOGÍSTICA", "SEM GRUPO", "OBRA EXTERNA", "TERCEIRIZADOS"];
+    const grupos = [...gruposMap.values()]
+      .sort((a, b) => {
+        const ia = ordemGrupos.indexOf(a.nome), ib = ordemGrupos.indexOf(b.nome);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.nome.localeCompare(b.nome, "pt-BR");
+      })
+      .map(g => ({
+        nome: g.nome,
+        total: g.total,
+        presente: g.presente,
+        falta: g.falta,
+        linhas: [...g.funcoes.values()].sort((a, b) => a.funcao.localeCompare(b.funcao, "pt-BR")),
+      }));
+
+    return {
+      cards: { presentes, direta, ausencias, taxa: totalGeral.pct },
+      porTC,
+      grupos,
+      semApontamento,
+    };
+  }
+
+  // ---- Mês yyyy-mm -> [inicio, fim] ----
+  function rangeMes(mes) {
+    const [a, m] = mes.split("-").map(Number);
+    const fim = new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
+    return [`${mes}-01`, fim];
+  }
+
+  // ---- Despacho das ações ----
+  window.sbApi = async function sbApi(acao, ...args) {
+    // --- Auth & Usuários ---
+    if (acao === "estado") return edgeAuth("estado");
+
+    if (acao === "criarAdmin") {
+      const [u, s, foto] = args;
+      const d = await edgeAuth("criarAdmin", [u, s, foto || ""]);
+      const { data, error } = await sb.auth.signInWithPassword({ email: d.email, password: String(s) });
+      if (error) throw err(error.message);
+      window._cfPerfilCache = null;
+      return { token: data.session.access_token, usuario: d.usuario, perfil: d.perfil, foto: d.foto || "" };
+    }
+
+    if (acao === "login") {
+      const [u, s] = args;
+      const { data, error } = await sb.auth.signInWithPassword({ email: emailDe(u), password: String(s || "") });
+      if (error) throw err("Usuário ou senha inválidos.");
+      window._cfPerfilCache = null;
+      const p = await meuPerfil(true);
+      return { token: data.session.access_token, usuario: p.usuario, perfil: uiPerfil(p.perfil), foto: p.foto || "" };
+    }
+
+    if (acao === "sair") {
+      window._cfPerfilCache = null;
+      await sb.auth.signOut().catch(() => {});
+      return true;
+    }
+
+    if (acao === "eu") {
+      const p = await meuPerfil(true);
+      return { usuario: p.usuario, nome: p.nome || "", perfil: uiPerfil(p.perfil), foto: p.foto || "" };
+    }
+
+    if (acao === "salvarMeuNome") {
+      const nome = String(args[0] || "").trim().slice(0, 60);
+      const foto = args[1];
+      if (!nome) throw err("Informe o seu nome.");
+      const p = await meuPerfil();
+      const patch = { nome };
+      if (foto !== undefined) patch.foto = foto ? String(foto) : null;
+      chk(await sb.from("perfis").update(patch).eq("user_id", p.user_id));
+      window._cfPerfilCache = null;
+      return { nome, ...(foto !== undefined ? { foto: foto || "" } : {}) };
+    }
+
+    if (acao === "salvarMinhaFoto") {
+      const foto = args[0] ? String(args[0]) : null;
+      if (foto && (foto.length > 30000 || !/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(foto))) {
+        throw err("Foto inválida ou grande demais.");
+      }
+      const p = await meuPerfil();
+      chk(await sb.from("perfis").update({ foto }).eq("user_id", p.user_id));
+      window._cfPerfilCache = null;
+      return { foto: foto || "" };
+    }
+
+    if (acao === "trocarSenha") {
+      const [atual, nova] = args;
+      if (String(nova || "").length < 6) throw err("A nova senha deve ter pelo menos 6 caracteres.");
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user?.email) throw err("SESSAO_EXPIRADA");
+      const { error: vErr } = await sb.auth.signInWithPassword({ email: user.email, password: String(atual || "") });
+      if (vErr) throw err("Senha atual incorreta.");
+      const { error: uErr } = await sb.auth.updateUser({ password: String(nova) });
+      if (uErr) throw err(uErr.message);
+      return true;
+    }
+
+    if (acao === "entrarVisitante") {
+      const d = await edgeAuth("entrarVisitante", args);
+      const { data, error } = await sb.auth.verifyOtp({ token_hash: d.token_hash, type: "magiclink" });
+      if (error || !data.session) throw err(error?.message || "SESSAO_EXPIRADA");
+      window._cfPerfilCache = null;
+      return { token: data.session.access_token, usuario: "visitante", perfil: "VISITANTE" };
+    }
+
+    if (acao === "aceitarConvite") {
+      const [tok, u, s, foto] = args;
+      const d = await edgeAuth("aceitarConvite", [tok, u, s, foto || ""]);
+      const { data, error } = await sb.auth.signInWithPassword({ email: d.email, password: String(s) });
+      if (error || !data.session) throw err(error?.message || "Erro ao entrar.");
+      window._cfPerfilCache = null;
+      return { token: data.session.access_token, usuario: d.usuario, perfil: d.perfil, foto: d.foto || "" };
+    }
+
+    if (["listarUsuarios", "salvarUsuario", "criarConvite", "verConvite", "verLinkVisitante", "gerarLinkVisitante", "revogarLinkVisitante"].includes(acao)) {
+      return edgeAuth(acao, args);
+    }
+
+    // --- Apontamento & Cadastros ---
+    if (acao === "getCadastros") return carregarCadastros();
+
+    if (acao === "getDia") {
+      const dataISO = args[0];
+      return chk(await sb.from("apontamentos").select("*").eq("data", dataISO).order("nome")).map(mapApontOut);
+    }
+
+    if (acao === "salvarDia") {
+      const [dataISO, lista] = args;
+      const apagar = [], gravar = [], desligados = [];
+      for (const r of lista) {
+        if (!r["MANHÃ"] && !r.TARDE && !r["OBSERVAÇÃO"]) apagar.push(r.NOME);
+        else gravar.push(mapApontIn(dataISO, r));
+        if (r["MANHÃ"] === "DESLIGADO" || r.TARDE === "DESLIGADO") desligados.push(r.NOME);
+      }
+      if (apagar.length) {
+        chk(await sb.from("apontamentos").delete().eq("data", dataISO).in("nome", apagar));
+      }
+      if (gravar.length) {
+        chk(await sb.from("apontamentos").upsert(gravar, { onConflict: "data,nome" }));
+      }
+      if (desligados.length) {
+        chk(await sb.from("pessoas").update({ ativo: false, desligado_em: dataISO }).in("nome", desligados));
+      }
+      const [, dm, dd] = dataISO.split("-");
+      await registrarLog("Apontamento", "salvarDia", `salvou o apontamento de ${dd}/${dm} (${lista.length} pessoas)`);
+      return { atualizadas: gravar.length, inseridas: 0, removidas: apagar.length };
+    }
+
+    if (acao === "getResumo") return calcularResumo(args[0], args[1]);
+
+    if (acao === "setGrupoFuncao") {
+      const [funcao, grupo] = args;
+      chk(await sb.from("funcoes").upsert({ funcao, grupo: txt(grupo) }, { onConflict: "funcao" }));
+      await registrarLog("Apontamento", "setGrupoFuncao", `grupo de ${funcao} alterado para ${grupo || "SEM GRUPO"}`);
+      return true;
+    }
+
+    if (acao === "getTabela") {
+      const nome = args[0];
+      if (nome === "Pessoas") return { cabecalho: ["NOME", "EQUIPE", "FUNÇÃO", "CLASSIFICAÇÃO", "EMPRESA", "TC", "OBSERVAÇÃO PADRÃO", "ATIVO", "DESLIGADO EM"], linhas: chk(await sb.from("pessoas").select("*").order("nome")).map(mapPessoaOut) };
+      if (nome === "Obras") return { cabecalho: ["ABREVIAÇÃO", "NOME", "LOCAL", "OBSERVAÇÃO", "ETAPAS", "ATIVA", "CÓDIGO", "TIPO", "FINALIZADA_EM", "CONTRATANTE", "CLIENTE_FINAL"], linhas: chk(await sb.from("obras").select("*").order("abreviacao")).map(mapObraOut) };
+      if (nome === "Funções") return { cabecalho: ["FUNÇÃO", "GRUPO"], linhas: chk(await sb.from("funcoes").select("*").order("funcao")).map(mapFuncaoOut) };
+      if (nome === "Situações") return { cabecalho: ["SITUAÇÃO", "CONTA NO TOTAL", "CATEGORIA", "COR"], linhas: chk(await sb.from("situacoes").select("*").order("situacao")).map(mapSitOut) };
+      if (nome === "Listas") return { cabecalho: ["EQUIPE", "EMPRESA", "TC"], linhas: chk(await sb.from("listas").select("*").order("id")).map(mapListaOut) };
+      if (nome === "Atividades") return { cabecalho: ["ATIVIDADE", "ATIVA"], linhas: chk(await sb.from("atividades").select("*").order("atividade")).map(mapAtivOut) };
+      throw err("Tabela desconhecida: " + nome);
+    }
+
+    if (acao === "salvarTabela") {
+      const [nome, linhasEnv] = args;
+      if (nome === "Pessoas") {
+        const rows = linhasEnv.map(mapPessoaIn).filter(r => r.nome);
+        const atuais = chk(await sb.from("pessoas").select("nome")).map(x => x.nome);
+        const novosSet = new Set(rows.map(r => r.nome));
+        const rem = atuais.filter(n => !novosSet.has(n));
+        if (rows.length) chk(await sb.from("pessoas").upsert(rows, { onConflict: "nome" }));
+        if (rem.length) chk(await sb.from("pessoas").delete().in("nome", rem));
+      } else if (nome === "Obras") {
+        const rows = linhasEnv.map(mapObraIn).filter(r => r.abreviacao);
+        if (rows.length) chk(await sb.from("obras").upsert(rows, { onConflict: "abreviacao" }));
+      } else if (nome === "Funções") {
+        const rows = linhasEnv.map(mapFuncaoIn).filter(r => r.funcao);
+        const atuais = chk(await sb.from("funcoes").select("funcao")).map(x => x.funcao);
+        const novosSet = new Set(rows.map(r => r.funcao));
+        const rem = atuais.filter(n => !novosSet.has(n));
+        if (rows.length) chk(await sb.from("funcoes").upsert(rows, { onConflict: "funcao" }));
+        if (rem.length) chk(await sb.from("funcoes").delete().in("funcao", rem));
+      } else if (nome === "Situações") {
+        const rows = linhasEnv.map(mapSitIn).filter(r => r.situacao);
+        const atuais = chk(await sb.from("situacoes").select("situacao")).map(x => x.situacao);
+        const novosSet = new Set(rows.map(r => r.situacao));
+        const rem = atuais.filter(n => !novosSet.has(n));
+        if (rows.length) chk(await sb.from("situacoes").upsert(rows, { onConflict: "situacao" }));
+        if (rem.length) chk(await sb.from("situacoes").delete().in("situacao", rem));
+      } else if (nome === "Listas") {
+        chk(await sb.from("listas").delete().gte("id", 0));
+        const rows = linhasEnv.map(r => ({ equipe: txt(r.EQUIPE), empresa: txt(r.EMPRESA), tc: txt(r.TC) })).filter(r => r.equipe || r.empresa || r.tc);
+        if (rows.length) chk(await sb.from("listas").insert(rows));
+      } else if (nome === "Atividades") {
+        const rows = linhasEnv.map(r => ({ atividade: String(r.ATIVIDADE || "").trim(), ativa: toBool(r.ATIVA, true) })).filter(r => r.atividade);
+        const atuais = chk(await sb.from("atividades").select("atividade")).map(x => x.atividade);
+        const novosSet = new Set(rows.map(r => r.atividade));
+        const rem = atuais.filter(n => !novosSet.has(n));
+        if (rows.length) chk(await sb.from("atividades").upsert(rows, { onConflict: "atividade" }));
+        if (rem.length) chk(await sb.from("atividades").delete().in("atividade", rem));
+      }
+      await registrarLog("Cadastros", "salvarTabela", `atualizou cadastro de ${nome}`);
+      return true;
+    }
+
+    if (acao === "getHistorico") {
+      const [nome, mes] = args;
+      const [de, ate] = rangeMes(mes);
+      return chk(await sb.from("apontamentos").select("*").eq("nome", nome).gte("data", de).lte("data", ate).order("data")).map(mapApontOut);
+    }
+
+    if (acao === "exportar") {
+      const [de, ate] = args;
+      // Busca paginada automática se passar de 1000 linhas
+      let apont = [], off = 0;
+      while (true) {
+        const lote = chk(await sb.from("apontamentos").select("*").gte("data", de).lte("data", ate).order("data").order("nome").range(off, off + 999));
+        apont.push(...lote.map(mapApontOut));
+        if (lote.length < 1000) break;
+        off += 1000;
+      }
+      const c = await carregarCadastros();
+      return {
+        apontamentos: apont,
+        pessoas: { cabecalho: ["NOME", "EQUIPE", "FUNÇÃO", "CLASSIFICAÇÃO", "EMPRESA", "TC", "OBSERVAÇÃO PADRÃO", "ATIVO", "DESLIGADO EM"], linhas: c.pessoas },
+        obras: { cabecalho: ["ABREVIAÇÃO", "NOME", "LOCAL", "OBSERVAÇÃO", "ETAPAS", "ATIVA", "CÓDIGO", "TIPO", "FINALIZADA_EM", "CONTRATANTE", "CLIENTE_FINAL"], linhas: c.obras },
+        funcoes: { cabecalho: ["FUNÇÃO", "GRUPO"], linhas: c.funcoes },
+        situacoes: { cabecalho: ["SITUAÇÃO", "CONTA NO TOTAL", "CATEGORIA", "COR"], linhas: c.situacoes },
+      };
+    }
+
+    // --- Concreto ---
+    if (acao === "getConcreto") {
+      return chk(await sb.from("concreto").select("*").order("data")).map(mapConcretoOut);
+    }
+    if (acao === "salvarConcreto") {
+      const c = args[0];
+      const id = c.ID || uid("c");
+      const row = { id, data: c.DATA, volume: Number(c.VOLUME), fornecedor: txt(c.FORNECEDOR), observacoes: txt(c["OBSERVAÇÕES"]) };
+      const saved = chk(await sb.from("concreto").upsert(row, { onConflict: "id" }).select().single());
+      await registrarLog("Concreto", "salvarConcreto", `lançou ${String(row.volume).replace(".", ",")} m³ em ${c.DATA}`);
+      return mapConcretoOut(saved);
+    }
+    if (acao === "excluirConcreto") {
+      chk(await sb.from("concreto").delete().eq("id", args[0]));
+      await registrarLog("Concreto", "excluirConcreto", `excluiu lançamento ${args[0]}`);
+      return true;
+    }
+    if (acao === "importarConcreto") {
+      const lista = args[0] || [];
+      const existentes = new Set(chk(await sb.from("concreto").select("id")).map(x => x.id));
+      const novos = lista.filter(x => !x.ID || !existentes.has(x.ID)).map(x => ({
+        id: x.ID || uid("c"), data: x.DATA, volume: Number(x.VOLUME), fornecedor: txt(x.FORNECEDOR), observacoes: txt(x["OBSERVAÇÕES"]),
+      }));
+      if (novos.length) chk(await sb.from("concreto").insert(novos));
+      return { importados: novos.length, ignorados: lista.length - novos.length };
+    }
+
+    // --- Logística / Frota ---
+    if (acao === "getFrota") {
+      const dataRDA = args[0];
+      const [veic, mot, pes, obr, rda] = await Promise.all([
+        sb.from("frota_veiculos").select("*"),
+        sb.from("frota_motoristas").select("*"),
+        sb.from("pessoas").select("nome, funcao, ativo"),
+        sb.from("obras").select("*"),
+        dataRDA ? sb.from("frota_rda").select("*").eq("data", dataRDA).maybeSingle() : Promise.resolve({ data: null }),
+      ]);
+      const motoristasPessoas = chk(pes)
+        .filter(p => p.ativo !== false && /MOTORISTA|OPERADOR/i.test(p.funcao || ""))
+        .map(p => p.nome)
+        .sort((a, b) => a.localeCompare(b, "pt-BR"));
+      const obras = chk(obr).filter(o => o.ativa !== false).map(o => ({
+        "ABREVIAÇÃO": o.abreviacao,
+        NOME: o.nome || "",
+        ETAPAS: o.etapas ? o.etapas.split(";").map(s => s.trim()).filter(Boolean) : [],
+      }));
+      let rdaObj = { existe: false };
+      if (rda?.data) {
+        const d = rda.data;
+        const fotos = chk(await sb.from("frota_fotos").select("*").eq("data", d.data));
+        const fotosOcorrencias = {};
+        fotos.forEach(f => { (fotosOcorrencias[f.ocorrencia] ||= []).push({ id: f.id, foto: f.foto }); });
+        rdaObj = {
+          existe: true,
+          empresa: d.empresa || "",
+          responsavel: d.responsavel || "",
+          colaboradores: d.colaboradores || "",
+          semSolicitacoes: d.sem_solicitacoes === "SIM" || d.sem_solicitacoes === true,
+          solicitacoes: d.solicitacoes ? JSON.parse(d.solicitacoes) : [],
+          ocorrencias: d.ocorrencias ? JSON.parse(d.ocorrencias) : [],
+          pendencias: d.pendencias ? JSON.parse(d.pendencias) : [],
+          fotos: d.fotos ? JSON.parse(d.fotos) : {},
+          supervisao: d.supervisao || "",
+          fotosOcorrencias,
+        };
+      }
+      return {
+        veiculos: chk(veic).map(mapVeicOut),
+        motoristas: chk(mot).map(mapMotOut),
+        motoristasPessoas,
+        obras,
+        rda: rdaObj,
+      };
+    }
+
+    if (acao === "getFrotaMes") {
+      const [mes, soApont] = args;
+      const [de, ate] = rangeMes(mes);
+      const ap = chk(await sb.from("frota_apontamentos").select("*").gte("data", de).lte("data", ate).order("data")).map(mapFrotaApontOut);
+      if (soApont) return { apontamentos: ap, custos: [], solicitacoes: [] };
+      const [cu, so] = await Promise.all([
+        sb.from("frota_custos").select("*").gte("data", de).lte("data", ate),
+        sb.from("frota_solicitacoes").select("*").gte("data", de).lte("data", ate),
+      ]);
+      return { apontamentos: ap, custos: chk(cu).map(mapCustoOut), solicitacoes: chk(so).map(mapSolicOut) };
+    }
+
+    if (acao === "getFrotaDia") {
+      return chk(await sb.from("frota_apontamentos").select("*").eq("data", args[0])).map(mapFrotaApontOut);
+    }
+
+    if (acao === "salvarFrotaDia") {
+      const [dataISO, linhas] = args;
+      chk(await sb.from("frota_apontamentos").delete().eq("data", dataISO));
+      const rows = (linhas || []).map(l => ({
+        data: dataISO,
+        veiculo: l["VEÍCULO"],
+        obras: txt(l.OBRAS),
+        motorista: txt(l.MOTORISTA),
+        observacao: txt(l["OBSERVAÇÃO"]),
+        atividades: txt(l.ATIVIDADES),
+        local_obra: txt(l.LOCAL),
+        detalhes: txt(l.DETALHES),
+        inicio: txt(l.INICIO),
+        fim: txt(l.FIM),
+        status: txt(l.STATUS),
+        indisp_motivo: txt(l.INDISP_MOTIVO),
+        indisp_previsao: txt(l.INDISP_PREVISAO),
+        indisp_resp: txt(l.INDISP_RESP),
+        fim_dia_seguinte: l.FIM_DIA_SEGUINTE === "SIM",
+        data_fim: txt(l.DATA_FIM),
+        atividade: txt(l.ATIV),
+      }));
+      if (rows.length) chk(await sb.from("frota_apontamentos").upsert(rows, { onConflict: "data,veiculo" }));
+      const [, dm, dd] = dataISO.split("-");
+      await registrarLog("Logística", "salvarFrotaDia", `apontou veículos em ${dd}/${dm}`);
+      return rows.length;
+    }
+
+    if (acao === "salvarEncerramentos") {
+      const encs = args[0] || [];
+      for (const e of encs) {
+        const cur = chk(await sb.from("frota_apontamentos").select("*").eq("data", e.DATA_ORIGEM).eq("veiculo", e["VEÍCULO"]).maybeSingle());
+        if (!cur) continue;
+        let det = {};
+        try { det = cur.detalhes ? JSON.parse(cur.detalhes) : {}; } catch {}
+        det.status = "C";
+        const up = {
+          fim: txt(e.FIM),
+          fim_dia_seguinte: e.FIM_DIA_SEGUINTE === "SIM",
+          data_fim: txt(e.DATA_FIM),
+          status: "C",
+          detalhes: JSON.stringify(det),
+        };
+        if (cur.atividade) {
+          try {
+            const ativs = JSON.parse(cur.atividade);
+            if (Array.isArray(ativs)) {
+              ativs.forEach(a => { if (a.status === "A") { a.status = "C"; a.fim = e.FIM; } });
+              up.atividade = JSON.stringify(ativs);
+            }
+          } catch {}
+        }
+        chk(await sb.from("frota_apontamentos").update(up).eq("data", e.DATA_ORIGEM).eq("veiculo", e["VEÍCULO"]));
+      }
+      return true;
+    }
+
+    if (acao === "salvarVeiculo") {
+      const v = args[0];
+      const id = v.ID || uid("v");
+      let dadosObj = {};
+      if (v.DADOS && typeof v.DADOS === "string") { try { dadosObj = JSON.parse(v.DADOS); } catch {} }
+      else if (v.DADOS && typeof v.DADOS === "object") dadosObj = { ...v.DADOS };
+      if (v.ATIVO === "VENDIDO") dadosObj._vendido = true; else delete dadosObj._vendido;
+
+      const row = {
+        id,
+        codigo: txt(v["CÓDIGO"]),
+        placa: txt(v.PLACA),
+        descricao: txt(v["DESCRIÇÃO"]),
+        categoria: txt(v.CATEGORIA),
+        empresa: txt(v.EMPRESA),
+        ano: txt(v.ANO),
+        preco_fipe: num(v["PREÇO FIPE"]),
+        valor_aquisicao: num(v["VALOR AQUISIÇÃO"]),
+        data_aquisicao: txt(v["DATA AQUISIÇÃO"]),
+        aluguel_mensal: num(v["ALUGUEL MENSAL"]),
+        vinculado_a: txt(v["VINCULADO A"]),
+        ativo: v.ATIVO === "SIM" || v.ATIVO === true,
+        foto: txt(v.FOTO),
+        observacoes: txt(v["OBSERVAÇÕES"]),
+        dados: Object.keys(dadosObj).length ? dadosObj : null,
+      };
+      const saved = chk(await sb.from("frota_veiculos").upsert(row, { onConflict: "id" }).select().single());
+      await registrarLog("Logística", "salvarVeiculo", `salvou veículo ${row.codigo || row.placa || id}`);
+      return mapVeicOut(saved);
+    }
+
+    if (acao === "excluirVeiculo") {
+      const id = args[0];
+      const { count } = await sb.from("frota_apontamentos").select("data", { count: "exact", head: true }).eq("veiculo", id);
+      if ((count || 0) > 0) throw err("Veículo já possui apontamentos. Marque como Inativo ou Vendido em vez de excluir.");
+      chk(await sb.from("frota_veiculos").delete().eq("id", id));
+      await registrarLog("Logística", "excluirVeiculo", `excluiu veículo ${id}`);
+      return true;
+    }
+
+    if (acao === "salvarMotorista") {
+      const m = args[0];
+      const id = m.ID || uid("m");
+      const row = { id, nome: txt(m.NOME), empresa: txt(m.EMPRESA), observacao: txt(m["OBSERVAÇÃO"]), ativo: toBool(m.ATIVO, true), tipo: txt(m.TIPO) || "PROFISSIONAL" };
+      const saved = chk(await sb.from("frota_motoristas").upsert(row, { onConflict: "id" }).select().single());
+      await registrarLog("Logística", "salvarMotorista", `salvou motorista ${row.nome}`);
+      return mapMotOut(saved);
+    }
+
+    if (acao === "salvarFrotaSolicitacao") {
+      const s = args[0];
+      const id = s.ID || uid("fs");
+      const row = { id, data: txt(s.DATA), veiculo: txt(s["VEÍCULO"]), material: txt(s.MATERIAL), numero: txt(s.NUMERO), prioridade: txt(s.PRIORIDADE), status: txt(s.STATUS) };
+      const saved = chk(await sb.from("frota_solicitacoes").upsert(row, { onConflict: "id" }).select().single());
+      return mapSolicOut(saved);
+    }
+    if (acao === "excluirFrotaSolicitacao") {
+      chk(await sb.from("frota_solicitacoes").delete().eq("id", args[0]));
+      return true;
+    }
+
+    if (acao === "salvarCusto") {
+      const c = args[0];
+      const id = c.ID || uid("fc");
+      const row = { id, data: txt(c.DATA), veiculo: txt(c["VEÍCULO"]), tipo: txt(c.TIPO), descricao: txt(c["DESCRIÇÃO"]), valor: Number(c.VALOR) || 0 };
+      const saved = chk(await sb.from("frota_custos").upsert(row, { onConflict: "id" }).select().single());
+      await registrarLog("Logística", "salvarCusto", `lançou custo ${row.tipo}`);
+      return mapCustoOut(saved);
+    }
+    if (acao === "excluirCusto") {
+      chk(await sb.from("frota_custos").delete().eq("id", args[0]));
+      return true;
+    }
+
+    if (acao === "getFrotaRelatorio") {
+      const d = args[0];
+      const deHist = new Date(Date.parse(d + "T12:00:00Z") - 30 * 864e5).toISOString().slice(0, 10);
+      const [rel, apDia, apHist, cuDia, soDia] = await Promise.all([
+        sb.from("frota_relatorios").select("*").eq("data", d).maybeSingle(),
+        sb.from("frota_apontamentos").select("*").eq("data", d),
+        sb.from("frota_apontamentos").select("*").gte("data", deHist).lt("data", d),
+        sb.from("frota_custos").select("*").eq("data", d),
+        sb.from("frota_solicitacoes").select("*").eq("data", d),
+      ]);
+      return {
+        relatorio: rel.data ? rel.data.dados : null,
+        apontamentosDia: chk(apDia).map(mapFrotaApontOut),
+        apontamentosHist: chk(apHist).map(mapFrotaApontOut),
+        custosDia: chk(cuDia).map(mapCustoOut),
+        solicitacoesDia: chk(soDia).map(mapSolicOut),
+      };
+    }
+
+    if (acao === "salvarFrotaRelatorio") {
+      const [d, dados] = args;
+      chk(await sb.from("frota_relatorios").upsert({ data: d, dados }, { onConflict: "data" }));
+      return dados;
+    }
+
+    if (acao === "getRDA") {
+      const d = args[0];
+      const [rda, fotos] = await Promise.all([
+        sb.from("frota_rda").select("*").eq("data", d).maybeSingle(),
+        sb.from("frota_fotos").select("*").eq("data", d),
+      ]);
+      const fotosOcorrencias = {};
+      chk(fotos).forEach(f => { (fotosOcorrencias[f.ocorrencia] ||= []).push({ id: f.id, foto: f.foto }); });
+      if (!rda.data) return { existe: false, fotosOcorrencias };
+      const r = rda.data;
+      return {
+        existe: true,
+        empresa: r.empresa || "",
+        responsavel: r.responsavel || "",
+        colaboradores: r.colaboradores || "",
+        semSolicitacoes: r.sem_solicitacoes === "SIM" || r.sem_solicitacoes === true,
+        solicitacoes: r.solicitacoes ? JSON.parse(r.solicitacoes) : [],
+        ocorrencias: r.ocorrencias ? JSON.parse(r.ocorrencias) : [],
+        pendencias: r.pendencias ? JSON.parse(r.pendencias) : [],
+        fotos: r.fotos ? JSON.parse(r.fotos) : {},
+        supervisao: r.supervisao || "",
+        fotosOcorrencias,
+      };
+    }
+
+    if (acao === "salvarRDA") {
+      const [d, body] = args;
+      const solicitacoes = (body.solicitacoes || []).filter(s => s.material || s.veiculo || s.numero);
+      const ocorrencias = (body.ocorrencias || []).filter(o => o.descricao || o.acao);
+      const pendencias = (body.pendencias || []).filter(p => p.atividade || p.responsavel);
+      const row = {
+        data: d,
+        empresa: txt(body.empresa),
+        responsavel: txt(body.responsavel),
+        colaboradores: txt(body.colaboradores),
+        sem_solicitacoes: body.semSolicitacoes ? "SIM" : "NÃO",
+        solicitacoes: JSON.stringify(solicitacoes),
+        ocorrencias: JSON.stringify(ocorrencias),
+        pendencias: JSON.stringify(pendencias),
+        fotos: JSON.stringify(body.fotos || {}),
+        supervisao: txt(body.supervisao),
+        atualizado_em: spAgora(),
+      };
+      chk(await sb.from("frota_rda").upsert(row, { onConflict: "data" }));
+      const fotos = chk(await sb.from("frota_fotos").select("*").eq("data", d));
+      const fotosOcorrencias = {};
+      fotos.forEach(f => { (fotosOcorrencias[f.ocorrencia] ||= []).push({ id: f.id, foto: f.foto }); });
+      await registrarLog("Logística", "salvarRDA", `salvou RDA de ${d}`);
+      return { solicitacoes, ocorrencias, pendencias, fotosOcorrencias };
+    }
+
+    if (acao === "salvarFotoOcorrencia") {
+      const [d, ocId, foto] = args;
+      const id = uid("ff");
+      chk(await sb.from("frota_fotos").insert({ id, data: d, ocorrencia: ocId, foto }));
+      return id;
+    }
+    if (acao === "excluirFotoOcorrencia") {
+      chk(await sb.from("frota_fotos").delete().eq("id", args[0]));
+      return true;
+    }
+
+    // --- Qualidade ---
+    if (acao === "getQualidade") {
+      const [inst, pec, obr] = await Promise.all([
+        sb.from("qual_instrumentos").select("*"),
+        sb.from("qual_pecas").select("*"),
+        sb.from("obras").select("abreviacao, nome, etapas, ativa"),
+      ]);
+      const obras = chk(obr).filter(o => o.ativa !== false).map(o => ({
+        "ABREVIAÇÃO": o.abreviacao,
+        NOME: o.nome || "",
+        ETAPAS: o.etapas ? o.etapas.split(";").map(s => s.trim()).filter(Boolean) : [],
+      }));
+      return {
+        instrumentos: chk(inst).map(mapInstrOut),
+        pecas: chk(pec).map(mapPecaOut),
+        obras,
+      };
+    }
+
+    if (acao === "salvarPeca") {
+      const p = args[0];
+      const id = p.ID || uid("qp");
+      const row = mapPecaIn(p, id);
+      const saved = chk(await sb.from("qual_pecas").upsert(row, { onConflict: "id" }).select().single());
+      await registrarLog("Qualidade", "salvarPeca", `salvou peça ${row.nome_peca || id}`);
+      return mapPecaOut(saved);
+    }
+    if (acao === "excluirPeca") {
+      chk(await sb.from("qual_pecas").delete().eq("id", args[0]));
+      await registrarLog("Qualidade", "excluirPeca", `excluiu peça ${args[0]}`);
+      return true;
+    }
+
+    if (acao === "salvarInstrumento") {
+      const i = args[0];
+      const id = i.ID || uid("qi");
+      const row = {
+        id,
+        tag: txt(i.TAG),
+        equipamento: txt(i.EQUIPAMENTO),
+        codigo: txt(i["CÓDIGO"]),
+        marca: txt(i.MARCA),
+        numero: txt(i["NÚMERO"]),
+        situacao: txt(i["SITUAÇÃO"]),
+        data: txt(i.DATA),
+        vencimento: txt(i.VENCIMENTO),
+        certificado: txt(i.CERTIFICADO),
+        responsavel: txt(i["RESPONSÁVEL"]),
+        ativo: toBool(i.ATIVO, true),
+        observacao: txt(i["OBSERVAÇÃO"]),
+        obra_local: txt(i["OBRA/LOCAL"]),
+        usuario_responsavel: txt(i["USUÁRIO RESPONSÁVEL"]),
+        laboratorio: txt(i["LABORATÓRIO"]),
+        frequencia_meses: num(i["FREQUÊNCIA (MESES)"]),
+      };
+      const saved = chk(await sb.from("qual_instrumentos").upsert(row, { onConflict: "id" }).select().single());
+      await registrarLog("Qualidade", "salvarInstrumento", `salvou instrumento ${row.tag || id}`);
+      return mapInstrOut(saved);
+    }
+    if (acao === "excluirInstrumento") {
+      chk(await sb.from("qual_instrumentos").delete().eq("id", args[0]));
+      await registrarLog("Qualidade", "excluirInstrumento", `excluiu instrumento ${args[0]}`);
+      return true;
+    }
+
+    if (acao === "importarQualidade") {
+      const { instrumentos = [], pecas = [] } = args[0] || {};
+      const [exInst, exPec] = await Promise.all([
+        sb.from("qual_instrumentos").select("id"),
+        sb.from("qual_pecas").select("id"),
+      ]);
+      const setI = new Set(chk(exInst).map(x => x.id));
+      const setP = new Set(chk(exPec).map(x => x.id));
+      const novosI = instrumentos.filter(x => !x.ID || !setI.has(x.ID)).map(i => ({
+        id: i.ID || uid("qi"), tag: txt(i.TAG), equipamento: txt(i.EQUIPAMENTO), codigo: txt(i["CÓDIGO"]),
+        marca: txt(i.MARCA), numero: txt(i["NÚMERO"]), situacao: txt(i["SITUAÇÃO"]), data: txt(i.DATA),
+        vencimento: txt(i.VENCIMENTO), certificado: txt(i.CERTIFICADO), responsavel: txt(i["RESPONSÁVEL"]),
+        ativo: toBool(i.ATIVO, true), observacao: txt(i["OBSERVAÇÃO"]), obra_local: txt(i["OBRA/LOCAL"]),
+        usuario_responsavel: txt(i["USUÁRIO RESPONSÁVEL"]), laboratorio: txt(i["LABORATÓRIO"]),
+        frequencia_meses: num(i["FREQUÊNCIA (MESES)"]),
+      }));
+      const novosP = pecas.filter(x => !x.ID || !setP.has(x.ID)).map(p => mapPecaIn(p, p.ID || uid("qp")));
+      if (novosI.length) chk(await sb.from("qual_instrumentos").insert(novosI));
+      if (novosP.length) chk(await sb.from("qual_pecas").insert(novosP));
+      await registrarLog("Qualidade", "importarQualidade", `importou ${novosP.length} peças e ${novosI.length} instrumentos`);
+      return {
+        pecas: { novos: novosP.length, ignorados: pecas.length - novosP.length },
+        instrumentos: { novos: novosI.length, ignorados: instrumentos.length - novosI.length },
+      };
+    }
+
+    // --- Planejamento ---
+    if (acao === "getObras") {
+      return { linhas: chk(await sb.from("obras").select("*").order("abreviacao")).map(mapObraOut) };
+    }
+
+    if (acao === "getPlanejamento") {
+      const obra = args[0];
+      const itensRaw = chk(await sb.from("plan_itens").select("*").eq("obra", obra).order("ordem").order("elemento"));
+      const itens = itensRaw.map(r => ({
+        ID: r.id, OBRA: r.obra || "", ELEMENTO: r.elemento || "",
+        QTD: r.qtd ?? 0, M3_UN: r.m3_un ?? 0, VALOR_UN: r.valor_un ?? 0, ORDEM: r.ordem ?? 0,
+      }));
+      const ids = itens.map(i => i.ID);
+      const dias = ids.length ? chk(await sb.from("plan_dias").select("*").in("id_item", ids)).map(d => ({
+        ID_ITEM: d.id_item, DATA: iso(d.data), QTD: Number(d.qtd || 0),
+      })) : [];
+      // Realizado automático vindo de qual_pecas da obra
+      const pecas = chk(await sb.from("qual_pecas").select("data, nome_peca, qtd, obra").like("obra", `${obra}%`));
+      const realizado = {};
+      itens.forEach(it => {
+        const el = String(it.ELEMENTO || "").trim().toUpperCase();
+        if (!el) return;
+        pecas.forEach(p => {
+          if (!p.data) return;
+          const np = String(p.nome_peca || "").trim().toUpperCase();
+          if (np === el || np.startsWith(el + " ")) {
+            (realizado[it.ID] ||= {})[iso(p.data)] = ((realizado[it.ID] || {})[iso(p.data)] || 0) + Number(p.qtd || 1);
+          }
+        });
+      });
+      return { itens, dias, realizado };
+    }
+
+    if (acao === "salvarPlanDia") {
+      const [idItem, dataISO, qtd] = args;
+      if (!qtd || Number(qtd) <= 0) chk(await sb.from("plan_dias").delete().eq("id_item", idItem).eq("data", dataISO));
+      else chk(await sb.from("plan_dias").upsert({ id_item: idItem, data: dataISO, qtd: Number(qtd) }, { onConflict: "id_item,data" }));
+      return true;
+    }
+
+    if (acao === "salvarItemPlan") {
+      const it = args[0];
+      const id = it.ID || uid("pi");
+      chk(await sb.from("plan_itens").upsert({
+        id, obra: it.OBRA, elemento: txt(it.ELEMENTO), qtd: num(it.QTD) || 0,
+        m3_un: num(it.M3_UN) || 0, valor_un: num(it.VALOR_UN) || 0, ordem: Number(it.ORDEM) || 0,
+      }, { onConflict: "id" }));
+      return true;
+    }
+
+    if (acao === "excluirItemPlan") {
+      chk(await sb.from("plan_itens").delete().eq("id", args[0]));
+      return true;
+    }
+
+    // --- Comercial ---
+    if (acao === "getComercial") {
+      const [prop, rev, cont, ev, doc, ko, emp] = await Promise.all([
+        sb.from("com_propostas").select("id,ref,obra,empresa,cliente,tipo_servico,status,rev,data_emissao,validade_dias,volume_m3,valor_m3,valor_total,prazo_fabricacao_dias,prazo_inicio_dias,previsao_inicio,escopo_base,responsavel,escopo_contratada,escopo_contratante,pagamento,condicoes,obs,obra_abrev,atualizado_em,cabecalho,local_emissao"),
+        sb.from("com_revisoes").select("id,id_proposta,rev,data,volume_m3,valor_m3,valor_total,motivo"),
+        sb.from("com_contatos").select("*"),
+        sb.from("com_eventos").select("*"),
+        sb.from("com_documentos").select("*"),
+        sb.from("com_kickoff").select("*"),
+        sb.from("empresas").select("nome,tipo,ativa"),
+      ]);
+      const emps = chk(emp).filter(e => e.ativa !== false);
+      return {
+        propostas: chk(prop).map(p => ({
+          ID: p.id, REF: p.ref || "", OBRA: p.obra || "", EMPRESA: p.empresa || "", CLIENTE: p.cliente || "",
+          TIPO_SERVICO: p.tipo_servico || "", STATUS: p.status || "EM ABERTO", REV: p.rev || "00",
+          DATA_EMISSAO: iso(p.data_emissao), VALIDADE_DIAS: p.validade_dias ?? "", VOLUME_M3: p.volume_m3 ?? "",
+          VALOR_M3: p.valor_m3 ?? "", VALOR_TOTAL: p.valor_total ?? "",
+          PRAZO_FABRICACAO_DIAS: p.prazo_fabricacao_dias ?? "", PRAZO_INICIO_DIAS: p.prazo_inicio_dias ?? "",
+          PREVISAO_INICIO: iso(p.previsao_inicio),
+          ESCOPO_BASE: Array.isArray(p.escopo_base) ? p.escopo_base : [],
+          RESPONSAVEL: p.responsavel || "", ESCOPO_CONTRATADA: p.escopo_contratada || "",
+          ESCOPO_CONTRATANTE: p.escopo_contratante || "", PAGAMENTO: p.pagamento || "",
+          CONDICOES: p.condicoes || "", OBS: p.obs || "", OBRA_ABREV: p.obra_abrev || "",
+          ATUALIZADO_EM: p.atualizado_em || "", CABECALHO: typeof p.cabecalho === "string" ? p.cabecalho : (p.cabecalho?.texto || ""),
+          LOCAL_EMISSAO: p.local_emissao || "",
+        })),
+        revisoes: chk(rev).map(r => ({
+          ID: r.id, ID_PROPOSTA: r.id_proposta, REV: r.rev || "", DATA: iso(r.data),
+          VOLUME_M3: r.volume_m3 ?? "", VALOR_M3: r.valor_m3 ?? "", VALOR_TOTAL: r.valor_total ?? "", MOTIVO: r.motivo || "",
+        })),
+        contatos: chk(cont).map(c => ({
+          ID: c.id, ID_PROPOSTA: c.id_proposta, LADO: c.lado || "", NOME: c.nome || "",
+          FUNCAO: c.funcao || "", TELEFONE: c.telefone || "", EMAIL: c.email || "",
+        })),
+        eventos: chk(ev).map(e => ({
+          ID: e.id, ID_PROPOSTA: e.id_proposta, DATA: iso(e.data), TIPO: e.tipo || "",
+          DESCRICAO: e.descricao || "", PROXIMO_PRAZO: iso(e.proximo_prazo), RESPONSAVEL: e.responsavel || "",
+        })),
+        documentos: chk(doc).map(d => ({
+          ID: d.id, ID_PROPOSTA: d.id_proposta, TIPO: d.tipo || "", NUMERO: d.numero || "",
+          DATA: iso(d.data), VALOR: d.valor ?? "", STATUS: d.status || "", LINK: d.link || "", OBS: d.obs || "",
+        })),
+        kickoff: chk(ko).map(k => ({
+          ID: k.id, ID_PROPOSTA: k.id_proposta, ITEM: k.item || "", RESPONSAVEL: k.responsavel || "",
+          PRAZO: iso(k.prazo), STATUS: k.status || "PENDENTE", FEITO_EM: iso(k.feito_em), OBS: k.obs || "",
+        })),
+        empresas: {
+          grupo: emps.filter(e => e.tipo === "GRUPO").map(e => e.nome).sort(),
+          clientes: emps.filter(e => e.tipo === "CLIENTE").map(e => e.nome).sort(),
+        },
+        constantes: {
+          status: ["EM ABERTO", "APROVADA", "PERDIDA", "CANCELADA"],
+          lados: ["CLIENTE", "NOSSO"],
+          eventos: ["ENVIO", "REUNIÃO", "COBRANÇA", "AJUSTE", "OUTRO"],
+          docs: ["PROPOSTA", "CONTRATO", "PEDIDO / OC", "ART", "PROJETO", "OUTRO"],
+          docStatus: ["PENDENTE", "EM ANÁLISE", "APROVADO"],
+        },
+      };
+    }
+
+    if (acao === "getPropostaSecoes") {
+      const p = chk(await sb.from("com_propostas").select("secoes").eq("id", args[0]).single());
+      return p.secoes ? (typeof p.secoes === "string" ? JSON.parse(p.secoes) : p.secoes) : null;
+    }
+
+    if (acao === "salvarRegistro") {
+      const [tipo, reg, idOrig, motivo] = args;
+      if (tipo === "propostas") {
+        const id = idOrig || uid("cp");
+        const vol = num(reg.VOLUME_M3), val = num(reg.VALOR_M3);
+        const tot = reg.VALOR_TOTAL !== "" && reg.VALOR_TOTAL != null ? num(reg.VALOR_TOTAL) : (vol && val ? vol * val : null);
+        if (idOrig) {
+          const prev = chk(await sb.from("com_propostas").select("*").eq("id", idOrig).single());
+          if (prev.rev !== reg.REV) {
+            chk(await sb.from("com_revisoes").insert({
+              id: uid("cr"), id_proposta: idOrig, rev: prev.rev, data: prev.data_emissao,
+              volume_m3: prev.volume_m3, valor_m3: prev.valor_m3, valor_total: prev.valor_total,
+              motivo: txt(motivo) || "Nova revisão", secoes: prev.secoes,
+            }));
+          }
+        }
+        const escBase = Array.isArray(reg.ESCOPO_BASE)
+          ? reg.ESCOPO_BASE
+          : typeof reg.ESCOPO_BASE === "string" && reg.ESCOPO_BASE ? JSON.parse(reg.ESCOPO_BASE) : [];
+        chk(await sb.from("com_propostas").upsert({
+          id, ref: txt(reg.REF), obra: txt(reg.OBRA), empresa: txt(reg.EMPRESA), cliente: txt(reg.CLIENTE),
+          tipo_servico: txt(reg.TIPO_SERVICO), status: txt(reg.STATUS) || "EM ABERTO", rev: txt(reg.REV) || "00",
+          data_emissao: txt(reg.DATA_EMISSAO), validade_dias: num(reg.VALIDADE_DIAS), volume_m3: vol, valor_m3: val,
+          valor_total: tot, prazo_fabricacao_dias: num(reg.PRAZO_FABRICACAO_DIAS), prazo_inicio_dias: num(reg.PRAZO_INICIO_DIAS),
+          previsao_inicio: txt(reg.PREVISAO_INICIO), escopo_base: escBase,
+          responsavel: txt(reg.RESPONSAVEL), obs: txt(reg.OBS), cabecalho: reg.CABECALHO ? { texto: reg.CABECALHO } : null,
+          local_emissao: txt(reg.LOCAL_EMISSAO), secoes: reg.SECOES ? JSON.parse(reg.SECOES) : null, atualizado_em: spAgora(),
+        }, { onConflict: "id" }));
+      } else if (tipo === "contatos") {
+        chk(await sb.from("com_contatos").insert({ id: uid("cc"), id_proposta: reg.ID_PROPOSTA, lado: txt(reg.LADO), nome: txt(reg.NOME), funcao: txt(reg.FUNCAO), telefone: txt(reg.TELEFONE), email: txt(reg.EMAIL) }));
+      } else if (tipo === "eventos") {
+        chk(await sb.from("com_eventos").insert({ id: uid("ce"), id_proposta: reg.ID_PROPOSTA, data: txt(reg.DATA), tipo: txt(reg.TIPO), descricao: txt(reg.DESCRICAO), proximo_prazo: txt(reg.PROXIMO_PRAZO), responsavel: txt(reg.RESPONSAVEL) }));
+      } else if (tipo === "documentos") {
+        chk(await sb.from("com_documentos").insert({ id: uid("cd"), id_proposta: reg.ID_PROPOSTA, tipo: txt(reg.TIPO), numero: txt(reg.NUMERO), data: txt(reg.DATA), valor: num(reg.VALOR), status: txt(reg.STATUS), link: txt(reg.LINK), obs: txt(reg.OBS) }));
+      } else if (tipo === "kickoff") {
+        chk(await sb.from("com_kickoff").upsert({ id: idOrig || uid("ck"), id_proposta: reg.ID_PROPOSTA, item: txt(reg.ITEM), responsavel: txt(reg.RESPONSAVEL), prazo: txt(reg.PRAZO), status: txt(reg.STATUS), feito_em: reg.STATUS === "FEITO" ? new Date().toLocaleDateString("sv-SE") : null, obs: txt(reg.OBS) }, { onConflict: "id" }));
+      }
+      return sbApi("getComercial");
+    }
+
+    if (acao === "excluirRegistro") {
+      const [tipo, id] = args;
+      const tbl = { contatos: "com_contatos", eventos: "com_eventos", documentos: "com_documentos", kickoff: "com_kickoff", propostas: "com_propostas" }[tipo];
+      if (tbl) chk(await sb.from(tbl).delete().eq("id", id));
+      return sbApi("getComercial");
+    }
+
+    if (acao === "aprovarProposta") {
+      const [idProp, abrev] = args;
+      const ob = String(abrev || "").trim().toUpperCase();
+      if (!ob) throw err("Informe a abreviação da obra.");
+      const propRow = chk(await sb.from("com_propostas").select("tipo_servico,escopo_base").eq("id", idProp).maybeSingle());
+      chk(await sb.from("com_propostas").update({ status: "APROVADA", obra_abrev: ob, atualizado_em: spAgora() }).eq("id", idProp));
+      const temMont = (Array.isArray(propRow?.escopo_base) && propRow.escopo_base.some(x => /montagem/i.test(String(x)))) || /montagem/i.test(String(propRow?.tipo_servico || ""));
+      if (temMont) await sb.from("obras").update({ tem_montagem: true }).ilike("abreviacao", ob);
+      const padrao = ["Contrato / OC assinado", "Projetos executivos recebidos", "ART de execução emitida", "Cronograma definido com cliente", "Carta traço e materiais liberados"];
+      const existing = chk(await sb.from("com_kickoff").select("id").eq("id_proposta", idProp));
+      if (!existing.length) {
+        chk(await sb.from("com_kickoff").insert(padrao.map(item => ({ id: uid("ck"), id_proposta: idProp, item, status: "PENDENTE" }))));
+      }
+      return sbApi("getComercial");
+    }
+
+    // --- Engenharia / Empresas ---
+    if (acao === "getEmpresas") {
+      return { linhas: chk(await sb.from("empresas").select("id,nome,tipo,observacao,ativa").order("nome")).map(r => mapEmpresaOut(r, false)) };
+    }
+    if (acao === "getEmpresaLogos") {
+      const rows = chk(await sb.from("empresas").select("id,logo"));
+      return Object.fromEntries(rows.filter(r => r.logo).map(r => [r.id, r.logo]));
+    }
+    if (acao === "salvarEmpresa") {
+      const [dados, origId] = args;
+      const id = origId || uid("e");
+      const up = { id, nome: txt(dados.NOME), tipo: txt(dados.TIPO), observacao: txt(dados["OBSERVAÇÃO"]), ativa: toBool(dados.ATIVA, true) };
+      if (dados.LOGO !== undefined) up.logo = txt(dados.LOGO);
+      chk(await sb.from("empresas").upsert(up, { onConflict: "id" }));
+      return sbApi("getEmpresas");
+    }
+
+    if (acao === "salvarObra") {
+      const [dados, orig] = args;
+      const ab = String(dados["ABREVIAÇÃO"] || "").trim();
+      if (!ab) throw err("A abreviação da obra é obrigatória.");
+      if (ab.includes(" — ")) throw err('A abreviação não pode conter " — ".');
+      const row = {
+        abreviacao: ab, nome: txt(dados.NOME), local_obra: txt(dados.LOCAL), observacao: txt(dados["OBSERVAÇÃO"]),
+        etapas: txt(dados.ETAPAS), codigo: txt(dados["CÓDIGO"]), tipo: txt(dados.TIPO),
+        contratante: txt(dados.CONTRATANTE), cliente_final: txt(dados.CLIENTE_FINAL),
+        ...(dados.TEM_MONTAGEM !== undefined ? { tem_montagem: toBool(dados.TEM_MONTAGEM, false) } : {}),
+        ...(orig ? {} : { ativa: true }),
+      };
+      chk(await sb.from("obras").upsert(row, { onConflict: "abreviacao" }));
+      await registrarLog("Engenharia", "salvarObra", `salvou obra ${ab}`);
+      return sbApi("getObras");
+    }
+
+    if (acao === "finalizarObra" || acao === "reabrirObra") {
+      const fin = acao === "finalizarObra";
+      chk(await sb.from("obras").update({ ativa: !fin, finalizada_em: fin ? new Date().toLocaleDateString("sv-SE") : null }).eq("abreviacao", args[0]));
+      return sbApi("getObras");
+    }
+    if (acao === "finalizarObras" || acao === "reabrirObras") {
+      const fin = acao === "finalizarObras";
+      chk(await sb.from("obras").update({ ativa: !fin, finalizada_em: fin ? new Date().toLocaleDateString("sv-SE") : null }).in("abreviacao", args[0]));
+      return sbApi("getObras");
+    }
+    if (acao === "excluirObra") {
+      const ab = args[0];
+      const { count } = await sb.from("apontamentos").select("data", { count: "exact", head: true }).or(`obra_manha.ilike.${ab}%,obra_tarde.ilike.${ab}%`);
+      if ((count || 0) > 0) throw err("Esta obra já possui apontamentos. Use Finalizar em vez de excluir.");
+      chk(await sb.from("obras").delete().eq("abreviacao", ab));
+      return sbApi("getObras");
+    }
+
+    // --- RH ---
+    if (acao === "getRH") {
+      const [pes, rh] = await Promise.all([
+        sb.from("pessoas").select("*").order("nome"),
+        sb.from("rh_pessoas").select("*"),
+      ]);
+      return {
+        pessoas: chk(pes).map(mapPessoaOut),
+        rh: chk(rh).map(r => ({
+          NOME: r.nome, CPF: r.cpf || "", PIS: r.pis || "",
+          DATA_NASCIMENTO: iso(r.data_nascimento), DATA_ADMISSAO: iso(r.data_admissao),
+          SALARIO: r.salario ?? "", TIPO_CONTRATO: r.tipo_contrato || "", TELEFONE: r.telefone || "", OBS: r.obs || "",
+        })),
+      };
+    }
+    if (acao === "salvarRH") {
+      const [nome, d] = args;
+      const sal = d.SALARIO ? Number(String(d.SALARIO).replace(/\./g, "").replace(",", ".")) : null;
+      const row = {
+        nome, cpf: txt(d.CPF), pis: txt(d.PIS), data_nascimento: txt(d.DATA_NASCIMENTO),
+        data_admissao: txt(d.DATA_ADMISSAO), salario: isNaN(sal) ? null : sal,
+        tipo_contrato: txt(d.TIPO_CONTRATO), telefone: txt(d.TELEFONE), obs: txt(d.OBS),
+      };
+      const r = chk(await sb.from("rh_pessoas").upsert(row, { onConflict: "nome" }).select().single());
+      return {
+        NOME: r.nome, CPF: r.cpf || "", PIS: r.pis || "",
+        DATA_NASCIMENTO: iso(r.data_nascimento), DATA_ADMISSAO: iso(r.data_admissao),
+        SALARIO: r.salario ?? "", TIPO_CONTRATO: r.tipo_contrato || "", TELEFONE: r.telefone || "", OBS: r.obs || "",
+      };
+    }
+
+    // --- Atividades ---
+    if (acao === "getResumoAtividades") {
+      const p = await meuPerfil();
+      const desde = p.atividades_vistas_em || new Date(Date.now() - 7 * 864e5).toISOString();
+      const logs = chk(await sb.from("atividade_log").select("*").gt("criado_em", desde).order("id", { ascending: false }).limit(120));
+      const perfisRows = chk(await sb.from("perfis").select("usuario, nome, foto"));
+      const nomesMap = Object.fromEntries(perfisRows.map(u => [u.usuario, u.nome]));
+      const fotosMap = Object.fromEntries(perfisRows.map(u => [u.usuario, u.foto || ""]));
+      const itens = logs.filter(l => l.usuario !== p.usuario).map(l => ({
+        data: (l.data_hora_texto || l.criado_em.slice(0, 16)).replace(" ", "T"),
+        usuario: nomesMap[l.usuario] || l.usuario,
+        foto: fotosMap[l.usuario] || "",
+        semNome: !nomesMap[l.usuario],
+        perfil: uiPerfil(l.perfil),
+        modulo: l.modulo,
+        acao: l.acao,
+        resumo: l.resumo,
+      }));
+      const porModulo = {};
+      itens.forEach(i => { porModulo[i.modulo] = (porModulo[i.modulo] || 0) + 1; });
+      return { desde: desde.slice(0, 16).replace(" ", "T"), itens, porModulo };
+    }
+
+    if (acao === "marcarAtividadesVistas") {
+      const p = await meuPerfil();
+      const agora = new Date().toISOString();
+      chk(await sb.from("perfis").update({ atividades_vistas_em: agora }).eq("user_id", p.user_id));
+      window._cfPerfilCache = null;
+      return { desde: agora.slice(0, 16) };
+    }
+
+    if (acao === "getAtividades") {
+      const { de, ate, usuario, modulo } = args[0] || {};
+      let q = sb.from("atividade_log").select("*").order("id", { ascending: false }).limit(300);
+      if (de) q = q.gte("data_hora_texto", de);
+      if (ate) q = q.lte("data_hora_texto", ate + " 23:59");
+      if (modulo) q = q.eq("modulo", modulo);
+      const logs = chk(await q);
+      const perfisRows = chk(await sb.from("perfis").select("usuario, nome, foto"));
+      const nomesMap = Object.fromEntries(perfisRows.map(u => [u.usuario, u.nome]));
+      const fotosMap = Object.fromEntries(perfisRows.map(u => [u.usuario, u.foto || ""]));
+      return logs.map(l => ({
+        data: (l.data_hora_texto || l.criado_em.slice(0, 16)).replace(" ", "T"),
+        usuario: nomesMap[l.usuario] || l.usuario,
+        foto: fotosMap[l.usuario] || "",
+        semNome: !nomesMap[l.usuario],
+        perfil: uiPerfil(l.perfil),
+        modulo: l.modulo,
+        acao: l.acao,
+        resumo: l.resumo,
+      })).filter(i => !usuario || i.usuario === usuario);
+    }
+
+    // --- RDF (Relatório Diário da Fábrica) ---
+    if (acao === "getRDF") {
+      const d = args[0];
+      const [rdfRes, fotosRes, apontRes, concRes, pecasRes, obrRes] = await Promise.all([
+        sb.from("fabrica_rdf").select("*").eq("data", d).maybeSingle(),
+        sb.from("fabrica_rdf_fotos").select("*").eq("data", d),
+        sb.from("apontamentos").select("nome,equipe,funcao,manha,tarde,observacao").eq("data", d),
+        sb.from("concreto").select("id,volume,fornecedor,observacoes").eq("data", d),
+        sb.from("qual_pecas").select("id,obra,nome_peca,qtd,volume_peca,valores").eq("data", d),
+        sb.from("obras").select("abreviacao,nome,etapas,ativa").order("abreviacao"),
+      ]);
+      const fotosOcorrencias = {};
+      chk(fotosRes).forEach(f => { (fotosOcorrencias[f.ocorrencia] ||= []).push({ id: f.id, foto: f.foto }); });
+
+      const apontRows = chk(apontRes);
+      const sitRes = chk(await sb.from("situacoes").select("situacao,conta_no_total,categoria"));
+      const sitMap = Object.fromEntries(sitRes.map(s => [s.situacao, s]));
+      let prevM = 0, presM = 0, prevT = 0, presT = 0, ausM = 0, ausT = 0;
+      const obsDia = [];
+      apontRows.forEach(a => {
+        if (a.manha) {
+          const s = sitMap[a.manha] || {};
+          if (s.conta_no_total !== false) prevM++;
+          if (s.categoria === "PRESENTE") presM++; else ausM++;
+        }
+        if (a.tarde) {
+          const s = sitMap[a.tarde] || {};
+          if (s.conta_no_total !== false) prevT++;
+          if (s.categoria === "PRESENTE") presT++; else ausT++;
+        }
+        const obsTxt = String(a.observacao || "").trim().replace(/^OBRA EXTERNA(?:\s*—\s*)?/i, "").trim();
+        if (obsTxt) obsDia.push(`${a.nome}: ${obsTxt}`);
+      });
+
+      const concRows = chk(concRes);
+      const volConc = concRows.reduce((s, c) => s + (Number(c.volume) || 0), 0);
+      const fornecedores = [...new Set(concRows.map(c => c.fornecedor).filter(Boolean))];
+
+      const pecasRows = chk(pecasRes).map(p => ({
+        obra: p.obra || "",
+        peca: p.nome_peca || "",
+        qtd: Number(p.qtd) || 0,
+        volume: Number(p.volume_peca) || 0,
+      }));
+      const volPecas = pecasRows.reduce((s, p) => s + (p.volume * (p.qtd || 1)), 0);
+      const qtdPecas = pecasRows.reduce((s, p) => s + (p.qtd || 1), 0);
+
+      const obras = chk(obrRes).filter(o => o.ativa !== false).map(o => ({
+        "ABREVIAÇÃO": o.abreviacao,
+        NOME: o.nome || "",
+        ETAPAS: o.etapas ? o.etapas.split(";").map(s => s.trim()).filter(Boolean) : [],
+      }));
+
+      const row = rdfRes.data;
+      const dd = (row && row.dados) || {};
+      return {
+        existe: !!row,
+        data: d,
+        empresa: row?.empresa || "RB PRÉ-FABRICADOS",
+        responsavel: row?.responsavel || "",
+        cargo: row?.cargo || "",
+        clima: row?.clima || "Tempo bom",
+        turno: row?.turno || "Integral",
+        atividades: Array.isArray(dd.atividades) ? dd.atividades : [],
+        paradas: Array.isArray(dd.paradas) ? dd.paradas : [],
+        solicitacoes: Array.isArray(dd.solicitacoes) ? dd.solicitacoes : [],
+        semSolicitacoes: !!dd.semSolicitacoes,
+        ocorrencias: Array.isArray(dd.ocorrencias) ? dd.ocorrencias : [],
+        pendencias: Array.isArray(dd.pendencias) ? dd.pendencias : [],
+        fotos: dd.fotos || { enviados: false, naoSeAplica: false, pendentes: false },
+        supervisao: dd.supervisao || "",
+        observacoesGerais: dd.observacoesGerais || "",
+        fotosOcorrencias,
+        auto: {
+          efetivo: { prevM, presM, ausM, prevT, presT, ausT, obsDia },
+          concreto: { registros: concRows.length, volume: volConc, fornecedores },
+          pecas: { total: qtdPecas, volume: volPecas, lista: pecasRows },
+          obras,
+        },
+      };
+    }
+
+    if (acao === "salvarRDF") {
+      const [d, body] = args;
+      const atividades = (body.atividades || []).filter(a => a.setor || a.obra || a.descricao);
+      const paradas = (body.paradas || []).filter(p => p.equipamento || p.motivo);
+      const solicitacoes = (body.solicitacoes || []).filter(s => s.material || s.setor || s.numero);
+      const ocorrencias = (body.ocorrencias || []).filter(o => o.descricao || o.acao);
+      const pendencias = (body.pendencias || []).filter(p => p.atividade || p.responsavel);
+      const dados = {
+        atividades,
+        paradas,
+        solicitacoes,
+        semSolicitacoes: !!body.semSolicitacoes,
+        ocorrencias,
+        pendencias,
+        fotos: body.fotos || {},
+        supervisao: txt(body.supervisao) || "",
+        observacoesGerais: txt(body.observacoesGerais) || "",
+      };
+      chk(await sb.from("fabrica_rdf").upsert({
+        data: d,
+        empresa: txt(body.empresa),
+        responsavel: txt(body.responsavel),
+        cargo: txt(body.cargo),
+        clima: txt(body.clima),
+        turno: txt(body.turno),
+        dados,
+        atualizado_em: new Date().toISOString(),
+      }, { onConflict: "data" }));
+      const fotos = chk(await sb.from("fabrica_rdf_fotos").select("*").eq("data", d));
+      const fotosOcorrencias = {};
+      fotos.forEach(f => { (fotosOcorrencias[f.ocorrencia] ||= []).push({ id: f.id, foto: f.foto }); });
+      const [, dm, dd] = d.split("-");
+      await registrarLog("Apontamento", "salvarRDF", `salvou o RDF de ${dd}/${dm}`);
+      return { ...dados, fotosOcorrencias };
+    }
+
+    if (acao === "salvarFotoRDF") {
+      const [d, ocId, foto] = args;
+      const id = uid("frf");
+      chk(await sb.from("fabrica_rdf_fotos").insert({ id, data: d, ocorrencia: ocId, foto }));
+      return id;
+    }
+
+    if (acao === "excluirFotoRDF") {
+      chk(await sb.from("fabrica_rdf_fotos").delete().eq("id", args[0]));
+      return true;
+    }
+
+    // --- Montagem em Campo (Obras com Montagem, RDO próprio, Pessoas/Obra Externa, H.E., Peças e Equipamentos) ---
+    const isObraExterna = obs => /OBRA EXTERNA/i.test(String(obs || ""));
+    const matchObraCampo = (campoObra, obraAbrev) => {
+      const a = String(campoObra || "").trim().toUpperCase();
+      const b = String(obraAbrev || "").trim().toUpperCase();
+      return !!a && !!b && (a === b || a.startsWith(b + " — "));
+    };
+    const normMontPecaKey = (nome, etapa) => `${String(nome || "").trim().toUpperCase()}|${String(etapa || "").trim().toUpperCase()}`;
+
+    if (acao === "getMontagemContexto") {
+      const [obrRes, pesRes, veiRes, rdoRes] = await Promise.all([
+        sb.from("obras").select("*").order("abreviacao"),
+        sb.from("pessoas").select("nome,equipe,funcao,empresa,observacao_padrao,ativo").order("nome"),
+        sb.from("frota_veiculos").select("id,codigo,placa,descricao,categoria,ativo").order("codigo"),
+        sb.from("montagem_rdo").select("obra,data,dados"),
+      ]);
+      const obras = chk(obrRes).filter(o => o.ativa !== false).map(mapObraOut);
+      const rdoStats = {};
+      chk(rdoRes).forEach(r => {
+        const st = (rdoStats[r.obra] ||= { qtdRdos: 0, ultimoRdo: "", pecasMontadas: 0, volMontado: 0, horasExtra: 0 });
+        st.qtdRdos++;
+        const dt = iso(r.data);
+        if (dt > st.ultimoRdo) st.ultimoRdo = dt;
+        const dd = r.dados || {};
+        (dd.pecas || []).forEach(p => {
+          const q = Number(p.qtd) || 0;
+          st.pecasMontadas += q;
+          st.volMontado += Number(p.volTotal ?? ((Number(p.volUnit) || 0) * q)) || 0;
+        });
+        (dd.pessoas || []).forEach(p => { st.horasExtra += Number(p.horasExtra) || 0; });
+      });
+      return {
+        obras: obras.map(o => ({ ...o, stats: rdoStats[o["ABREVIAÇÃO"]] || { qtdRdos: 0, ultimoRdo: "", pecasMontadas: 0, volMontado: 0, horasExtra: 0 } })),
+        pessoas: chk(pesRes).filter(p => p.ativo !== false).map(p => ({
+          NOME: p.nome || "",
+          EQUIPE: p.equipe || "",
+          "FUNÇÃO": p.funcao || "",
+          EMPRESA: p.empresa || "",
+          EXTERNA: isObraExterna(p.observacao_padrao),
+        })),
+        veiculos: chk(veiRes).filter(v => v.ativo !== false).map(v => ({
+          ID: v.id,
+          NOME: [v.codigo, v.placa, v.descricao].filter(Boolean).join(" · "),
+          CATEGORIA: v.categoria || "",
+        })),
+      };
+    }
+
+    if (acao === "setObraMontagem") {
+      const [ab, ativa] = args;
+      chk(await sb.from("obras").update({ tem_montagem: !!ativa }).eq("abreviacao", ab));
+      await registrarLog("Montagem", "setObraMontagem", `${ativa ? "habilitou" : "desabilitou"} montagem em ${ab}`);
+      return sbApi("getMontagemContexto");
+    }
+
+    const montarCatalogoPecasObra = (pecasQual, planItens, rdosObra, dataAtualExcluir) => {
+      const mapa = new Map();
+      const getEntry = (nome, etapa) => {
+        const k = normMontPecaKey(nome, etapa);
+        if (!mapa.has(k)) {
+          mapa.set(k, {
+            key: k,
+            idQual: "",
+            nomePeca: String(nome || "").trim(),
+            etapa: String(etapa || "").trim(),
+            qtdProd: 0,
+            qtdEnviada: 0,
+            volUnit: 0,
+            jaMontada: 0,
+            ultimoRdo: "",
+          });
+        }
+        return mapa.get(k);
+      };
+      (pecasQual || []).forEach(p => {
+        const et = String(p.etapas || "").trim() || (String(p.obra || "").includes(" — ") ? String(p.obra || "").split(" — ").slice(1).join(" — ").trim() : "");
+        const e = getEntry(p.nome_peca, et);
+        const q = Number(p.qtd) || 1;
+        e.idQual = e.idQual || p.id;
+        e.qtdProd += q;
+        if (p.data_envio) e.qtdEnviada += q;
+        if (!e.volUnit && Number(p.volume_peca) > 0) e.volUnit = Number(p.volume_peca);
+      });
+      (planItens || []).forEach(pi => {
+        const e = getEntry(pi.elemento, "");
+        if (!e.volUnit && Number(pi.m3_un) > 0) e.volUnit = Number(pi.m3_un);
+        if (!e.qtdProd && Number(pi.qtd) > 0) e.qtdPlan = (e.qtdPlan || 0) + Number(pi.qtd);
+      });
+      (rdosObra || []).forEach(r => {
+        const dt = iso(r.data);
+        if (dataAtualExcluir && dt === dataAtualExcluir) return;
+        ((r.dados && r.dados.pecas) || []).forEach(pc => {
+          const e = getEntry(pc.nomePeca, pc.etapa || "");
+          e.jaMontada += Number(pc.qtd) || 0;
+          if (!e.volUnit && Number(pc.volUnit) > 0) e.volUnit = Number(pc.volUnit);
+          if (dt > e.ultimoRdo) e.ultimoRdo = dt;
+        });
+      });
+      return [...mapa.values()].map(e => ({
+        ...e,
+        saldo: Math.max(0, (e.qtdProd || e.qtdPlan || 0) - e.jaMontada),
+      })).sort((a, b) => a.nomePeca.localeCompare(b.nomePeca, "pt-BR", { numeric: true }));
+    };
+
+    if (acao === "getMontagemRDO") {
+      const [d, obra] = args;
+      const [rdoRes, fotosRes, apontRes, qualRes, planRes, rdosObraRes, frotaApRes, obrRes] = await Promise.all([
+        sb.from("montagem_rdo").select("*").eq("data", d).eq("obra", obra).maybeSingle(),
+        sb.from("montagem_rdo_fotos").select("*").eq("data", d).eq("obra", obra),
+        sb.from("apontamentos").select("nome,equipe,funcao,manha,obra_manha,tarde,obra_tarde,observacao").eq("data", d),
+        sb.from("qual_pecas").select("id,obra,nome_peca,etapas,qtd,volume_peca,data_envio").ilike("obra", `${obra}%`),
+        sb.from("plan_itens").select("id,obra,elemento,qtd,m3_un").eq("obra", obra),
+        sb.from("montagem_rdo").select("data,dados").eq("obra", obra),
+        sb.from("frota_apontamentos").select("veiculo,obras,motorista,inicio,fim,observacao").eq("data", d),
+        sb.from("obras").select("abreviacao,nome,local_obra,contratante,cliente_final").eq("abreviacao", obra).maybeSingle(),
+      ]);
+
+      const fotosOcorrencias = {};
+      chk(fotosRes).forEach(f => { (fotosOcorrencias[f.ocorrencia] ||= []).push({ id: f.id, foto: f.foto }); });
+
+      const externosDia = chk(apontRes)
+        .filter(a => isObraExterna(a.observacao))
+        .map(a => {
+          const mesmaObra = matchObraCampo(a.obra_manha, obra) || matchObraCampo(a.obra_tarde, obra);
+          const obsLimpa = String(a.observacao || "").trim().replace(/^OBRA EXTERNA(?:\s*—\s*)?/i, "").trim();
+          return {
+            nome: a.nome || "",
+            funcao: a.funcao || "",
+            equipe: a.equipe || "",
+            manha: a.manha || "",
+            tarde: a.tarde || "",
+            obraManha: a.obra_manha || "",
+            obraTarde: a.obra_tarde || "",
+            obs: obsLimpa,
+            ext: isObraExterna(a.observacao),
+            mesmaObra,
+          };
+        })
+        .sort((a, b) => (b.mesmaObra - a.mesmaObra) || a.nome.localeCompare(b.nome, "pt-BR"));
+
+      const qualPecas = chk(qualRes).filter(p => matchObraCampo(p.obra, obra));
+      const catalogoPecas = montarCatalogoPecasObra(qualPecas, chk(planRes), chk(rdosObraRes), d);
+
+      const frotaDia = chk(frotaApRes)
+        .filter(f => String(f.obras || "").toUpperCase().includes(String(obra || "").toUpperCase()))
+        .map(f => ({
+          veiculoId: f.veiculo,
+          motorista: f.motorista || "",
+          inicio: hhmm(f.inicio),
+          fim: hhmm(f.fim),
+          obs: f.observacao || "",
+        }));
+
+      const row = rdoRes.data;
+      const dd = (row && row.dados) || {};
+      const ob = obrRes.data || {};
+      return {
+        existe: !!row,
+        id: row?.id || "",
+        data: d,
+        obra,
+        frente: row?.frente || ob.local_obra || "",
+        empresa: row?.empresa || ob.contratante || ob.cliente_final || "RB PRÉ-FABRICADOS",
+        responsavel: row?.responsavel || "",
+        climaManha: row?.clima_manha || "Tempo bom",
+        climaTarde: row?.clima_tarde || "Tempo bom",
+        horarioPadrao: row?.horario_padrao || "07:00 - 17:00",
+        status: row?.status || "ABERTO",
+        pessoas: Array.isArray(dd.pessoas) ? dd.pessoas : [],
+        pecas: Array.isArray(dd.pecas) ? dd.pecas : [],
+        equipamentos: Array.isArray(dd.equipamentos) ? dd.equipamentos : [],
+        atividades: Array.isArray(dd.atividades) ? dd.atividades : [],
+        ocorrencias: Array.isArray(dd.ocorrencias) ? dd.ocorrencias : [],
+        pendencias: Array.isArray(dd.pendencias) ? dd.pendencias : [],
+        fotos: dd.fotos || { enviados: false, naoSeAplica: false, pendentes: false },
+        observacoesGerais: dd.observacoesGerais || "",
+        fiscalizacaoCliente: dd.fiscalizacaoCliente || "",
+        fotosOcorrencias,
+        auto: {
+          externosDia,
+          catalogoPecas,
+          frotaDia,
+        },
+      };
+    }
+
+    if (acao === "salvarMontagemRDO") {
+      const [d, obra, body] = args;
+      const pessoas = (body.pessoas || []).filter(p => p.nome).map(p => ({
+        nome: txt(p.nome) || "",
+        funcao: txt(p.funcao) || "",
+        equipe: txt(p.equipe) || "",
+        origemApont: !!p.origemApont,
+        turno: txt(p.turno) || "Integral",
+        horaInicio: txt(p.horaInicio) || "",
+        horaFim: txt(p.horaFim) || "",
+        horasExtra: Number(p.horasExtra) || 0,
+        tipoHE: txt(p.tipoHE) || "—",
+        atividade: txt(p.atividade) || "",
+        obs: txt(p.obs) || "",
+      }));
+      const pecas = (body.pecas || []).filter(p => p.nomePeca).map(p => {
+        const qtd = Number(p.qtd) || 0, volUnit = Number(p.volUnit) || 0;
+        return {
+          idQual: txt(p.idQual) || "",
+          nomePeca: txt(p.nomePeca) || "",
+          etapa: txt(p.etapa) || "",
+          qtd,
+          volUnit,
+          volTotal: Number(p.volTotal ?? (qtd * volUnit)) || 0,
+          status: txt(p.status) || "Montada",
+          obs: txt(p.obs) || "",
+        };
+      });
+      const equipamentos = (body.equipamentos || []).filter(e => e.nome || e.veiculoId).map(e => ({
+        veiculoId: txt(e.veiculoId) || "",
+        nome: txt(e.nome) || "",
+        origem: txt(e.origem) || "Frota Própria",
+        operador: txt(e.operador) || "",
+        inicio: txt(e.inicio) || "",
+        fim: txt(e.fim) || "",
+        horasTrab: Number(e.horasTrab) || 0,
+        horasParadas: Number(e.horasParadas) || 0,
+        status: txt(e.status) || "Operando",
+        obs: txt(e.obs) || "",
+      }));
+      const atividades = (body.atividades || []).filter(a => a.frente || a.descricao);
+      const ocorrencias = (body.ocorrencias || []).filter(o => o.descricao || o.acao);
+      const pendencias = (body.pendencias || []).filter(p => p.atividade || p.responsavel);
+      const dados = {
+        pessoas, pecas, equipamentos, atividades, ocorrencias, pendencias,
+        fotos: body.fotos || {},
+        observacoesGerais: txt(body.observacoesGerais) || "",
+        fiscalizacaoCliente: txt(body.fiscalizacaoCliente) || "",
+      };
+      const perf = await meuPerfil();
+      chk(await sb.from("montagem_rdo").upsert({
+        id: body.id || uid("mrdo"),
+        data: d,
+        obra,
+        frente: txt(body.frente),
+        empresa: txt(body.empresa),
+        responsavel: txt(body.responsavel),
+        clima_manha: txt(body.climaManha),
+        clima_tarde: txt(body.climaTarde),
+        horario_padrao: txt(body.horarioPadrao) || "07:00 - 17:00",
+        status: txt(body.status) || "ABERTO",
+        dados,
+        atualizado_por: perf?.usuario || "",
+        atualizado_em: new Date().toISOString(),
+      }, { onConflict: "data,obra" }));
+      const fotos = chk(await sb.from("montagem_rdo_fotos").select("*").eq("data", d).eq("obra", obra));
+      const fotosOcorrencias = {};
+      fotos.forEach(f => { (fotosOcorrencias[f.ocorrencia] ||= []).push({ id: f.id, foto: f.foto }); });
+      const [, dm, dd] = d.split("-");
+      await registrarLog("Montagem", "salvarMontagemRDO", `salvou RDO ${obra} de ${dd}/${dm}`);
+      return { ...dados, fotosOcorrencias };
+    }
+
+    if (acao === "salvarFotoMontagemRDO") {
+      const [d, obra, ocId, foto] = args;
+      const id = uid("mrf");
+      chk(await sb.from("montagem_rdo_fotos").insert({ id, data: d, obra, ocorrencia: ocId, foto }));
+      return id;
+    }
+
+    if (acao === "excluirFotoMontagemRDO") {
+      chk(await sb.from("montagem_rdo_fotos").delete().eq("id", args[0]));
+      return true;
+    }
+
+    if (acao === "getMontagemPecas") {
+      const obra = args[0];
+      const [qualRes, planRes, rdosRes] = await Promise.all([
+        sb.from("qual_pecas").select("id,obra,nome_peca,etapas,qtd,volume_peca,data_envio").ilike("obra", `${obra}%`),
+        sb.from("plan_itens").select("id,obra,elemento,qtd,m3_un").eq("obra", obra),
+        sb.from("montagem_rdo").select("data,dados").eq("obra", obra).order("data"),
+      ]);
+      const qualPecas = chk(qualRes).filter(p => matchObraCampo(p.obra, obra));
+      const lista = montarCatalogoPecasObra(qualPecas, chk(planRes), chk(rdosRes), null);
+      return { obra, lista };
+    }
+
+    if (acao === "getMontagemApropriacao") {
+      const [de, ate, obraFiltro] = args;
+      let qRdo = sb.from("montagem_rdo").select("data,obra,dados").gte("data", de).lte("data", ate).order("data");
+      if (obraFiltro) qRdo = qRdo.eq("obra", obraFiltro);
+      const [rdosRes, apontRes] = await Promise.all([
+        qRdo,
+        sb.from("apontamentos").select("data,nome,funcao,equipe,manha,obra_manha,tarde,obra_tarde,observacao").gte("data", de).lte("data", ate).ilike("observacao", "%OBRA EXTERNA%"),
+      ]);
+      const rdos = chk(rdosRes);
+      const pesMap = new Map();
+      const eqpMap = new Map();
+      const pecMap = new Map();
+      const vinculadosDia = new Set();
+
+      const getPes = nome => {
+        const k = String(nome || "").trim().toUpperCase();
+        if (!pesMap.has(k)) pesMap.set(k, { nome, funcao: "", equipe: "", diasRdo: 0, horasExtraTotal: 0, he50: 0, he100: 0, heNot: 0, diasExternoSemRdo: 0, obras: new Set() });
+        return pesMap.get(k);
+      };
+
+      rdos.forEach(r => {
+        const dd = r.dados || {}, dt = iso(r.data);
+        (dd.pessoas || []).forEach(p => {
+          if (!p.nome) return;
+          vinculadosDia.add(`${dt}|${String(p.nome).trim().toUpperCase()}`);
+          const x = getPes(p.nome);
+          x.funcao = x.funcao || p.funcao || "";
+          x.equipe = x.equipe || p.equipe || "";
+          x.diasRdo++;
+          x.obras.add(r.obra);
+          const he = Number(p.horasExtra) || 0;
+          x.horasExtraTotal += he;
+          if (/100/.test(p.tipoHE || "")) x.he100 += he;
+          else if (/not/i.test(p.tipoHE || "")) x.heNot += he;
+          else x.he50 += he;
+        });
+        (dd.equipamentos || []).forEach(e => {
+          const nome = e.nome || e.veiculoId || "Equipamento";
+          const k = `${r.obra}|${nome.toUpperCase()}`;
+          if (!eqpMap.has(k)) eqpMap.set(k, { obra: r.obra, nome, origem: e.origem || "", dias: 0, horasTrab: 0, horasParadas: 0 });
+          const x = eqpMap.get(k);
+          x.dias++;
+          x.horasTrab += Number(e.horasTrab) || 0;
+          x.horasParadas += Number(e.horasParadas) || 0;
+        });
+        (dd.pecas || []).forEach(pc => {
+          const k = `${r.obra}|${String(pc.nomePeca || "").toUpperCase()}|${String(pc.etapa || "").toUpperCase()}`;
+          if (!pecMap.has(k)) pecMap.set(k, { obra: r.obra, nomePeca: pc.nomePeca, etapa: pc.etapa || "", qtd: 0, volTotal: 0 });
+          const x = pecMap.get(k);
+          const q = Number(pc.qtd) || 0;
+          x.qtd += q;
+          x.volTotal += Number(pc.volTotal ?? (q * (Number(pc.volUnit) || 0))) || 0;
+        });
+      });
+
+      chk(apontRes).forEach(a => {
+        if (obraFiltro && !matchObraCampo(a.obra_manha, obraFiltro) && !matchObraCampo(a.obra_tarde, obraFiltro)) return;
+        const dt = iso(a.data), kDia = `${dt}|${String(a.nome || "").trim().toUpperCase()}`;
+        const x = getPes(a.nome);
+        x.funcao = x.funcao || a.funcao || "";
+        x.equipe = x.equipe || a.equipe || "";
+        if (!vinculadosDia.has(kDia)) x.diasExternoSemRdo++;
+      });
+
+      return {
+        pessoas: [...pesMap.values()].map(p => ({ ...p, obras: [...p.obras].sort().join(", ") })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+        equipamentos: [...eqpMap.values()].sort((a, b) => a.obra.localeCompare(b.obra) || a.nome.localeCompare(b.nome)),
+        pecas: [...pecMap.values()].sort((a, b) => a.obra.localeCompare(b.obra) || a.nomePeca.localeCompare(b.nomePeca)),
+        totalRdos: rdos.length,
+      };
+    }
+
+    throw err("Ação não implementada: " + acao);
+  };
+})();
