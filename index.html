@@ -71,7 +71,9 @@
   #eqquadro.eqarrasto { scroll-snap-type: none !important; }
   .eqcol { flex: 0 0 260px; background: #e8edf2; border: 2px solid transparent; border-radius: 8px; padding: 6px; min-height: 120px; scroll-snap-align: start; }
   .eqcol.alvo { border-color: var(--cor); background: #dbe7f3; }
-  .eqcol h3 { margin: 0 0 6px; font-size: 14px; }
+  .eqcol h3 { margin: 0 0 6px; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.eqacoes { margin-left: auto; display: flex; gap: 4px; }
+.eqacoes button { padding: 2px 8px; min-height: 0; font-size: 12px; }
   .eqcard { display: flex; gap: 6px; align-items: flex-start; background: #fff; border: 1px solid var(--borda); border-radius: 6px; padding: 6px; margin-bottom: 6px; }
   .eqcard.alt { background: #fff6d6; }
   .eqcard.arrastando { opacity: .4; }
@@ -3006,25 +3008,49 @@ $("#csalvar").onclick = salvarTabela;
 
 // ---- EQUIPES (kanban; ADMIN e APONTADOR) ----
 // mov: índice em pessoas -> equipe nova (pendente); novas: equipes criadas aqui e ainda fora de Listas
-let eqs = { pessoas: [], pcab: [], listas: [], lcab: [], novas: [], mov: {} };
-const eqPend = () => Object.keys(eqs.mov).length > 0 || eqs.novas.length > 0;
-const eqZerar = () => { eqs.mov = {}; eqs.novas = []; };
+let eqs = { pessoas: [], pcab: [], listas: [], lcab: [], novas: [], mov: {}, lmap: {} };
+const eqPend = () => Object.keys(eqs.mov).length > 0 || eqs.novas.length > 0 || Object.keys(eqs.lmap).length > 0;
+const eqZerar = () => { eqs.mov = {}; eqs.novas = []; eqs.lmap = {}; };
 const eqNome = v => String(v ?? "").trim();
 const eqEquipe = i => i in eqs.mov ? eqs.mov[i] : eqNome(eqs.pessoas[i].EQUIPE);
+// lmap: equipe da aba Listas renomeada (nome antigo -> novo) ou excluída (-> "")
+const eqLista = l => { const n = eqNome(l.EQUIPE); return n in eqs.lmap ? eqs.lmap[n] : n; };
 
 async function abrirEquipes() {
   if (!eqPend()) { // com pendências (voltou de outra aba sem descartar) mantém o que está na tela
     const [p, l] = await Promise.all([api("getTabela", "Pessoas"), api("getTabela", "Listas")]);
-    eqs = { pessoas: p.linhas, pcab: p.cabecalho, listas: l.linhas, lcab: l.cabecalho, novas: [], mov: {} };
+    eqs = { pessoas: p.linhas, pcab: p.cabecalho, listas: l.linhas, lcab: l.cabecalho, novas: [], mov: {}, lmap: {} };
   }
   desenharEquipes();
 }
 
+function eqDefinir(i, e) {
+  if (e === eqNome(eqs.pessoas[i].EQUIPE)) delete eqs.mov[i]; else eqs.mov[i] = e;
+}
 function eqMover(i, e) {
   if (e === eqEquipe(i)) return;
-  if (e === eqNome(eqs.pessoas[i].EQUIPE)) delete eqs.mov[i]; else eqs.mov[i] = e;
+  eqDefinir(i, e);
   desenharEquipes();
 }
+// Renomear (novo = nome) ou excluir (novo = ""): vale para todos da equipe, inclusive inativos; os apontamentos já salvos não mudam
+function eqTrocarNome(antigo, novo) {
+  eqs.pessoas.forEach((p, i) => { if (eqEquipe(i) === antigo) eqDefinir(i, novo); });
+  eqs.listas.forEach(l => { const n = eqNome(l.EQUIPE); if (eqLista(l) === antigo) { if (novo === n) delete eqs.lmap[n]; else eqs.lmap[n] = novo; } });
+  eqs.novas = eqs.novas.map(x => x === antigo ? novo : x).filter(Boolean);
+  desenharEquipes();
+}
+async function eqRenomear(e) {
+  const novo = eqNome(await perguntar("Novo nome da equipe " + e + ":", false, true));
+  if (!novo || novo === e) return;
+  if (novo.toLowerCase() !== e.toLowerCase() && eqTodas().some(x => x.toLowerCase() === novo.toLowerCase())) return aviso("Já existe uma equipe com esse nome.", true);
+  eqTrocarNome(e, novo);
+}
+async function eqExcluir(e) {
+  const n = eqs.pessoas.filter((p, i) => eqEquipe(i) === e).length;
+  if (!(await confirmar("Excluir a equipe " + e + "?" + (n ? " " + n + " pessoa(s) ficam em Sem equipe." : "") + " Os apontamentos já salvos não mudam. Só vale depois de Salvar."))) return;
+  eqTrocarNome(e, "");
+}
+const eqTodas = () => [...new Set([...eqs.listas.map(eqLista), ...eqs.pessoas.map((p, i) => eqEquipe(i)), ...eqs.novas])].filter(Boolean);
 
 // O cartão original fica no lugar (esmaecido); um clone fixo segue o ponteiro e a coluna sob ele é destacada.
 function eqArrastar(ev, i, card, alca) {
@@ -3075,25 +3101,26 @@ function eqCartao(i, cols, q) {
 
 function desenharEquipes() {
   const q = $("#eqbusca").value.trim().toLowerCase();
-  const nomes = [...new Set([...eqs.listas.map(l => eqNome(l.EQUIPE)), ...eqs.pessoas.map(p => eqNome(p.EQUIPE)), ...eqs.novas])]
-    .filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const nomes = eqTodas().sort((a, b) => a.localeCompare(b, "pt-BR"));
+
   const cols = [...nomes, ""]; // "" = Sem equipe
   const ativos = eqs.pessoas.map((p, i) => i).filter(i => eqs.pessoas[i].ATIVO !== "NÃO");
   $("#eqquadro").replaceChildren(...cols.map(e => {
     const ps = ativos.filter(i => eqEquipe(i) === e);
-    const col = h("div", { className: "eqcol" }, h("h3", {}, (e || "Sem equipe") + " (" + ps.length + ")"), ...ps.map(i => eqCartao(i, cols, q)));
+    const acoes = e ? h("span", { className: "eqacoes" }, h("button", { type: "button", className: "sec", title: "Renomear " + e, onclick: () => eqRenomear(e) }, "Renomear"), h("button", { type: "button", className: "sec", title: "Excluir " + e, onclick: () => eqExcluir(e) }, "Excluir")) : "";
+    const col = h("div", { className: "eqcol" }, h("h3", {}, (e || "Sem equipe") + " (" + ps.length + ")", acoes), ...ps.map(i => eqCartao(i, cols, q)));
     col.dataset.equipe = e;
     return col;
   }));
-  $("#eqsalvar").textContent = "Salvar (" + Object.keys(eqs.mov).length + ")";
+  $("#eqsalvar").textContent = "Salvar (" + (Object.keys(eqs.mov).length + Object.keys(eqs.lmap).length) + ")";
   $("#eqsalvar").disabled = $("#eqdesfazer").disabled = !eqPend();
 }
 
 async function eqSalvar() {
   aviso("Salvando...");
   if (Object.keys(eqs.mov).length) await api("salvarTabela", "Pessoas", eqs.pessoas.map((p, i) => i in eqs.mov ? { ...p, EQUIPE: eqs.mov[i] } : p), eqs.pcab);
-  if (eqs.novas.length) {
-    const ls = eqs.listas.map(l => ({ ...l }));
+  if (eqs.novas.length || Object.keys(eqs.lmap).length) {
+    const ls = eqs.listas.map(l => ({ ...l, EQUIPE: eqLista(l) }));
     eqs.novas.forEach(e => {
       if (ls.some(l => eqNome(l.EQUIPE) === e)) return;
       const vaga = ls.find(l => !eqNome(l.EQUIPE)); // 1ª célula vazia da coluna EQUIPE, senão linha nova
@@ -3115,7 +3142,7 @@ $("#eqsalvar").onclick = eqSalvar;
 $("#eqnova").onclick = async () => {
   const e = eqNome(await perguntar("Nome da nova equipe:", false, true));
   if (!e) return;
-  if ([...eqs.listas, ...eqs.pessoas].some(l => eqNome(l.EQUIPE).toLowerCase() === e.toLowerCase()) || eqs.novas.some(x => x.toLowerCase() === e.toLowerCase()))
+  if (eqTodas().some(x => x.toLowerCase() === e.toLowerCase()))
     return aviso("Essa equipe já existe.", true);
   eqs.novas.push(e);
   desenharEquipes();
@@ -7058,7 +7085,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.091226-1";
 const NOVIDADES = [
-  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar)."]],
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",
