@@ -425,6 +425,7 @@
   .lgfotobox .lgfoto { width: 96px; height: 96px; }
   .lgfotobox > div:last-child { display: flex; gap: 6px; flex-wrap: wrap; }
   .lgderiv { background: #fff7e8; border: 1px solid #f5d9a8; border-radius: 8px; padding: 8px 12px; font-size: 14px; display: grid; gap: 2px; }
+.lgquitaviso { margin-top: 4px; color: #8a4b00; }
   .lgerro { color: #9b1c1c; font-weight: 600; min-height: 1.2em; }
   .lgbadge.venc { background: #fde2e2; color: #9b1c1c; }
   .lgcadbar { height: 6px; background: #e8edf2; border-radius: 3px; overflow: hidden; margin-top: 4px; }
@@ -3935,7 +3936,16 @@ function lgDerivados() {
   $("#lgvderiv").replaceChildren(
     h("span", {}, "Aluguel imputado em " + brMes(mes) + ": ", h("b", {}, brl(aluguelDoMes(v, mes)))),
     h("span", {}, "Saldo a amortizar (fim de " + brMes(mes) + "): ", h("b", {}, lgSaldoTxt(v, mes))),
-    h("span", {}, "Quitação prevista: ", h("b", {}, v.ATIVO === "VENDIDO" ? "—" : quit ? brMes(quit) : V && R ? "informe a data de aquisição" : "sem limite")));
+    h("span", {}, "Quitação prevista: ", h("b", {}, v.ATIVO === "VENDIDO" ? "—" : quit ? brMes(quit) : V && R ? "informe a data de aquisição" : "sem limite")),
+    ...(quit && quit <= mes ? [h("strong", { className: "lgquitaviso", role: "status" }, quit < mes
+      ? "⚠ Veículo quitado em " + brMes(quit) + ": não gera mais aluguel imputado para nenhum centro de custo."
+      : "⚠ " + brMes(mes) + " é o último mês de aluguel imputado. A partir do mês que vem, o veículo não gera mais cobrança.")] : []));
+}
+// aviso do Resumo: veículos já quitados (sem aluguel no mês) ou no último mês de cobrança
+function lgQuitadosAviso(mes) {
+  const qs = lgDados.veiculos.filter(v => v.ATIVO !== "VENDIDO" && mesQuitacao(v) && mesQuitacao(v) <= mes).sort(lgOrdem);
+  return qs.length ? [h("b", {}, "⚠ " + qs.length + " veículo(s) totalmente amortizado(s): não geram aluguel imputado depois da quitação"),
+    h("ul", {}, ...qs.map(v => h("li", {}, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : "") + " · " + (mesQuitacao(v) === mes ? "último mês de cobrança: " + brMes(mes) : "quitado em " + brMes(mesQuitacao(v))))))] : [];
 }
 ["#lgvvalor", "#lgvalug", "#lgvdata"].forEach(i => { $(i).oninput = lgDerivados; });
 $("#lgvcat2").oninput = () => { $("#lgvdica").style.fontWeight = /carreta/i.test($("#lgvcat2").value) ? "700" : ""; lgDadosForm(); };
@@ -4120,7 +4130,7 @@ async function lgRateio() {
   const sem = lgDados.veiculos.map(v => ({ v, p: pendenciasVeiculo(v) })).filter(x => x.p && !(Number(x.v["ALUGUEL MENSAL"]) > 0)), dm = _diasDoMes(m.apontamentos, mes), doCav = _doCavaloDe(lgDados.veiculos);
   $("#lgraviso").replaceChildren(...(sem.length ? [h("b", {}, "⚠ " + sem.length + " veículo(s) sem aluguel mensal cadastrado: ficam fora do rateio (R$ 0)"),
     h("ul", {}, ...sem.sort((a, b) => lgOrdem(a.v, b.v)).map(({ v }) => h("li", {}, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : "") + " · " + _ROT_GRUPO[grupoFrota(v.CATEGORIA)] + " · " + _diasComObra(dm, doCav, v) + " dia(s) com apontamento"))),
-    h("div", {}, h("button", { type: "button", onclick: () => lgGuia(true) }, "Completar agora"))] : []));
+    h("div", {}, h("button", { type: "button", onclick: () => lgGuia(true) }, "Completar agora"))] : []), ...lgQuitadosAviso(mes));
   const rat = arredondarRateio(rateioMes(lgDados.veiculos, m.apontamentos, m.custos, mes)), obras = resumoPorObra(rat);
   const tot = c => obras.reduce((s, o) => s + o[c], 0), totalGeral = tot("total");
   const td = (t, cls) => h("td", { className: cls || "" }, t), th = (t, cls) => h("th", { className: cls || "" }, t);
@@ -7255,7 +7265,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.091226-1";
 const NOVIDADES = [
-  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam."]],
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",
