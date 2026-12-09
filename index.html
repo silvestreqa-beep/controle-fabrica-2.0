@@ -1654,8 +1654,8 @@
 <script src="concreto.js"></script>
 <script src="frota.js"></script>
 <script src="qualidade.js"></script>
-<script src="atividade.js?v=v2.081226-1c"></script>
-<script src="supabase-api.js?v=v2.081226-1c"></script>
+<script src="atividade.js?v=v2.091226-1"></script>
+<script src="supabase-api.js?v=v2.091226-1"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -1704,8 +1704,8 @@ function flutuar(texto, detalhe, rotulo, fn, ms = 15000) {
 document.addEventListener("click", e => document.querySelectorAll(".card.toggled").forEach(c => c.contains(e.target) || c.classList.remove("toggled")));
 
 // ---- sessão e API ----
-let token = localStorage.getItem("token") || "";
-let eu = JSON.parse(localStorage.getItem("eu") || "null"); // {usuario, perfil}
+let token = localStorage.getItem("cf2:token") || "";
+let eu = JSON.parse(localStorage.getItem("cf2:eu") || "null"); // {usuario, perfil}
 const admin = () => eu && eu.perfil === "ADMIN";
 const visitante = () => eu && eu.perfil === "VISITANTE";
 const coordenador = () => eu && eu.perfil === "COORDENADOR";
@@ -1740,7 +1740,7 @@ async function api(acao, ...args) {
     const msg = e && e.message ? e.message : "Erro ao comunicar com o servidor.";
     if (msg === "SESSAO_EXPIRADA") {
       token = ""; // eu fica em memória só para detectar troca de usuário no próximo login
-      localStorage.removeItem("token"); localStorage.removeItem("eu");
+      localStorage.removeItem("cf2:token"); localStorage.removeItem("cf2:eu");
       mostrarLogin();
       aviso(visitante() ? "Este link de visitante foi desativado." : "Sessão expirada. Entre novamente.", true);
     } else {
@@ -1841,7 +1841,7 @@ async function avisoNome() {
   try {
     const me = await api("eu");
     eu.nome = me.nome || ""; eu.foto = me.foto || "";
-    localStorage.setItem("eu", JSON.stringify(eu));
+    localStorage.setItem("cf2:eu", JSON.stringify(eu));
     sFoto.set(eu.foto);
     const qf = $("#quemfoto");
     if (AVATAR_MIME_RE.test(eu.foto || "")) { qf.src = eu.foto; qf.hidden = false; } else { qf.hidden = true; qf.src = ""; }
@@ -1853,7 +1853,7 @@ $("#fnome").onsubmit = async e => {
   e.preventDefault();
   const r = await api("salvarMeuNome", $("#snome").value, sFoto.get());
   eu.nome = r.nome; eu.foto = r.foto || "";
-  localStorage.setItem("eu", JSON.stringify(eu));
+  localStorage.setItem("cf2:eu", JSON.stringify(eu));
   $("#snome").value = eu.nome; $("#avnome").hidden = true;
   const qf = $("#quemfoto");
   if (AVATAR_MIME_RE.test(eu.foto || "")) { qf.src = eu.foto; qf.hidden = false; } else { qf.hidden = true; qf.src = ""; }
@@ -1862,7 +1862,7 @@ $("#fnome").onsubmit = async e => {
 function receber(s) {
   const outro = eu && eu.usuario !== s.usuario && (cad || lgDados || qlDados); // outra pessoa entrou na tela da anterior: recomeça limpo
   token = s.token; eu = { usuario: s.usuario, perfil: s.perfil, foto: s.foto || "" };
-  localStorage.setItem("token", token); localStorage.setItem("eu", JSON.stringify(eu));
+  localStorage.setItem("cf2:token", token); localStorage.setItem("cf2:eu", JSON.stringify(eu));
   ["#lsenha", "#pusenha", "#puconf", "#nusenha", "#nuconf"].forEach(i => $(i).value = "");
   aviso("");
   if (outro) { linhas = []; tab.sujo = false; lgSujo = false; eqZerar(); return location.reload(); }
@@ -1882,7 +1882,7 @@ $("#fprimeiro").onsubmit = async e => {
 $("#bsair").onclick = async () => {
   if (sujo() && !(await confirmar("Há alterações não salvas. Sair mesmo?"))) return;
   try { await api("sair"); } catch (e) { /* sem rede ou sessão já vencida: sai do mesmo jeito */ }
-  localStorage.removeItem("token"); localStorage.removeItem("eu");
+  localStorage.removeItem("cf2:token"); localStorage.removeItem("cf2:eu");
   linhas = []; tab.sujo = false; lgSujo = false; lgRdaSujo = false; rdfSujo = false; mtRdoSujo = false; eqZerar(); // sem aviso de "alterações não salvas" no reload
   location.reload();
 };
@@ -2055,7 +2055,7 @@ function desenharConcreto() {
 $("#kmes").onchange = desenharConcreto;
 addEventListener("resize", () => { if (!$("#concreto").hidden && kRegs) desenharConcreto(); });
 $("#knovo").onclick = () => {
-  $("#kform").reset(); $("#kdata").value = hoje; $("#kforn").value = localStorage.getItem("lastConcreteSupplier") || "";
+  $("#kform").reset(); $("#kdata").value = hoje; $("#kforn").value = localStorage.getItem("cf2:lastConcreteSupplier") || "";
   $("#kdlg").showModal(); $("#kvol").focus();
 };
 $("#kcancelar").onclick = () => $("#kdlg").close();
@@ -2065,7 +2065,7 @@ $("#kform").onsubmit = async e => {
   if (!$("#kdata").value || !(vol > 0)) return aviso("Por favor, preencha a data e um volume válido.", true);
   aviso("Salvando...");
   const r = await api("salvarConcreto", { DATA: $("#kdata").value, VOLUME: vol, FORNECEDOR: $("#kforn").value.trim(), OBSERVAÇÕES: $("#kobs").value.trim() });
-  localStorage.setItem("lastConcreteSupplier", r.FORNECEDOR || "");
+  localStorage.setItem("cf2:lastConcreteSupplier", r.FORNECEDOR || "");
   kRegs.push(r); $("#kdlg").close(); aviso("Concreto lançado.");
   $("#kmes").value = r.DATA.slice(0, 7); desenharConcreto();
 };
@@ -3294,9 +3294,9 @@ function lgPorGrupo(vs, cartao) {
   });
 }
 // Visual dos cartões: "novo" (sub-cartão por obra, padrão) ou "anterior" (lista simples); escolha salva em localStorage "frotaVisual"
-const lgVisualNovo = () => localStorage.getItem("frotaVisual") !== "anterior";
+const lgVisualNovo = () => localStorage.getItem("cf2:frotaVisual") !== "anterior";
 function lgVisualBtn() { const b = $("#lgvisual"), n = lgVisualNovo(); b.setAttribute("aria-pressed", String(n)); b.textContent = "Visual: " + (n ? "novo" : "anterior") + " ⇄ " + (n ? "anterior" : "novo"); b.title = "Alternar entre o visual novo (sub-cartões por obra) e o anterior"; }
-$("#lgvisual").onclick = () => { localStorage.setItem("frotaVisual", lgVisualNovo() ? "anterior" : "novo"); lgDesenhar(); };
+$("#lgvisual").onclick = () => { localStorage.setItem("cf2:frotaVisual", lgVisualNovo() ? "anterior" : "novo"); lgDesenhar(); };
 function lgDesenhar() {
   const vs = lgAtivos(); lgBanners(); lgVisualBtn();
   // sugestões de Local / destino: os já usados nos meses carregados e no dia em edição
@@ -5135,7 +5135,7 @@ async function usarLink(tipo, t) {
     const q = tipo === "convite" ? "Você já está conectado neste aparelho. Sair para usar o convite?" : "Você já está conectado. Sair para entrar como visitante?";
     if (!(await confirmar((sujo() ? "Há alterações não salvas. " : "") + q))) return;
     try { await api("sair"); } catch (e) { /* sem rede ou sessão vencida: sai do mesmo jeito */ }
-    token = ""; localStorage.removeItem("token"); localStorage.removeItem("eu"); // eu e cad ficam: receber() recarrega a página
+    token = ""; localStorage.removeItem("cf2:token"); localStorage.removeItem("cf2:eu"); // eu e cad ficam: receber() recarrega a página
     mostrarLogin();
   }
   if (tipo === "ver") return receber(await api("entrarVisitante", t));
@@ -6923,8 +6923,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v2.081226-2";
+const VERSAO = "v2.091226-1";
 const NOVIDADES = [
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",
@@ -7164,8 +7165,8 @@ function abrirNovidades() {
 }
 document.body.append(h("footer", { id: "rodape" }, `Controle Fábrica · ${VERSAO} · atualizado em ${NOVIDADES[0][1]} · By Silvestre · `,
   h("button", { type: "button", className: "link", onclick: abrirNovidades }, "Novidades")));
-if (localStorage.getItem("versaoVista") !== VERSAO) { // mostra as novidades uma vez depois de cada atualização
-  localStorage.setItem("versaoVista", VERSAO);
+if (localStorage.getItem("cf2:versaoVista") !== VERSAO) { // mostra as novidades uma vez depois de cada atualização
+  localStorage.setItem("cf2:versaoVista", VERSAO);
   setTimeout(abrirNovidades, 800);
 }
 
@@ -7213,11 +7214,11 @@ $("#xde").value = hoje.slice(0, 8) + "01"; $("#xate").value = hoje;
   const { data: { session } } = await window.sb.auth.getSession();
   if (session && token && eu) {
     token = session.access_token;
-    localStorage.setItem("token", token);
+    localStorage.setItem("cf2:token", token);
     mostrarApp();
   } else {
     token = ""; eu = null;
-    localStorage.removeItem("token"); localStorage.removeItem("eu");
+    localStorage.removeItem("cf2:token"); localStorage.removeItem("cf2:eu");
     mostrarLogin();
     api("estado").then(r => { if (!r.temUsuarios) { $("#flogin").hidden = true; $("#fprimeiro").hidden = false; } }).catch(() => {});
   }

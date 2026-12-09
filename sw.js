@@ -1,4 +1,4 @@
-const CACHE = "apontamento-v209";
+const CACHE = "cf2-v210"; // prefixo próprio: a 1.0 está no mesmo domínio (github.io) e divide o Cache Storage
 const ARQUIVOS = ["./", "index.html", "config.js", "supabase-api.js", "xlsx.js", "obras.js", "concreto.js", "frota.js", "qualidade.js", "atividade.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.png", "modulo-apontamento.png", "modulo-concreto.png", "modulo-logistica.png", "modulo-qualidade.png", "modulo-comercial.png", "modulo-engenharia.png", "modulo-montagem.png", "modulo-administracao.png", "modulo-planejamento.png", "modulo-financeiro.png"];
 
 addEventListener("install", e => {
@@ -6,7 +6,7 @@ addEventListener("install", e => {
 });
 
 addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("cf2-") && k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim()));
 });
 
 // Rede primeiro (atualizações chegam logo); o cache só vale offline. A API (outro origin) nem passa por aqui.
