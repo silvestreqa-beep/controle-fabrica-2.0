@@ -570,6 +570,7 @@
     #grade tbody tr.aberto td:nth-child(6) { display: block; grid-area: 4 / 1; }  #grade tbody tr.aberto td:nth-child(9)  { display: block; grid-area: 4 / 2; }
     #grade tbody tr.aberto td:nth-child(7) { display: block; grid-area: 5 / 1; }  #grade tbody tr.aberto td:nth-child(10) { display: block; grid-area: 5 / 2; }
     #grade tbody tr.aberto td:nth-child(11) { display: block; grid-area: 6 / 1 / 7 / 3; }
+    #grade tbody tr.aberto td:nth-child(4) { display: block; grid-area: 7 / 1 / 8 / 3; } /* equipe do dia */
     #grade tbody tr.aberto td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 12px; color: #52606d; }
     #grade.fechado #gfil { display: none; }
     #grade #gfil { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; padding: 0; border: 0; background: none; }
@@ -2103,7 +2104,9 @@ $("#kexportar").onclick = async () => {
 const CAMPOS = ["MANHÃ", "OBRA MANHÃ", "ATIVIDADE MANHÃ", "TARDE", "OBRA TARDE", "ATIVIDADE TARDE", "OBSERVAÇÃO"];
 const COLUNAS = ["NOME", "FUNÇÃO", "TC", "EQUIPE", ...CAMPOS];
 let linhas = [], dataCarregada = "", ordG = null; // ordG: {c, d} (d = 1 A→Z, -1 Z→A)
-const snap = r => JSON.stringify(CAMPOS.map(c => r[c] || ""));
+const snap = r => JSON.stringify([...CAMPOS.map(c => r[c] || ""), r.EQUIPE || ""]); // EQUIPE: trocável só neste dia (o cadastro fica igual)
+// equipes para escolher na grade: as da lista (aba Equipes) + as que já estão nas pessoas
+const equipesDoCadastro = () => [...new Set([...(cad?.listas || []).map(l => l.EQUIPE), ...(cad?.pessoas || []).map(p => p.EQUIPE)].map(e => String(e || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 const alteradas = () => linhas.filter(r => snap(r) !== r._orig);
 const desligou = ls => ls.some(r => r["MANHÃ"] === "DESLIGADO" || r["TARDE"] === "DESLIGADO");
 
@@ -2120,6 +2123,8 @@ function sync(r) {
     e.value = v;
     if (e.tagName === "SELECT") pintar(e, v);
   });
+  const eq = r._el.EQUIPE, ve = r.EQUIPE || "";
+  if (eq) { if (![...eq.options].some(o => o.value === ve)) eq.append(h("option", { value: ve }, ve)); eq.value = ve; }
   r._tr.classList.toggle("alt", snap(r) !== r._orig);
   r._btn.hidden = snap(r) === r._orig || r._salvando;
   $("#nalt").textContent = alteradas().length + " linha(s) alterada(s)";
@@ -2134,8 +2139,17 @@ function criarLinha(r) {
       return h("td", { onclick: e => { if (!e.target.closest("button")) r._tr.classList.toggle("aberto"); } },
         h("span", { className: "fn" }, r.NOME || "", r._btn));
     }
-    if (!CAMPOS.includes(c)) return h("td", {}, r[c] || "");
     const roAp = visitante() || coordOuEnc();
+    if (c === "EQUIPE") {
+      const e = h("select", { title: "Equipe neste dia (não muda o cadastro)", "aria-label": "Equipe de " + (r.NOME || "") + " neste dia" },
+        h("option", { value: "" }, "Sem equipe"), ...equipesDoCadastro().map(x => h("option", { value: x }, x)));
+      e.disabled = roAp;
+      e.onchange = () => { r.EQUIPE = e.value; sync(r); };
+      r._el.EQUIPE = e;
+      const td = h("td", {}, e); td.dataset.rotulo = c;
+      return td;
+    }
+    if (!CAMPOS.includes(c)) return h("td", {}, r[c] || "");
     const e = c === "MANHÃ" || c === "TARDE"
       ? h("select", {}, h("option", { value: "" }, ""), ...cad.situacoes.map(s => h("option", { value: s["SITUAÇÃO"] }, s["SITUAÇÃO"])))
       : c === "OBSERVAÇÃO" ? h("input", { type: "text" }) : (c.startsWith("OBRA") ? modeloObra : modeloAtiv).cloneNode(true);
@@ -2691,7 +2705,9 @@ async function dashboard() {
   await LOGO.decode().catch(() => {});
   // mesma regra do Resumo: previsto = situação que conta no total; presente = categoria PRESENTE
   const sit = Object.fromEntries((cad ? cad.situacoes : []).map(s => [s["SITUAÇÃO"], s]));
-  const equipes = ["ELIAS", "WILLIAN", "ADILSON"].map(nome => {
+  // equipes que têm alguém apontado no turno, com a equipe gravada naquele dia (não mais as três fixas)
+  const nomesEq = [...new Set(dia.filter(l => l[turnoR] && String(l.EQUIPE || "").trim()).map(l => String(l.EQUIPE).trim().toUpperCase()))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const equipes = nomesEq.map(nome => {
     const e = { nome, prev: 0, pres: 0 };
     dia.forEach(l => {
       const s = l[turnoR], i = sit[s] || {};
@@ -6935,7 +6951,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.091226-1";
 const NOVIDADES = [
-  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário."]],
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",
