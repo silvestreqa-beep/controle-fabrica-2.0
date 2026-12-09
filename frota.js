@@ -22,8 +22,8 @@ const CAMPOS_FROTA = {
 };
 // grupo "Venda": vale para toda categoria e só aparece com Situação = Vendido (fora de camposDaCategoria)
 const CAMPOS_VENDA = ["dataVenda", "valorVenda", "comprador"];
-const _VEIC = ["chassi", "renavam", "marca", "modelo", "anoModelo", "cor", "combustivel", "kmAtual", "vencLicenciamento", "seguradora", "vencSeguro", "rastreador", "proxRevisaoData", "proxRevisaoKm"];
-const _MAQ = ["numSerie", "horimetro", "capacidade", "combustivelMaq", "validadeLaudo", "proxRevisaoHoras"], _ICAMBO = ["numSerie", "validadeLaudo", "ultimaInspecao"];
+const _VEIC = ["chassi", "renavam", "marca", "modelo", "anoModelo", "cor", "combustivel", "kmAtual", "vencLicenciamento", "seguradora", "vencSeguro", "rastreador"];
+const _MAQ = ["numSerie", "horimetro", "capacidade", "combustivelMaq", "validadeLaudo"], _ICAMBO = ["numSerie", "validadeLaudo", "ultimaInspecao"];
 const CAMPOS_POR_CATEGORIA = {
   "Veículo leve": _VEIC, "Caminhão": _VEIC, "Outro": _VEIC,
   "Cavalo mecânico": [..._VEIC, "tracao", "cmt"],
@@ -35,13 +35,24 @@ const CAMPOS_POR_CATEGORIA = {
 const camposDaCategoria = cat => CAMPOS_POR_CATEGORIA[CATEGORIAS_FROTA.find(c => c.toLowerCase() === String(cat || "").trim().toLowerCase())] || [];
 // DADOS (texto JSON da planilha) -> objeto; qualquer coisa inválida vira {}
 const dadosDe = v => { try { const o = JSON.parse(v && v.DADOS); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+// Revisões: lista em DADOS.revisoes [{item, data, uso}] (uso = km, ou horas nas máquinas). Carreta não tem.
+// Cadastro antigo (proxRevisaoData/Km/Horas, uma revisão só) vira a primeira linha ao abrir; ao salvar fica só a lista.
+const _SEM_REVISAO = ["Carreta"];
+const temRevisoes = cat => { const c = CATEGORIAS_FROTA.find(x => x.toLowerCase() === String(cat || "").trim().toLowerCase()); return !!c && !_SEM_REVISAO.includes(c); };
+const unidadeRevisao = cat => (camposDaCategoria(cat).includes("horimetro") ? "h" : "km");
+function revisoesDe(d) {
+  if (Array.isArray(d.revisoes)) return d.revisoes.filter(r => r && typeof r === "object").map(r => ({ item: String(r.item || ""), data: String(r.data || ""), uso: r.uso == null ? "" : String(r.uso) }));
+  const data = d.proxRevisaoData || "", uso = d.proxRevisaoKm || d.proxRevisaoHoras || "";
+  return data || uso ? [{ item: "Revisão geral", data: String(data), uso: String(uso) }] : [];
+}
 // Resumo para o cartão do veículo: até 2 fatos (Km, horímetro...) e alertas de vencimento (data anterior a `hoje`, yyyy-mm-dd)
 function fatosVeiculo(v, hoje) {
   const d = dadosDe(v), n = k => (d[k] !== undefined && d[k] !== "" && Number.isFinite(Number(d[k])) ? Number(d[k]).toLocaleString("pt-BR") : "");
   const fatos = [["kmAtual", "Km ", ""], ["horimetro", "Horímetro ", " h"], ["capacidadeTm", "Capacidade ", " t·m"], ["capacidade", "Capacidade ", " t"]]
     .filter(([k]) => n(k)).map(([k, a, b]) => a + n(k) + b).slice(0, 2);
   const vencido = k => /^\d{4}-\d{2}-\d{2}$/.test(d[k] || "") && d[k] < hoje;
-  return { fatos, alertas: [...(vencido("vencLicenciamento") ? ["Licenciamento vencido"] : []), ...(vencido("validadeLaudo") ? ["Laudo vencido"] : [])] };
+  const revVencidas = revisoesDe(d).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.data) && r.data < hoje).map(r => "Revisão vencida" + (r.item ? ": " + r.item : ""));
+  return { fatos, alertas: [...(vencido("vencLicenciamento") ? ["Licenciamento vencido"] : []), ...(vencido("validadeLaudo") ? ["Laudo vencido"] : []), ...revVencidas] };
 }
 
 // ---- Completude do cadastro (barra "Cadastro 70%", banner e modo guiado "Completar agora") ----
@@ -245,10 +256,12 @@ function abaPendencias(veiculos, apontamentos, mes) {
 
 // Ficha técnica: uma coluna por campo do catálogo que tenha valor em pelo menos um veículo
 function fichaTecnica(veiculos) {
-  const dados = veiculos.map(dadosDe), ks = Object.keys(CAMPOS_FROTA).filter(k => dados.some(d => d[k] !== undefined && d[k] !== ""));
+  const dados = veiculos.map(dadosDe), ks = Object.keys(CAMPOS_FROTA).filter(k => !k.startsWith("proxRevisao") && dados.some(d => d[k] !== undefined && d[k] !== "")); // revisão antiga sai na coluna Revisões
   const val = (d, k) => (d[k] === undefined || d[k] === "" ? "" : CAMPOS_FROTA[k][1] === "n" && Number.isFinite(Number(d[k])) ? Number(d[k]) : d[k]);
-  return { nome: "Ficha técnica", cabecalho: ["Código", "Placa", "Descrição", "Categoria", ...ks.map(k => CAMPOS_FROTA[k][0])], larguras: [12, 11, 32, 20, ...ks.map(() => 20)],
-    linhas: veiculos.map((v, i) => [v["CÓDIGO"], v.PLACA, v["DESCRIÇÃO"], v.CATEGORIA, ...ks.map(k => val(dados[i], k))]),
+  const comRev = dados.some(d => revisoesDe(d).length);
+  const revTxt = (d, v) => revisoesDe(d).map(r => [r.item || "Revisão", r.data && r.data.split("-").reverse().join("/"), r.uso && r.uso + " " + unidadeRevisao(v.CATEGORIA)].filter(Boolean).join(" ")).join("; ");
+  return { nome: "Ficha técnica", cabecalho: ["Código", "Placa", "Descrição", "Categoria", ...ks.map(k => CAMPOS_FROTA[k][0]), ...(comRev ? ["Revisões"] : [])], larguras: [12, 11, 32, 20, ...ks.map(() => 20), ...(comRev ? [50] : [])],
+    linhas: veiculos.map((v, i) => [v["CÓDIGO"], v.PLACA, v["DESCRIÇÃO"], v.CATEGORIA, ...ks.map(k => val(dados[i], k)), ...(comRev ? [revTxt(dados[i], v)] : [])]),
     formatos: Object.fromEntries(ks.flatMap((k, i) => (CAMPOS_FROTA[k][1] === "d" ? [[i + 4, "data"]] : []))) };
 }
 
@@ -670,4 +683,4 @@ function derivarColunas(ativ) {
     INICIO: inicio, FIM: topo ? topo.fim : "", FIM_DIA_SEGUINTE: topo && topo.fimDiaSeguinte ? "SIM" : "", STATUS: A.length ? A[A.length - 1].status : "" };
 }
 
-if (typeof module !== "undefined") module.exports = { atividadesDaLinha, derivarColunas, pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, MAX_MOTORISTAS, listaMotoristas, rotuloMotoristas, opcoesMotorista, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, atividadesAbertas, DIAS_ABERTA, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };
+if (typeof module !== "undefined") module.exports = { revisoesDe, temRevisoes, unidadeRevisao, atividadesDaLinha, derivarColunas, pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, MAX_MOTORISTAS, listaMotoristas, rotuloMotoristas, opcoesMotorista, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, atividadesAbertas, DIAS_ABERTA, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };
