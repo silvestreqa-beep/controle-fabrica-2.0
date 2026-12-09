@@ -741,6 +741,27 @@ dialog::backdrop { background: #0f172a73; }
 }
 @media (prefers-reduced-motion: reduce) { .modcard, .modcard:hover { transition: none; transform: none; } }
 @media print { header { box-shadow: none; } .rolagem { max-height: none; box-shadow: none; } }
+/* Barra de módulos no topo, ao centro: só os módulos que o usuário pode abrir */
+#dock { display: flex; align-items: center; gap: 2px; padding: 3px; background: #00000026; border-radius: 999px; box-shadow: inset 0 0 0 1px #ffffff26; }
+#dock[hidden] { display: none; }
+#dock button { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; transition: background .15s, transform .15s; }
+#dock button img { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 1px 1px #0005); }
+#dock button:hover { background: #ffffff2e; transform: translateY(-1px); }
+#dock button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+#dock button.on { background: #fff; box-shadow: 0 1px 3px #0004; }
+#dock button.on img { filter: none; }
+@media (min-width: 901px) {
+  .topo { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .topo > div:last-child { justify-self: end; }
+  .topo h1 { white-space: nowrap; min-width: 0; overflow: hidden; }
+  .topo h1 small { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+@media (max-width: 900px) {
+  #dock { order: 3; flex: 1 0 100%; flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; scrollbar-width: none; border-radius: 12px; }
+  #dock button { flex: 0 0 auto; width: 36px; height: 40px; } /* 9 ícones cabem em 375px; com mais, rola para o lado */
+}
+@media (prefers-reduced-motion: reduce) { #dock button { transition: none; } #dock button:hover { transform: none; } }
+@media print { #dock { display: none !important; } }
 </style>
 </head>
 <body>
@@ -748,6 +769,7 @@ dialog::backdrop { background: #0f172a73; }
   <div class="topo">
     <h1><button class="sec" id="binicio" hidden title="Voltar para a tela inicial">‹ Início</button>
       <img src="icon-192.png" alt="">Controle Fábrica <small id="titulo"></small></h1>
+    <div id="dock" role="navigation" aria-label="Módulos" hidden></div>
     <div>
       <button class="sec" id="binstalar" hidden>Instalar app</button>
       <span id="usr" hidden>
@@ -1961,6 +1983,7 @@ async function mostrarApp() {
   $("#ola").textContent = "Olá, " + (visitante() ? "visitante" : eu.usuario);
   // ADMIN vê todos os módulos; FROTAS só Logística; QUALIDADE só Qualidade; ENGENHARIA só Engenharia; os demais, Apontamento e Concreto
   document.querySelectorAll(".modcard").forEach(b => b.hidden = !moduloPermitido(b.dataset.modulo));
+  montarDock();
   avisoNome();
   trocarModulo("inicio"); // ao abrir, sempre a tela inicial com os cartões dos módulos
   if (admin() || visitante()) atvCarregar(); // sem await: os cartões já estão na tela, o painel entra quando os dados chegam
@@ -2138,6 +2161,7 @@ function trocarModulo(m) {
   if (m === "engenharia") enObras = null; // idem: a lista de obras vem sempre fresca do servidor
   if (m === "montagem") { mtCtx = null; mtRdoDia = ""; mtRdoObra = ""; mtRdoSujo = false; }
   const ini = m === "inicio";
+  marcarDock();
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
   $("#binicio").hidden = ini; $("nav").hidden = ini;
@@ -2154,6 +2178,20 @@ function trocarModulo(m) {
   }
 }
 document.querySelectorAll("[data-modulo]").forEach(b => b.onclick = () => trocarModulo(b.dataset.modulo));
+// Barra de módulos: copia os cartões liberados (sem os "em breve"); com um só módulo não aparece
+function montarDock() {
+  const cards = [...document.querySelectorAll(".modcard:not(.soon)")].filter(c => !c.hidden);
+  $("#dock").replaceChildren(...cards.map(c => {
+    const nome = c.querySelector("h3").textContent, m = c.dataset.modulo;
+    const b = h("button", { type: "button", title: nome, "aria-label": nome }, h("img", { src: c.querySelector("img").getAttribute("src"), alt: "" }));
+    b.dataset.dock = m;
+    b.onclick = async () => { if (m !== modAtual && await podeSairEquipes("inicio")) trocarModulo(m); };
+    return b;
+  }));
+  $("#dock").hidden = cards.length < 2;
+  marcarDock();
+}
+const marcarDock = () => document.querySelectorAll("#dock button").forEach(b => { const on = b.dataset.dock === modAtual; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
 $("#binicio").onclick = async () => { if (await podeSairEquipes("inicio")) trocarModulo("inicio"); };
 
 // ---- MÓDULO CONCRETO ----
@@ -7217,7 +7255,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.091226-1";
 const NOVIDADES = [
-  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam."]],
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",
