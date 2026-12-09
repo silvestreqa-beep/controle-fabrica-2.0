@@ -428,7 +428,9 @@
 .lgquitaviso { margin-top: 4px; color: #8a4b00; }
 .lgmwrap { overflow: auto; max-height: 72vh; background: #72ba61; border: 3px solid #3b2a1a; border-radius: 10px; box-shadow: inset 0 0 0 2px #c9ad74; }
 #lgmcanvas { display: block; margin: 0 auto; image-rendering: pixelated; cursor: pointer; }
-.lgminfo { min-height: 1.4em; margin: 8px 0; font-weight: 600; }
+.lgminfo { margin: 10px 0; padding: 10px 14px; background: #f8f8f8; color: #202030; border-radius: 6px; font: 600 15px/1.45 ui-monospace, Consolas, monospace;
+  box-shadow: inset 0 0 0 3px #f8f8f8, inset 0 0 0 5px #303850, inset 0 0 0 7px #f8f8f8, inset 0 0 0 9px #303850; }
+.lgminfo:empty::before { content: "Toque num veículo para ver os detalhes."; color: #58606c; }
 .lgmlista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; }
 .lgmloc { border: 1px solid #e2e6ea; border-radius: 8px; padding: 8px 10px; background: #fff; }
 .lgmloc b { display: block; margin-bottom: 6px; }
@@ -3442,7 +3444,13 @@ async function lgAbrir(id) {
 // -- MAPA DA FROTA: vista de cima representativa (desenho em frota-mapa.js). Local = LOCAL do apontamento, senão a 1ª obra; indisponível vai para a oficina --
 let lgMapaCtl = null, lgReqM = 0;
 const LGM_PATIO = PATIO, LGM_OFIC = "OFICINA / MANUTENÇÃO";
-const lgSprite = v => (/leve/i.test(v.CATEGORIA || "") ? "leve" : /empilhadeira|retro|guindaste/i.test(v.CATEGORIA || "") ? "maquina" : "caminhao");
+// desenho do veículo: tipo pela categoria + descrição/marca/modelo; cor do cadastro (DADOS.cor) ou sorteada pelo ID; carreta engatada vai atrás do cavalo
+function lgVisual(v) {
+  const d = dadosDe(v), txt = [v["DESCRIÇÃO"], d.marca, d.modelo].filter(Boolean).join(" ");
+  const car = lgDados.veiculos.find(x => x["VINCULADO A"] === v.ID && lgAtivo(x));
+  return { tipo: mapaFrota.tipo(v.CATEGORIA, txt), cor: mapaFrota.cor(d.cor, v.ID), reboque: car ? "carreta" : "", carreta: car,
+    rotulo: [v["DESCRIÇÃO"] || v.CATEGORIA, v.PLACA || v["CÓDIGO"]].filter(Boolean).join(" ") };
+}
 async function lgMapa() {
   const d = $("#lgmdata").value || hoje; $("#lgmdata").value = d;
   const req = ++lgReqM;
@@ -3457,13 +3465,13 @@ async function lgMapa() {
     const lugar = (String(r && r.LOCAL || "").split(/[,;]/)[0].trim() || obra).toUpperCase(); // vários locais no dia: o primeiro
     const nome = !r ? LGM_PATIO : r.INDISP_MOTIVO ? LGM_OFIC : !lugar || lugar === PATIO ? LGM_PATIO : lugar;
     if (!locais.has(nome)) locais.set(nome, { nome, tipo: nome === LGM_OFIC ? "oficina" : "obra", veiculos: [] });
-    locais.get(nome).veiculos.push({ id: v.ID, nome: lgNome(v), tipo: lgSprite(v), v, r, local: nome, obra });
+    locais.get(nome).veiculos.push({ id: v.ID, nome: lgNome(v), ...lgVisual(v), v, r, local: nome, obra });
   });
   const lista = [...locais.values()].sort((a, b) => (a.tipo === "patio" ? -1 : b.tipo === "patio" ? 1 : a.tipo === "oficina" ? 1 : b.tipo === "oficina" ? -1 : a.nome.localeCompare(b.nome, "pt-BR")));
   const info = x => {
     if (!x) { $("#lgminfo").textContent = ""; return; }
     const mot = x.r ? listaMotoristas(x.r.MOTORISTA).join(", ") : "";
-    $("#lgminfo").textContent = [x.nome + (x.v["DESCRIÇÃO"] ? " — " + x.v["DESCRIÇÃO"] : ""), x.local, x.obra && x.obra.toUpperCase() !== x.local ? "obra " + x.obra : "",
+    $("#lgminfo").textContent = [x.nome + (x.v["DESCRIÇÃO"] ? " — " + x.v["DESCRIÇÃO"] : "") + (x.carreta ? " + carreta " + lgNome(x.carreta) : ""), x.local, x.obra && x.obra.toUpperCase() !== x.local ? "obra " + x.obra : "",
       x.r && x.r.INDISP_MOTIVO ? "motivo: " + x.r.INDISP_MOTIVO : "", mot && "motorista " + mot, !x.r ? "sem apontamento" : x.r.DATA < d ? "último apontamento em " + br(x.r.DATA) : ""].filter(Boolean).join(" · ");
   };
   if (lgMapaCtl) lgMapaCtl.parar();
@@ -7349,7 +7357,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.091226-1";
 const NOVIDADES = [
-  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo."]],
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",
