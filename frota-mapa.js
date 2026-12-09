@@ -1,4 +1,4 @@
-// Mapa da frota: vista de cima em pixel art (estilo dos portáteis coloridos antigos), só representativa.
+// Mapa da frota: vista de cima em pixel art 16 bits (prédios em 3/4), só representativa. Lotes temáticos: pátio, oficina, fábrica de pré-fabricados (RB), locação de formas e escoramento (Aquasolis), obra em campo aberto (Vale Verde) e obra comum.
 // Cada local vira um lote cercado numa grade de estradas; os veículos saem do pátio (lote 0) e andam até o lote do seu local.
 // Tudo é desenhado em "pixels-base" num canvas fora da tela e ampliado em escala inteira (sem suavizar) no canvas visível.
 // Uso: const m = mapaFrota(canvas, { locais: [{nome, tipo: "patio"|"obra"|"oficina", veiculos: [{id, rotulo, tipo, cor, reboque}]}], aoSelecionar });
@@ -8,13 +8,7 @@
   const reduzir = matchMedia("(prefers-reduced-motion: reduce)");
 
   // ---------- cores ----------
-  const C = {
-    k: "#202030", grama: "#8cd068", tufo: "#5ca848", estrada: "#f0d8a0", pedra: "#d8b878", borda: "#c09858",
-    cerca: "#f8f8f8", cercaS: "#a8a8b8", parede: "#f8f0d0", paredeS: "#d8c8a0", vidro: "#68a8e0", brilho: "#d0f0ff",
-    madeira: "#a86830", madeiraS: "#784818", placa: "#f8e8b0", texto: "#402810", amarelo: "#f8c828", amareloS: "#c89818",
-  };
-  const CHAO = { patio: ["#d0d0c8", "#b8b8b0"], obra: ["#d8b070", "#c09050"], oficina: ["#90909a", "#78787f"] };
-  const TELHADO = { patio: ["#4878c8", "#3058a0"], obra: ["#3870b8", "#285890"], oficina: ["#d84838", "#a83028"] };
+  const C = { k: "#202030", madeira: "#a86830", placa: "#f8e8b0", texto: "#402810" }; // contorno e placa de madeira
   const NOMES_COR = [["branc", "#f0f0ec"], ["prat", "#c8ccd4"], ["cinz", "#909aa4"], ["pret", "#3a3c44"], ["vermelh", "#d83830"], ["azul", "#3068d0"],
     ["verde", "#38a050"], ["amarel", "#f0c020"], ["laranj", "#f08030"], ["marrom", "#8a5a38"], ["bege", "#e0d0a8"], ["vinho", "#902040"], ["dourad", "#d0a840"]];
   const SORTEIO = ["#d83830", "#3068d0", "#38a050", "#f08030", "#8a40c8", "#20a0a0", "#c83878", "#e0b020"];
@@ -86,103 +80,162 @@
     return cv;
   }
 
-  // ---------- cenário (estático; um fundo por quadro das flores) ----------
+  // ---------- cenário 16 bits (vista 3/4; estático, um fundo por quadro das flores) ----------
+  const E = {
+    k: "#24303a", grama: "#7cc890", grama2: "#5eae78", grama3: "#a8e2b4", rua: "#e6e2d6", rua2: "#d4cfc0", meio: "#bcb6a4",
+    poste: "#a0683a", posteS: "#5a3418", ripa: "#cc9058", parede: "#f4ecd8", parede2: "#d6c8a8", vidro: "#5c9cd8", vidro2: "#c8ecff",
+    porta: "#8a5a34", amarelo: "#f8c828", amarelo2: "#c8961a", concreto: "#cfcfc6", concreto2: "#a8a89e", concreto3: "#ececE4",
+  };
+  // tema do lote: pátio, oficina, ou pela empresa/obra do nome
+  const tema = loc => (loc.tipo !== "obra" ? loc.tipo : /AQUASOLIS/.test(normal(loc.nome)) ? "formas" : /^RB\b/.test(normal(loc.nome)) ? "fabrica" : /VALE VERDE/.test(normal(loc.nome)) ? "campo" : "obra");
+  const CHAO16 = { patio: ["#d8d8d0", "#c4c4bb"], fabrica: ["#cfcfc6", "#b6b6ad"], formas: ["#cdc2a6", "#b0a284"], campo: ["#c8a070", "#ad8452"], oficina: ["#96969e", "#808088"], obra: ["#d4ad74", "#bb9156"] };
+  const ret = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const caixa = (ctx, x, y, w, h, c, claro, escuro) => { ret(ctx, x - 1, y - 1, w + 2, h + 2, E.k); ret(ctx, x, y, w, h, c); if (claro) ret(ctx, x, y, w, 1, claro); if (escuro) ret(ctx, x, y + h - 1, w, 1, escuro); };
+
   function arvore(ctx, x, y) {
-    pintarGrade(ctx, [".....kkkkkk", "...kkLLLLMMkk", "..kLLLLMMMMMMk", ".kLLLMMMMMMMDDk", ".kLLMMMMMMMMDDk", "kLLMMMMMMMMMMDDk", "kLMMMMMMMMMMMDDk", "kMMMMMMMMMMMDDDk", "kMMMMMMMMMMDDDDk",
-      ".kMMMMMMMMDDDDk", ".kDMMMMMDDDDDDk", "..kDDDDDDDDDDk", "...kkDDDDDDkk", ".....kTTtTk", ".....kTTtTk", "....kkTTtTkk", "....kkkkkkkk"],
-      { k: "#183018", L: "#90d860", M: "#58a840", D: "#306830", T: "#905828", t: "#603818" }, x, y);
+    pintarGrade(ctx, ["......kkkk", "....kkLLHHkk", "...kLLHHHLLMk", "..kLLHHLLLMMMk", "..kMLLLLLMMMDk", ".kMMLLLMMMMDDDk", ".kMMMMMMMMDDDDk", ".kDMMMMMMDDDDDk",
+      "..kDDMMDDDDDDk", "..kkDDDDDDDDkk", "...kkkDDDDkkk", ".....ktTTtk", ".....ktTTtk", "......kkkk"],
+      { k: "#1c3c2c", D: "#2c6c44", M: "#3c9454", L: "#6cc070", H: "#a8e090", T: "#8a5630", t: "#5a3418" }, x, y);
   }
-  function flor(ctx, x, y, cor, q) {
-    pintarGrade(ctx, q ? [".c.", "cyc", ".c.", ".g."] : ["..c", ".cyc", "..c", ".g."], { c: cor, y: "#f8e848", g: "#38883a" }, x, y);
-  }
+  function arbusto(ctx, x, y) { pintarGrade(ctx, ["..kkkk", ".kLHLMk", "kLLMMMDk", "kMMMMDDk", ".kkkkkk"], { k: "#1c3c2c", D: "#2c6c44", M: "#3c9454", L: "#6cc070", H: "#a8e090" }, x, y); }
+  function flor(ctx, x, y, cor, q) { pintarGrade(ctx, q ? [".c.", "cyc", ".c.", ".g."] : ["..c", ".cyc", "..c", ".g."], { c: cor, y: "#f8e848", g: "#2c7c44" }, x, y); }
   function grama(ctx, x0, y0, w, h) {
-    ctx.fillStyle = C.grama; ctx.fillRect(x0, y0, w, h);
-    ctx.fillStyle = C.tufo;
+    ret(ctx, x0, y0, w, h, E.grama);
     for (let y = y0; y < y0 + h; y += 8) for (let x = x0; x < x0 + w; x += 8) {
-      const z = hash(x + ":" + y); if (z % 3) continue;
-      const tx = x + (z >> 3) % 5, ty = y + (z >> 6) % 5; ctx.fillRect(tx, ty, 1, 1); ctx.fillRect(tx + 2, ty, 1, 1); ctx.fillRect(tx + 1, ty + 1, 1, 1);
+      const z = hash(x + ":" + y);
+      if (z % 2) { const tx = x + (z >> 3) % 5, ty = y + (z >> 6) % 5; ret(ctx, tx, ty, 1, 2, E.grama2); ret(ctx, tx + 2, ty, 1, 2, E.grama2); ret(ctx, tx + 1, ty + 1, 1, 1, E.grama2); }
+      if (z % 7 === 0) ret(ctx, x + (z >> 9) % 7, y + (z >> 12) % 7, 1, 1, E.grama3);
     }
   }
-  function estrada(ctx, x, y, w, h) {
-    ctx.fillStyle = C.estrada; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = C.pedra;
-    for (let j = y; j < y + h; j += 4) for (let i = x; i < x + w; i += 4) if (hash(i + "/" + j) % 9 === 0) ctx.fillRect(i + 1, j + 1, 1, 1);
+  function rua(ctx, x, y, w, h) { // calçamento claro com juntas
+    ret(ctx, x, y, w, h, E.rua);
+    ctx.fillStyle = E.rua2;
+    for (let j = y; j < y + h; j += 8) ctx.fillRect(x, j, w, 1);
+    for (let j = y; j < y + h; j += 8) for (let i = x + ((j / 8) % 2) * 4; i < x + w; i += 8) ctx.fillRect(i, j, 1, 8);
   }
-  function cerca(ctx, l) {
-    const poste = (x, y) => { ctx.fillStyle = C.k; ctx.fillRect(x, y, 3, 6); ctx.fillStyle = C.cerca; ctx.fillRect(x + 1, y, 1, 5); };
-    ctx.fillStyle = C.cercaS; ctx.fillRect(l.x, l.y + 2, LW, 1); ctx.fillRect(l.x, l.y + LH - 4, LW - 20, 1);
-    for (let x = l.x; x < l.x + LW - 2; x += 5) poste(x, l.y);
-    for (let x = l.x; x < l.x + LW - 22; x += 5) poste(x, l.y + LH - 6);
-    poste(l.x + LW - 3, l.y + LH - 6);
-    for (let y = l.y + 5; y < l.y + LH - 6; y += 5) { poste(l.x, y); poste(l.x + LW - 3, y); }
+  function cercaMadeira(ctx, l) {
+    const poste = (x, y) => { ret(ctx, x, y, 3, 8, E.posteS); ret(ctx, x, y, 2, 7, E.poste); ret(ctx, x, y, 2, 1, E.ripa); };
+    const ripas = (x, y, w) => { ret(ctx, x, y + 2, w, 2, E.posteS); ret(ctx, x, y + 2, w, 1, E.ripa); ret(ctx, x, y + 5, w, 1, E.posteS); };
+    ripas(l.x, l.y - 2, LW); ripas(l.x, l.y + LH - 7, LW - 20);
+    for (let x = l.x; x < l.x + LW - 2; x += 8) poste(x, l.y - 2);
+    for (let x = l.x; x < l.x + LW - 22; x += 8) poste(x, l.y + LH - 7);
+    poste(l.x + LW - 3, l.y + LH - 7);
+    for (let y = l.y + 6; y < l.y + LH - 7; y += 8) { poste(l.x, y); poste(l.x + LW - 3, y); }
   }
-  function galpao(ctx, x, y, w, h, tipo) {
-    const [t1, t2] = TELHADO[tipo];
-    ctx.fillStyle = C.k; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
-    for (let j = 0; j < 12; j++) { ctx.fillStyle = j % 3 === 2 ? t2 : t1; ctx.fillRect(x, y + j, w, 1); }
-    ctx.fillStyle = mistura(t1, 255, 0.35); ctx.fillRect(x, y, w, 1);
-    ctx.fillStyle = C.k; ctx.fillRect(x, y + 12, w, 1);
-    ctx.fillStyle = C.parede; ctx.fillRect(x, y + 13, w, h - 13);
-    ctx.fillStyle = C.paredeS; ctx.fillRect(x, y + h - 3, w, 3);
-    const janela = jx => { ctx.fillStyle = C.k; ctx.fillRect(jx, y + 17, 8, 7); ctx.fillStyle = C.vidro; ctx.fillRect(jx + 1, y + 18, 6, 5); ctx.fillStyle = C.brilho; ctx.fillRect(jx + 1, y + 18, 2, 1); ctx.fillRect(jx + 1, y + 19, 1, 1); };
-    janela(x + 4); janela(x + w - 12);
-    const pw = tipo === "obra" ? 8 : 18, px = x + Math.floor((w - pw) / 2);
-    ctx.fillStyle = C.k; ctx.fillRect(px - 1, y + h - 16, pw + 2, 16);
-    for (let j = 0; j < 15; j++) { ctx.fillStyle = tipo === "oficina" ? (j % 2 ? "#a0a0a8" : "#c0c0c8") : j % 4 === 3 ? "#5a4a38" : "#7a6248"; ctx.fillRect(px, y + h - 15 + j, pw, 1); }
+  function cercaObra(ctx, l) { // tela laranja de obra (campo aberto)
+    for (let x = l.x; x < l.x + LW - 20; x += 12) { ret(ctx, x, l.y + LH - 8, 2, 7, E.k); ret(ctx, x, l.y + LH - 8, 1, 6, "#f8f8f8"); }
+    for (let x = l.x; x < l.x + LW - 20; x += 4) ret(ctx, x, l.y + LH - 6, 2, 2, (x / 4) % 2 ? "#f08030" : "#f8f8f8");
+  }
+  // prédio em 3/4: telhado (telha, metálico ou shed) + fachada com janelas e porta
+  function predio(ctx, x, y, w, h, telhado, estilo, porta) {
+    const rh = 15, [t1, t2] = telhado;
+    ret(ctx, x - 2, y - 1, w + 4, rh + 2, E.k);
+    for (let j = 0; j < rh; j++) {
+      let c = t1;
+      if (estilo === "telha") c = j % 4 === 3 ? t2 : t1;
+      else if (estilo === "shed") c = (j % 5) < 2 ? mistura(t1, 255, 0.3) : j % 5 === 4 ? t2 : t1;
+      ret(ctx, x - 1, y + j, w + 2, 1, c);
+    }
+    if (estilo === "metal") for (let i = x; i < x + w; i += 4) ret(ctx, i, y, 1, rh, t2);
+    ret(ctx, x - 1, y, w + 2, 1, mistura(t1, 255, 0.45));
+    ret(ctx, x - 2, y + rh, w + 4, 1, E.k);
+    caixa(ctx, x, y + rh + 1, w, h - rh - 1, E.parede, null, E.parede2);
+    ret(ctx, x, y + rh + 1, w, 2, mistura(E.parede2, 0, 0.15)); // sombra do beiral
+    const janela = jx => { caixa(ctx, jx, y + rh + 6, 8, 7, E.vidro); ret(ctx, jx, y + rh + 6, 3, 1, E.vidro2); ret(ctx, jx, y + rh + 7, 1, 2, E.vidro2); ret(ctx, jx + 3, y + rh + 6, 1, 7, "#f8f8f8"); };
+    const pw = porta || 9, px = x + Math.floor((w - pw) / 2);
+    for (let jx = x + 4; jx + 8 < px - 2; jx += 12) janela(jx);
+    for (let jx = px + pw + 4; jx + 8 <= x + w - 3; jx += 12) janela(jx);
+    caixa(ctx, px, y + h - 13, pw, 13, E.porta);
+    if (pw > 12) for (let j = y + h - 12; j < y + h; j += 2) ret(ctx, px, j, pw, 1, "#a8a8b0"); // portão de enrolar
+    else { ret(ctx, px + pw - 3, y + h - 7, 1, 1, E.amarelo); ret(ctx, px - 2, y + h, pw + 4, 2, "#b8a888"); }
+  }
+  const vigas = (ctx, x, y, n, comp) => { for (let i = 0; i < n; i++) caixa(ctx, x + i, y - i * 5, comp, 4, E.concreto, E.concreto3, E.concreto2); };
+  function lajeTT(ctx, x, y) { caixa(ctx, x, y, 24, 3, E.concreto, E.concreto3); [5, 16].forEach(d => caixa(ctx, x + d, y + 4, 3, 6, E.concreto2)); }
+  function container(ctx, x, y, cor) { caixa(ctx, x, y, 30, 16, cor, mistura(cor, 255, 0.4), mistura(cor, 0, 0.3)); for (let i = x + 3; i < x + 30; i += 4) ret(ctx, i, y + 2, 1, 12, mistura(cor, 0, 0.2)); caixa(ctx, x + 20, y + 5, 6, 6, E.vidro); }
+  function torreEscora(ctx, x, y, h) { // torre de escoramento: dois montantes com travamento em X
+    ret(ctx, x, y, 2, h, E.k); ret(ctx, x + 9, y, 2, h, E.k); ret(ctx, x, y, 1, h, "#f08030"); ret(ctx, x + 9, y, 1, h, "#f08030");
+    for (let j = y; j + 8 <= y + h; j += 8) { ret(ctx, x, j, 11, 1, "#d06020"); for (let k = 0; k < 8; k++) { ret(ctx, x + 1 + k, j + k, 1, 1, "#e8a040"); ret(ctx, x + 9 - k, j + k, 1, 1, "#e8a040"); } }
+  }
+  function painelForma(ctx, x, y) { caixa(ctx, x, y, 16, 9, "#7894b8", "#a8c0dc", "#4c6888"); ret(ctx, x + 5, y, 1, 9, "#4c6888"); ret(ctx, x + 10, y, 1, 9, "#4c6888"); ret(ctx, x, y + 4, 16, 1, "#5c7898"); }
+  function bomba(ctx, x, y) { caixa(ctx, x, y, 8, 15, "#d83830", "#f07060", "#a02020"); caixa(ctx, x + 1, y + 2, 6, 3, "#d0f0ff"); ret(ctx, x + 8, y + 6, 2, 1, E.k); ret(ctx, x + 9, y + 6, 1, 6, E.k); }
+  function guindasteEsteira(ctx, x, y) { // guindaste de esteira com lança treliçada
+    caixa(ctx, x, y + 28, 30, 6, "#3a3c44", "#5a5c64"); for (let i = x + 1; i < x + 30; i += 3) ret(ctx, i, y + 30, 1, 2, "#202024");
+    caixa(ctx, x + 4, y + 18, 22, 10, "#d83830", "#f07060", "#a02020"); caixa(ctx, x + 18, y + 20, 6, 5, E.vidro);
+    for (let k = 0; k < 30; k++) { ret(ctx, x + 6 - k, y + 18 - k, 2, 2, E.k); ret(ctx, x + 6 - k, y + 18 - k, 1, 1, E.amarelo); if (k % 3 === 0) ret(ctx, x + 6 - k, y + 20 - k, 1, 1, E.amarelo2); }
   }
   function decoracao(ctx, loc, l) {
-    const x = l.x + 82, y = l.y + 8;
-    if (loc.tipo === "obra") {
-      ctx.fillStyle = C.k; ctx.fillRect(x + 13, y - 2, 5, 36); ctx.fillRect(x - 1, y - 3, 40, 5); // grua
-      ctx.fillStyle = C.amarelo; ctx.fillRect(x + 14, y - 1, 3, 34); ctx.fillRect(x, y - 2, 38, 3);
-      ctx.fillStyle = C.amareloS; for (let j = 0; j < 34; j += 4) ctx.fillRect(x + 14, y + j, 3, 1); for (let i = 0; i < 38; i += 4) ctx.fillRect(x + i, y, 1, 1);
-      ctx.fillStyle = "#606060"; ctx.fillRect(x, y + 1, 6, 4); // contrapeso
-      for (let i = 0; i < 3; i++) { const py = l.y + 36 - i * 4, pxx = l.x + 74 + i; ctx.fillStyle = C.k; ctx.fillRect(pxx - 1, py - 1, 26, 5); ctx.fillStyle = "#c8c8c0"; ctx.fillRect(pxx, py, 24, 3); ctx.fillStyle = "#e8e8e0"; ctx.fillRect(pxx, py, 24, 1); } // vigas pré-moldadas
-      [[l.x + 104, l.y + 40], [l.x + 112, l.y + 40]].forEach(([cx, cy]) => { ctx.fillStyle = C.k; ctx.fillRect(cx, cy, 5, 6); ctx.fillStyle = "#f08030"; ctx.fillRect(cx + 1, cy, 3, 5); ctx.fillStyle = "#f8f8f8"; ctx.fillRect(cx + 1, cy + 2, 3, 1); });
-    } else if (loc.tipo === "patio") {
-      arvore(ctx, l.x + 92, l.y + 6); arvore(ctx, l.x + 108, l.y + 14);
-      const bx = l.x + 78, by = l.y + 24; // bomba de combustível
-      ctx.fillStyle = C.k; ctx.fillRect(bx - 1, by - 1, 9, 17); ctx.fillStyle = "#d83830"; ctx.fillRect(bx, by, 7, 15); ctx.fillStyle = C.brilho; ctx.fillRect(bx + 1, by + 2, 5, 3); ctx.fillStyle = "#202030"; ctx.fillRect(bx + 7, by + 6, 2, 1); ctx.fillRect(bx + 8, by + 6, 1, 6);
-    } else { // oficina: tambores de óleo e pilha de pneus
-      for (let i = 0; i < 3; i++) { const bx = l.x + 84 + i * 10, by = l.y + 26; ctx.fillStyle = C.k; ctx.fillRect(bx - 1, by - 1, 9, 13); ctx.fillStyle = i === 1 ? "#3068d0" : "#c83830"; ctx.fillRect(bx, by, 7, 11); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(bx + 1, by, 1, 11); ctx.fillStyle = C.k; ctx.fillRect(bx, by + 3, 7, 1); ctx.fillRect(bx, by + 7, 7, 1); }
-      for (let i = 0; i < 3; i++) { ctx.fillStyle = "#202024"; ctx.fillRect(l.x + 88, l.y + 10 + i * 4, 14, 4); ctx.fillStyle = "#505058"; ctx.fillRect(l.x + 91, l.y + 11 + i * 4, 8, 2); }
+    switch (tema(loc)) {
+      case "patio":
+        predio(ctx, l.x + 8, l.y + 6, 58, 40, ["#e07838", "#b05420"], "telha", 9);
+        bomba(ctx, l.x + 80, l.y + 26); arvore(ctx, l.x + 96, l.y + 4); arbusto(ctx, l.x + 106, l.y + 34); break;
+      case "fabrica": // pré-fabricados: galpão com shed, pórtico rolante e pátio de peças
+        predio(ctx, l.x + 6, l.y + 6, 62, 40, ["#9aa4b0", "#6c7684"], "shed", 18);
+        lajeTT(ctx, l.x + 76, l.y + 34); vigas(ctx, l.x + 96, l.y + 40, 3, 26);
+        ret(ctx, l.x + 74, l.y + 4, 3, 44, E.k); ret(ctx, l.x + 122, l.y + 4, 3, 44, E.k); ret(ctx, l.x + 74, l.y + 4, 2, 43, E.amarelo); ret(ctx, l.x + 122, l.y + 4, 2, 43, E.amarelo);
+        caixa(ctx, l.x + 72, l.y + 2, 54, 4, E.amarelo, "#fce890", E.amarelo2); for (let i = l.x + 74; i < l.x + 124; i += 6) ret(ctx, i, l.y + 3, 1, 2, E.amarelo2);
+        caixa(ctx, l.x + 95, l.y + 6, 8, 4, "#5a5c64"); break;
+      case "formas": // locação de formas metálicas e escoramento
+        predio(ctx, l.x + 6, l.y + 6, 50, 40, ["#3c78c8", "#285090"], "metal", 16);
+        torreEscora(ctx, l.x + 62, l.y + 6, 40); torreEscora(ctx, l.x + 76, l.y + 10, 36);
+        for (let i = 0; i < 4; i++) painelForma(ctx, l.x + 92 + (i % 2) * 2, l.y + 38 - i * 6);
+        for (let i = 0; i < 4; i++) { ret(ctx, l.x + 92, l.y + 8 + i * 3, 30, 2, E.k); ret(ctx, l.x + 92, l.y + 8 + i * 3, 30, 1, "#b8bcc4"); ret(ctx, l.x + 120, l.y + 8 + i * 3, 2, 1, "#d83830"); } break;
+      case "campo": // obra grande em campo aberto: contêineres, guindaste de esteira e pórtico pré-moldado sendo montado
+        for (let i = 0; i < 14; i++) { const z = hash(loc.nome + i), tx = l.x + 4 + z % 116, ty = l.y + 50 + (z >> 5) % 38; ret(ctx, tx, ty, 1, 2, E.grama2); ret(ctx, tx + 2, ty, 1, 2, E.grama2); ret(ctx, tx + 1, ty + 1, 1, 2, "#4a9460"); } // tufos de mato
+        arbusto(ctx, l.x + 112, l.y + 50); arbusto(ctx, l.x + 4, l.y + 48);
+        container(ctx, l.x + 6, l.y + 8, "#e8e8e0"); container(ctx, l.x + 6, l.y + 28, "#3c9454");
+        [0, 18, 36].forEach(d => caixa(ctx, l.x + 50 + d, l.y + 14, 4, 30, E.concreto, E.concreto3, E.concreto2));
+        caixa(ctx, l.x + 48, l.y + 10, 44, 4, E.concreto, E.concreto3, E.concreto2);
+        guindasteEsteira(ctx, l.x + 96, l.y + 12); break;
+      case "oficina":
+        predio(ctx, l.x + 6, l.y + 6, 60, 40, ["#d84838", "#a83028"], "metal", 20);
+        for (let i = 0; i < 3; i++) { caixa(ctx, l.x + 84 + i * 11, l.y + 30, 8, 12, i === 1 ? "#3068d0" : "#c83830"); ret(ctx, l.x + 84 + i * 11, l.y + 34, 8, 1, E.k); }
+        for (let i = 0; i < 3; i++) caixa(ctx, l.x + 88, l.y + 8 + i * 5, 16, 4, "#2a2a30", "#505058"); break;
+      default: // obra comum: contêiner, grua e peças
+        container(ctx, l.x + 8, l.y + 26, "#3870b8");
+        ret(ctx, l.x + 95, l.y + 4, 5, 44, E.k); ret(ctx, l.x + 96, l.y + 5, 3, 42, E.amarelo); for (let j = l.y + 6; j < l.y + 46; j += 4) ret(ctx, l.x + 96, j, 3, 1, E.amarelo2);
+        caixa(ctx, l.x + 80, l.y + 3, 44, 3, E.amarelo, "#fce890", E.amarelo2); caixa(ctx, l.x + 80, l.y + 6, 7, 4, "#606068");
+        vigas(ctx, l.x + 44, l.y + 42, 3, 30);
     }
   }
+  // ganchos animados (x, y do topo, comprimento) conforme o tema
+  function ganchos(loc, l) {
+    return ({ fabrica: [[l.x + 99, l.y + 10, 16]], campo: [[l.x + 72, l.y + 2, 22]], obra: [[l.x + 118, l.y + 6, 18]] })[tema(loc)] || [];
+  }
   function placa(ctx, loc, l) {
-    const ls = linhas(loc.nome, 24), w = Math.max(...ls.map(s => s.length)) * 4 + 5, hh = ls.length * 7 + 4, x = l.x + 5, y = l.y + LH - 9 - hh;
-    ctx.fillStyle = C.k; ctx.fillRect(x + 3, y + hh, 3, 6); ctx.fillRect(x + w - 6, y + hh, 3, 6);
-    ctx.fillStyle = C.madeiraS; ctx.fillRect(x + 4, y + hh, 1, 5); ctx.fillRect(x + w - 5, y + hh, 1, 5);
-    ctx.fillStyle = C.k; ctx.fillRect(x - 1, y - 1, w + 2, hh + 2);
-    ctx.fillStyle = C.madeira; ctx.fillRect(x, y, w, hh);
-    ctx.fillStyle = C.placa; ctx.fillRect(x + 1, y + 1, w - 2, hh - 3);
+    const ls = linhas(loc.nome, 24), w = Math.max(...ls.map(s => s.length)) * 4 + 5, hh = ls.length * 7 + 4, x = l.x + 5, y = l.y + LH - 10 - hh;
+    ret(ctx, x + 3, y + hh, 3, 6, E.k); ret(ctx, x + w - 6, y + hh, 3, 6, E.k); ret(ctx, x + 4, y + hh, 1, 5, E.posteS); ret(ctx, x + w - 5, y + hh, 1, 5, E.posteS);
+    caixa(ctx, x, y, w, hh, C.madeira); ret(ctx, x + 1, y + 1, w - 2, hh - 3, C.placa);
     ls.forEach((s, i) => escrever(ctx, s, x + 3, y + 3 + i * 7, C.texto));
   }
   function lote(ctx, loc, l, i, q) {
-    const [c1, c2] = CHAO[loc.tipo];
-    ctx.fillStyle = c1; ctx.fillRect(l.x, l.y, LW, LH);
+    const tm = tema(loc), [c1, c2] = CHAO16[tm];
+    ret(ctx, l.x, l.y, LW, LH, c1);
     ctx.fillStyle = c2;
-    if (loc.tipo === "patio") { for (let x = l.x + 15; x < l.x + LW; x += 16) ctx.fillRect(x, l.y, 1, LH); for (let y = l.y + 15; y < l.y + LH; y += 16) ctx.fillRect(l.x, y, LW, 1); }
-    else for (let y = l.y; y < l.y + LH; y += 3) for (let x = l.x; x < l.x + LW; x += 3) if (hash(loc.tipo + x + "," + y) % 11 === 0) ctx.fillRect(x, y, 2, 1);
-    galpao(ctx, l.x + 8, l.y + 8, loc.tipo === "obra" ? 44 : 60, 36, loc.tipo);
+    if (tm === "patio" || tm === "fabrica") { for (let x = l.x + 15; x < l.x + LW; x += 16) ctx.fillRect(x, l.y, 1, LH); for (let y = l.y + 15; y < l.y + LH; y += 16) ctx.fillRect(l.x, y, LW, 1); }
+    else for (let y = l.y; y < l.y + LH; y += 3) for (let x = l.x; x < l.x + LW; x += 3) if (hash(tm + x + "," + y) % 9 === 0) ctx.fillRect(x, y, 2, 1);
+    if (tm === "campo") for (let x = l.x + 10; x < l.x + LW - 24; x += 1) if (x % 7 < 3) { ret(ctx, x, l.y + 96, 1, 1, c2); ret(ctx, x, l.y + 99, 1, 1, c2); } // marcas de pneu
     decoracao(ctx, loc, l);
-    const cores = ["#f85858", "#f8f8f8", "#f8a0d0"];
-    flor(ctx, l.x + 4, l.y + 46, cores[i % 3], q); flor(ctx, l.x + 70, l.y + 44, cores[(i + 1) % 3], !q);
-    cerca(ctx, l);
+    const cores = ["#f86848", "#f8f8f8", "#f8a0d0"];
+    if (tm !== "campo") { flor(ctx, l.x + 4, l.y + 47, cores[i % 3], q); flor(ctx, l.x + 9, l.y + 48, cores[(i + 1) % 3], !q); }
+    if (tm === "campo") cercaObra(ctx, l); else cercaMadeira(ctx, l);
     placa(ctx, loc, l);
-    if (loc.mais) escrever(ctx, "+" + loc.mais, l.x + LW - 30, l.y + 47, C.k);
+    if (loc.mais) escrever(ctx, "+" + loc.mais, l.x + LW - 30, l.y + 48, E.k);
   }
   function cenario(L, locais, lotes, q) {
     const cv = document.createElement("canvas"); cv.width = L.W; cv.height = L.H;
     const ctx = cv.getContext("2d");
     grama(ctx, 0, 0, L.W, L.H);
-    for (let r = 0; r <= L.rows; r++) estrada(ctx, L.M, L.M + r * (LH + R), L.W - 2 * L.M, R);
-    for (let c = 0; c <= L.cols; c++) estrada(ctx, L.M + c * (LW + R), L.M, R, L.H - 2 * L.M);
-    ctx.fillStyle = C.borda;
+    for (let r = 0; r <= L.rows; r++) rua(ctx, L.M, L.M + r * (LH + R), L.W - 2 * L.M, R);
+    for (let c = 0; c <= L.cols; c++) rua(ctx, L.M + c * (LW + R), L.M, R, L.H - 2 * L.M);
+    ctx.fillStyle = E.meio;
     for (let r = 0; r <= L.rows; r++) { const y = L.M + r * (LH + R); ctx.fillRect(L.M, y, L.W - 2 * L.M, 1); ctx.fillRect(L.M, y + R - 1, L.W - 2 * L.M, 1); }
+    for (let c = 0; c <= L.cols; c++) { const x = L.M + c * (LW + R); ctx.fillRect(x, L.M, 1, L.H - 2 * L.M); ctx.fillRect(x + R - 1, L.M, 1, L.H - 2 * L.M); }
     locais.forEach((loc, i) => lote(ctx, loc, lotes[i], i, q));
-    if (L.M) { // mata em volta
-      for (let x = -4; x < L.W; x += 14) { arvore(ctx, x, -6); arvore(ctx, x + 7, L.H - 14); }
-      for (let y = 8; y < L.H - 14; y += 14) { arvore(ctx, -6, y); arvore(ctx, L.W - 12, y); }
+    for (let i = locais.length; i < L.cols * L.rows; i++) { const l = loteEm(L, i); arvore(ctx, l.x + 20, l.y + 20); arvore(ctx, l.x + 70, l.y + 50); arbusto(ctx, l.x + 50, l.y + 24); flor(ctx, l.x + 40, l.y + 70, "#f86848", q); flor(ctx, l.x + 96, l.y + 30, "#f8f8f8", !q); }
+    if (L.M) { // mata fechada em volta
+      for (let y = -6; y < L.M - 4; y += 9) for (let x = -6 + (y % 2) * 6; x < L.W; x += 12) arvore(ctx, x, y);
+      for (let y = L.H - L.M - 2; y < L.H; y += 9) for (let x = -6 + (y % 2) * 6; x < L.W; x += 12) arvore(ctx, x, y);
+      for (let y = L.M - 4; y < L.H - L.M; y += 10) { arvore(ctx, -6, y); arvore(ctx, 4, y + 5); arvore(ctx, L.W - 12, y); arvore(ctx, L.W - 22, y + 5); }
     }
     return cv;
   }
@@ -258,11 +311,10 @@
       if (!canvas.isConnected || canvas.offsetParent === null) return; // aba escondida: para (volta ao reabrir)
       const q = reduzir.matches ? 0 : Math.floor(t / 500) % 2;
       qctx.drawImage(fundos[q], 0, 0);
-      locais.forEach((loc, i) => { // gancho da grua balançando
-        if (loc.tipo !== "obra") return;
-        const l = lotes[i], hx = l.x + 112 + (reduzir.matches ? 0 : Math.round(Math.sin(t / 700) * 2)), hy = l.y + 9;
-        qctx.fillStyle = C.k; qctx.fillRect(hx, hy, 1, 14); qctx.fillRect(hx - 1, hy + 14, 3, 2);
-      });
+      locais.forEach((loc, i) => ganchos(loc, lotes[i]).forEach(([gx, gy, n]) => { // gancho dos guindastes balançando
+        const hx = gx + (reduzir.matches ? 0 : Math.round(Math.sin(t / 700 + i) * 2));
+        qctx.fillStyle = C.k; qctx.fillRect(hx, gy, 1, n); qctx.fillRect(hx - 1, gy + n, 3, 2);
+      }));
       let movendo = false;
       const ps = atores.map(a => { const dt = t - t0 - a.atraso; if (dt < 0) { movendo = true; return null; } const p = pos(a, dt * 0.09); if (p.andando) movendo = true; return { a, p }; }).filter(Boolean);
       ps.sort((m, n) => m.p.y - n.p.y).forEach(({ a, p }) => {
