@@ -181,11 +181,11 @@
   }
 
   // ---------- disposição ----------
-  // área interna (pátio, oficina, obras da RB) e obras externas: duas quadras separadas por uma avenida
+  // áreas: "interna" (RB e oficina), "grupo" (empresas do grupo na mesma cidade, com o pátio) e "externa" (obras de clientes); avenida entre elas
   const zonaDe = loc => loc.zona || (loc.tipo === "obra" ? "externa" : "interna");
   function layout(locais) {
     const n = locais.length, cols = Math.max(1, Math.ceil(Math.sqrt(n))), zonas = []; let y = 0;
-    ["interna", "externa"].forEach(nome => {
+    ["interna", "grupo", "externa"].forEach(nome => {
       const k = locais.filter(l => zonaDe(l) === nome).length;
       if (!k) return;
       if (zonas.length) y += GAP;
@@ -230,9 +230,10 @@
     ret(0, 0, L.X, L.Y, "#d9eecb");
     L.zonas.forEach((z, zi) => {
       const alto = z.rows * PASSO + RD;
-      if (z.nome === "interna") { // piso de concreto cercado
-        ret(0, z.y0, L.X, alto, "#e3e8ee");
-        [[0, z.y0, L.X, 0.9], [0, z.y0 + alto - 0.9, L.X, 0.9], [0, z.y0, 0.9, alto], [L.X - 0.9, z.y0, 0.9, alto]].forEach(([x, y, dx, dy]) => ret(x, y, dx, dy, "#8796a8"));
+      const piso = { interna: ["#e3e8ee", "#8796a8"], grupo: ["#efeadf", "#b39a6e"] }[z.nome];
+      if (piso) { // piso cercado de cada área
+        ret(0, z.y0, L.X, alto, piso[0]);
+        [[0, z.y0, L.X, 0.9], [0, z.y0 + alto - 0.9, L.X, 0.9], [0, z.y0, 0.9, alto], [L.X - 0.9, z.y0, 0.9, alto]].forEach(([x, y, dx, dy]) => ret(x, y, dx, dy, piso[1]));
       }
       for (let r = 0; r <= z.rows; r++) ret(0, z.y0 + r * PASSO, L.X, RD, "#d3d8df");
       for (let r = 0; r <= z.rows; r++) for (let x = 2; x < L.X - 4; x += 9) if ((x % PASSO) > RD + 2) ret(x, z.y0 + r * PASSO + RD / 2 - 0.3, 4.5, 0.6, "#ffffff");
@@ -332,9 +333,10 @@
       cena.sort((a, b) => a.prof - b.prof).forEach(o => o.desenhar());
       // nomes dos locais, placas e balão do escolhido (px CSS)
       ctx.setTransform(K / S, 0, 0, K / S, 0, 0);
-      L.zonas.forEach(z => { const [sx, sy] = proj(6, z.y0 + 6, 0), interna = z.nome === "interna";
-        etiqueta(ctx, (L.ox + sx) * S, (L.oy + sy) * S - 52, interna ? "ÁREA INTERNA · RB" : "OBRAS EXTERNAS", { fundo: interna ? "#2a5fb8" : "#2f8a4c", cor: "#fff", borda: "transparent", fonte: "700 15px system-ui, sans-serif" }); });
-      locais.forEach((loc, i) => { const l = lotes[i], [sx, sy] = proj(l.x + LT, l.y + LT, 0); etiqueta(ctx, (L.ox + sx) * S, (L.oy + sy) * S + 6, normal(loc.nome).replace(/^\d+-[A-Z]+-\d{4}\s*-\s*/, "").slice(0, 34) + (loc.mais ? "  +" + loc.mais : ""), { fundo: "#243142", cor: "#fff", borda: "#243142" }); });
+      L.zonas.forEach(z => { const [sx, sy] = proj(0, z.y0 + 4, 0), [txt, cor] = { interna: ["RB", "#2a5fb8"], grupo: ["EMPRESAS DO GRUPO", "#9a6a1c"], externa: ["OBRAS EXTERNAS", "#2f8a4c"] }[z.nome];
+        etiqueta(ctx, (L.ox + sx) * S - 70, (L.oy + sy) * S - 14, txt, { fundo: cor, cor: "#fff", borda: "transparent", fonte: "700 14px system-ui, sans-serif" }); });
+      locais.forEach((loc, i) => { const l = lotes[i], [sx, sy] = proj(l.x + LT - 4, l.y + LT * 0.62, 0); etiqueta(ctx, (L.ox + sx) * S, (L.oy + sy) * S - 9, // nome no lado direito do lote, longe das vagas e do portão
+ normal(loc.nome).replace(/^\d+-[A-Z]+-\d{4}\s*-\s*/, "").slice(0, 34) + (loc.mais ? "  +" + loc.mais : ""), { fundo: "#243142", cor: "#fff", borda: "#243142" }); });
       ps.forEach(o => { o.placa = placa(ctx, o.tela.x * S, (o.tela.y + 6) * S, o.a.v.modelo, o.a.v.placa || "?"); });
       const s = sel && ps.find(o => o.a.v.id === sel);
       if (s) { const r = etiqueta(ctx, s.tela.x * S, (s.tela.y - s.tela.sp.ay) * S - 30, s.a.v.rotulo || s.a.v.placa, { fonte: "600 12px system-ui, sans-serif", borda: "#2a5fb8" }); ctx.fillStyle = "#2a5fb8"; ctx.beginPath(); ctx.moveTo(r.x0 + r.w / 2 - 5, r.y0 + r.h); ctx.lineTo(r.x0 + r.w / 2 + 5, r.y0 + r.h); ctx.lineTo(r.x0 + r.w / 2, r.y0 + r.h + 6); ctx.fill(); }
