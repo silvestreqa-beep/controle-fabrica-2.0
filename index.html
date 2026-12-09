@@ -426,6 +426,28 @@
   .lgfotobox > div:last-child { display: flex; gap: 6px; flex-wrap: wrap; }
   .lgderiv { background: #fff7e8; border: 1px solid #f5d9a8; border-radius: 8px; padding: 8px 12px; font-size: 14px; display: grid; gap: 2px; }
 .lgquitaviso { margin-top: 4px; color: #8a4b00; }
+.lgcond { margin: 6px 0 2px; }
+.lgcondbtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 3px; }
+.lgcondb { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; text-align: left; padding: 6px 8px; min-height: 48px; background: #fff; color: #33404d; border: 1px solid #cdd5de; border-radius: 8px; line-height: 1.15; }
+.lgcondb .ic { grid-row: span 2; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #eef1f4; font-size: 14px; font-weight: 700; }
+.lgcondb b { font-size: 13px; }
+.lgcondb small { font-size: 11px; color: #66717d; }
+.lgcondb.ok.on { border: 2px solid #16a34a; background: #effaf2; }
+.lgcondb.ok.on .ic { background: #16a34a; color: #fff; }
+.lgcondb.defeito .ic { color: #d61f1f; }
+.lgcondb.defeito.on { border: 2px solid #d61f1f; background: #fff3f3; }
+.lgcondb.defeito.on .ic { background: #fff; box-shadow: inset 0 0 0 2px #d61f1f; }
+.lgcondb.oficina.on { border: 2px solid #c2410c; background: #fff5ec; }
+.lgcondb.oficina.on .ic { background: #c2410c; }
+.lgcondb:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.lgcondet { border-left: 4px solid; padding: 6px 8px; border-radius: 6px; }
+.lgcondet.defeito { border-color: #d61f1f; background: #fff7f7; }
+.lgcondet.oficina { border-color: #c2410c; background: #fff8f1; }
+.lgcard.lgc-defeito .lgtop b::after { content: " ✚ defeito"; color: #d61f1f; font-size: 12px; }
+.lgcard.lgc-oficina .lgtop b::after { content: " 🔧 oficina"; color: #c2410c; font-size: 12px; }
+@media (max-width: 420px) { .lgcondb { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 6px 4px; } .lgcondb .ic { grid-row: auto; } }
+.lgm3-placa.def { border-top-color: #d61f1f; }
+.lgm3-placa i { font: 700 9px system-ui, sans-serif; font-style: normal; color: #fff; background: #d61f1f; border-radius: 3px; padding: 0 4px; margin-bottom: 1px; }
 .lgcarreta { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; font-size: 12px; font-weight: 600; color: #5a6470; }
 .lgcarreta select { max-width: 100%; font-weight: 400; }
 .lgmwrap { position: relative; overflow: hidden; height: min(72vh, 680px); min-height: 380px; background: #eef3f8; border: 1px solid #d3dbe4; border-radius: 12px; }
@@ -3426,13 +3448,15 @@ const lgVeic = id => lgDados.veiculos.find(v => v.ID === id);
 // carretas engatadas no dia: escolha do cartão ou, sem escolha, o vínculo do cadastro (undefined: veículo sem carreta)
 const lgEngate = (id, l) => { const cs = l.carretas || lgDados.veiculos.filter(x => x["VINCULADO A"] === id && lgAtivo(x)).map(x => x.ID); return l.carretas || cs.length ? cs : undefined; };
 // campos por dia (início/fim, status, indisponibilidade) nunca vêm da sugestão do dia anterior
-const lgNovo = () => ({ obras: [], ativ: [], motoristas: [], local: "", obs: "", inicio: "", fim: "", fimDia: false, status: "", dataFim: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "", carretas: null, ativs: null, sig: "", motPadrao: "", abertaIdx: -1, comAtiv: false });
-const lgTem = l => lgN(l) || !!(l.indisp && String(l.motivo || "").trim()); // vai para a planilha: tem obra ou indisponibilidade
+const lgNovo = () => ({ obras: [], ativ: [], motoristas: [], local: "", obs: "", inicio: "", fim: "", fimDia: false, status: "", dataFim: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "", defeito: "", cond: "", carretas: null, ativs: null, sig: "", motPadrao: "", abertaIdx: -1, comAtiv: false });
+const lgTem = l => lgN(l) || !!(l.indisp && String(l.motivo || "").trim()) || !!String(l.defeito || "").trim(); // vai para a planilha: tem obra, oficina ou defeito
+// situação do veículo no dia: funcionando, com defeito (continua rodando) ou na oficina (indisponível)
+const lgCond = l => (l.indisp ? "oficina" : l.cond === "defeito" || String(l.defeito || "").trim() ? "defeito" : "ok");
 const lgLinha = r => {
   const det = lerDetalhesFrota(r.DETALHES);
   const l = { ...lgNovo(), obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), ativ: lerAtividadesFrota(r.ATIVIDADES, String(r.OBRAS || "").split(";").length).filter((_, i) => String(r.OBRAS || "").split(";")[i].trim()),
     motoristas: listaMotoristas(r.MOTORISTA), local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "", inicio: r.INICIO || "", fim: r.FIM || "", fimDia: r.FIM_DIA_SEGUINTE === "SIM", dataFim: r.DATA_FIM || "", status: r.STATUS || det.status || "",
-    indisp: !!r.INDISP_MOTIVO, motivo: r.INDISP_MOTIVO || "", indPrev: r.INDISP_PREVISAO || det.previsao || "", indResp: r.INDISP_RESP || "", ocorrencia: det.ocorrencia || "", acao: det.acao || "", carretas: Array.isArray(det.carretas) ? det.carretas.map(String) : null };
+    indisp: !!r.INDISP_MOTIVO, motivo: r.INDISP_MOTIVO || "", indPrev: r.INDISP_PREVISAO || det.previsao || "", indResp: r.INDISP_RESP || "", ocorrencia: det.ocorrencia || "", acao: det.acao || "", defeito: det.defeito || "", carretas: Array.isArray(det.carretas) ? det.carretas.map(String) : null };
   return lgDoServidor(l, r, det);
 };
 // o servidor já valida, mas a foto só vira <img> se for JPEG em data URL
@@ -3482,9 +3506,10 @@ async function lgMapa() {
   lgAtivos(d).filter(v => !engatadas.has(String(v.ID))).forEach(v => {
     const r = ult[v.ID], obra = r ? String(r.OBRAS || "").split(/[,;]/)[0].trim() : "";
     const lugar = (String(r && r.LOCAL || "").split(/[,;]/)[0].trim() || obra).toUpperCase(); // vários locais no dia: o primeiro
-    const nome = !r ? LGM_PATIO : r.INDISP_MOTIVO ? LGM_OFIC : !lugar || lugar === PATIO ? LGM_PATIO : lugar;
+    const nome = !r ? LGM_PATIO : r.INDISP_MOTIVO || lugar === "MANUTENÇÃO" ? LGM_OFIC : !lugar || lugar === PATIO ? LGM_PATIO : lugar; // na oficina ou centro MANUTENÇÃO: vai para a oficina
     if (!locais.has(nome)) locais.set(nome, { nome, tipo: nome === LGM_OFIC ? "oficina" : "obra", zona: lgZona(nome), veiculos: [] });
-    locais.get(nome).veiculos.push({ id: v.ID, nome: lgNome(v), ...lgVisual(v, r), v, r, local: nome, obra });
+    const defeito = r && !r.INDISP_MOTIVO ? String(lerDetalhesFrota(r.DETALHES).defeito || "").trim() : "";
+    locais.get(nome).veiculos.push({ id: v.ID, nome: lgNome(v), ...lgVisual(v, r), v, r, local: nome, obra, defeito });
   });
   const ordem = x => (x.tipo === "patio" ? 0 : x.zona === "interna" ? (x.tipo === "oficina" ? 2 : 1) : x.zona === "grupo" ? 3 : 4); // pátio primeiro: os veículos saem dele
   const lista = [...locais.values()].sort((a, b) => ordem(a) - ordem(b) || a.nome.localeCompare(b.nome, "pt-BR"));
@@ -3492,7 +3517,7 @@ async function lgMapa() {
     if (!x) { $("#lgminfo").textContent = ""; return; }
     const mot = x.r ? listaMotoristas(x.r.MOTORISTA).join(", ") : "";
     $("#lgminfo").textContent = [x.nome + (x.v["DESCRIÇÃO"] ? " — " + x.v["DESCRIÇÃO"] : "") + (x.carreta ? " + carreta " + lgNome(x.carreta) : ""), x.local, x.obra && x.obra.toUpperCase() !== x.local ? "obra " + x.obra : "",
-      x.r && x.r.INDISP_MOTIVO ? "motivo: " + x.r.INDISP_MOTIVO : "", mot && "motorista " + mot, !x.r ? "sem apontamento" : x.r.DATA < d ? "último apontamento em " + br(x.r.DATA) : ""].filter(Boolean).join(" · ");
+      x.r && x.r.INDISP_MOTIVO ? "na oficina: " + x.r.INDISP_MOTIVO : "", x.defeito ? "com defeito: " + x.defeito : "", mot && "motorista " + mot, !x.r ? "sem apontamento" : x.r.DATA < d ? "último apontamento em " + br(x.r.DATA) : ""].filter(Boolean).join(" · ");
   };
   if (lgMapaCtl) lgMapaCtl.parar();
   lgMapaCtl = mapaFrota($("#lgmcanvas"), { locais: lista, aoSelecionar: info });
@@ -3734,7 +3759,8 @@ function lgCartaoLeitura(v) {
     ...(novo ? l.ativs.map((a, i) => lgResumoLeitura(a, i)) : centros.flatMap((c, i) => linha(i ? "Centro de custo / Obra " + (i + 1) : "Centro de custo / Obra", c))),
     ...lgAbertasDe(v.ID).flatMap(a => linha(a.dias > DIAS_ABERTA ? "Em aberto há " + a.dias + " dias" : "Em andamento desde " + br(a.DATA).slice(0, 5) + " às " + a.INICIO, lgTextoAb(a))),
     ...linha(rotuloMotoristas(l.motoristas), l.motoristas.join(", ")), ...linha("Fora de obra", l.local), ...(novo ? [] : [...linha("Horário", hora), ...linha("Status", { C: "Concluída", A: "Em andamento", P: "Pendente" }[l.status])]),
-    ...(l.indisp ? linha("Indisponível", [l.motivo, l.indPrev ? "previsão " + br(l.indPrev) : "", l.indResp ? "resp. " + l.indResp : ""].filter(Boolean).join(" · ") || "sim") : []),
+    ...linha("Com defeito", l.indisp ? "" : l.defeito),
+    ...(l.indisp ? linha("Na oficina", [l.motivo, l.indPrev ? "previsão " + br(l.indPrev) : "", l.indResp ? "resp. " + l.indResp : ""].filter(Boolean).join(" · ") || "sim") : []),
     ...linha("Ocorrência", l.ocorrencia), ...linha("Ação / apoio", l.acao), ...linha("Observação", l.obs));
 }
 function lgCartao(v) {
@@ -3752,7 +3778,7 @@ function lgCartao(v) {
     h("option", { value: "" }, "Sem carreta"), ...lgDados.veiculos.filter(x => x.ID !== v.ID && lgAtivo(x) && (x.CATEGORIA === "Carreta" || x["VINCULADO A"])).sort(lgOrdem)
       .map(x => h("option", { value: x.ID }, lgNome(x) + (x["VINCULADO A"] && x["VINCULADO A"] !== v.ID ? " (no cadastro: outro cavalo)" : "")))) : null;
   if (selCar) selCar.value = (lgEngate(v.ID, l) || [])[0] || "";
-  const tag = h("span", {}), pintar = () => { const [k, t] = lgEstado(l); c.className = "lgcard " + k; tag.className = "lgtag " + k; tag.textContent = t; };
+  const tag = h("span", {}), pintar = () => { const [k, t] = lgEstado(l); c.className = "lgcard " + k + " lgc-" + lgCond(l); tag.className = "lgtag " + k; tag.textContent = t; };
   const slots = novo ? [] : l.obras.map((o, i) => {
     const s = lgSelectCusto(o); s.onchange = () => edit(() => { l.obras[i] = s.value; });
     const rem = () => { l.obras.splice(i, 1); l.ativ.splice(i, 1); }; // o centro leva suas atividades
@@ -3792,11 +3818,20 @@ function lgCartao(v) {
     const fc = h("input", { type: "checkbox", checked: !!e.fimDia, "aria-label": "Terminou na madrugada seguinte", onchange: () => { lgEnc[k] = { ...e, ...lgEnc[k], fimDia: fc.checked }; lgSujo = true; lgResumoDia(); } });
     return h("div", { className: "lgabert" }, topo, h("div", { className: "lgdet" }, h("label", { style: "flex: 1 1 80px" }, "Fim (encerrar)", fe), h("label", { style: "flex: 0 0 auto" }, "+1 dia", fc)), h("small", {}, "Sem Fim, a atividade continua em aberto."));
   });
-  const indRow = l.indisp ? h("div", { className: "lgdet" }, campo("motivo", "Motivo da indisponibilidade", { maxLength: 200, placeholder: "Ex.: quebra do motor" }, true),
-    campo("indPrev", "Previsão de liberação", { type: "date" }), campo("indResp", "Responsável", { maxLength: 120 }),
-    ...(String(l.motivo || "").trim() ? [] : [h("small", { className: "dica" }, "Informe o motivo para registrar a indisponibilidade.")])) : null;
-  const indBtn = h("button", { type: "button", className: "sec lgmini" + (l.indisp ? " lgindon" : ""), "aria-pressed": String(!!l.indisp),
-    onclick: () => edit(() => { l.indisp = !l.indisp; if (!l.indisp) { l.motivo = ""; l.indPrev = ""; l.indResp = ""; } }) }, "Indisponível");
+  // situação do dia em 3 botões grandes: escolher já explica o que acontece (planilha e mapa)
+  const cond = lgCond(l), semOfic = () => { l.indisp = false; l.motivo = ""; l.indPrev = ""; l.indResp = ""; };
+  const opcCond = [
+    ["ok", "✓", "Funcionando", "sem problema", () => { semOfic(); l.defeito = ""; l.cond = "ok"; }],
+    ["defeito", "✚", "Com defeito", "continua rodando", () => { if (l.indisp && !l.defeito) l.defeito = l.motivo; semOfic(); l.cond = "defeito"; }],
+    ["oficina", "🔧", "Na oficina", "parado p/ conserto", () => { if (!l.motivo) l.motivo = l.defeito || ""; l.defeito = ""; l.indisp = true; l.cond = "oficina"; }]];
+  const condRow = h("div", { className: "lgcond", role: "radiogroup", ariaLabel: "Situação do veículo hoje" }, h("span", { className: "lgrot" }, "Situação do veículo hoje"),
+    h("div", { className: "lgcondbtns" }, ...opcCond.map(([k, ic, tit, sub, fn]) => h("button", { type: "button", role: "radio", ariaChecked: String(cond === k), className: "lgcondb " + k + (cond === k ? " on" : ""),
+      onclick: () => { if (cond !== k) edit(fn); } }, h("span", { className: "ic", ariaHidden: "true" }, ic), h("b", {}, tit), h("small", {}, sub)))));
+  const defRow = cond === "defeito" ? h("div", { className: "lgdet lgcondet defeito" }, campo("defeito", "Qual é o defeito?", { maxLength: 200, placeholder: "Ex.: freio fazendo barulho, luz do painel acesa" }, true),
+    h("small", { className: "dica" }, String(l.defeito || "").trim() ? "O veículo continua trabalhando. No mapa ele aparece com a bandeira de cruz vermelha." : "Descreva o defeito para registrar.")) : null;
+  const indRow = l.indisp ? h("div", { className: "lgdet lgcondet oficina" }, campo("motivo", "O que está sendo consertado?", { maxLength: 200, placeholder: "Ex.: quebra do motor, troca de embreagem" }, true),
+    campo("indPrev", "Previsão de volta", { type: "date" }), campo("indResp", "Responsável / oficina", { maxLength: 120 }),
+    h("small", { className: "dica" }, String(l.motivo || "").trim() ? "Fica indisponível neste dia e aparece na oficina do mapa." : "Informe o que está sendo consertado para registrar.")) : null;
   const ocAberta = l.ocAberta || l.ocorrencia || l.acao;
   const ocRow = ocAberta ? h("div", { className: "lgdet" },
     campo("ocorrencia", "Ocorrência / dificuldade", { maxLength: 300, placeholder: "Ex.: atraso, falta de peça..." }, true),
@@ -3809,9 +3844,8 @@ function lgCartao(v) {
     novo ? h("div", { className: "lgcampo" }, ...lgAtivsUI(l, v, editA, mudarA)) : h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, lgRotCentro()), h("small", { className: "dica" }, "Em qual obra o veículo trabalhou hoje? Se não foi para obra, escolha a situação."), ...slots,
       ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " obras")] : []),
       ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); l.ativ.push(""); redesenhar(); } }, "+ dividir com outro centro de custo / obra")] : [])),
-    ...abRows, ...(novo ? [] : [mot]), h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Fora de obra (opcional)"), loc, h("small", { className: "dica" }, "Use só para onde o veículo foi fora das obras, ex.: VIAJANDO, OFICINA externa")), ...(detRow ? [detRow] : []), ...(indRow ? [indRow] : []), ...(ocRow ? [ocRow] : []),
+    ...abRows, ...(novo ? [] : [mot]), h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Fora de obra (opcional)"), loc, h("small", { className: "dica" }, "Use só para onde o veículo foi fora das obras, ex.: VIAJANDO, OFICINA externa")), condRow, ...(defRow ? [defRow] : []), ...(indRow ? [indRow] : []), ...(detRow ? [detRow] : []), ...(ocRow ? [ocRow] : []),
     h("div", { className: "lgrodape" },
-      indBtn,
       h("button", { type: "button", className: "sec lgmini", "aria-expanded": String(!!ocAberta), onclick: () => { l.ocAberta = !ocAberta; redesenhar(); } }, "Ocorrência" + (l.ocorrencia || l.acao ? " •" : "")),
       h("button", { type: "button", className: "sec lgmini", onclick: () => lgAbrirSolicitacao({ DATA: lgDia || hoje, "VEÍCULO": v.ID }) }, "+ Solicitação"),
       h("button", { type: "button", className: "sec lgmini", "aria-expanded": String(!!obsAberta), onclick: () => { l.obsAberta = !obsAberta; redesenhar(); } }, "Observação" + (l.obs ? " •" : "")),
@@ -3836,7 +3870,7 @@ $("#lgsalvar").onclick = async () => {
   const d = lgDia, linhas = sel
     .map(([id, l]) => ({ "VEÍCULO": id, ...(novoV ? { ATIV: lgAtivEnvio(l) } : {}), OBRAS: l.obras.filter(Boolean), ATIVIDADES: l.obras.map((o, i) => (o ? l.ativ[i] || "" : null)).filter(x => x !== null), MOTORISTA: listaMotoristas(l.motoristas.join(";")).join("; "), LOCAL: l.local || "", "OBSERVAÇÃO": l.obs,
       INICIO: l.inicio || "", FIM: l.fim || "", FIM_DIA_SEGUINTE: l.fimDia && l.inicio && l.fim ? "SIM" : "", DATA_FIM: l.inicio && l.fim && l.dataFim > lgDia ? l.dataFim : "", STATUS: l.status || "", INDISP_MOTIVO: l.indisp ? String(l.motivo || "").trim() : "", INDISP_PREVISAO: l.indisp ? l.indPrev || "" : "", INDISP_RESP: l.indisp ? String(l.indResp || "").trim() : "",
-      DETALHES: { horario: l.inicio && l.fim ? l.inicio + " - " + l.fim : l.inicio || l.fim || "", status: l.status || "", previsao: l.indisp ? l.indPrev || "" : "", ocorrencia: l.ocorrencia || "", acao: l.acao || "", carretas: lgEngate(id, l) } }));
+      DETALHES: { horario: l.inicio && l.fim ? l.inicio + " - " + l.fim : l.inicio || l.fim || "", status: l.status || "", previsao: l.indisp ? l.indPrev || "" : "", ocorrencia: l.ocorrencia || "", acao: l.acao || "", defeito: l.indisp ? "" : String(l.defeito || "").trim(), carretas: lgEngate(id, l) } }));
   const engs = sel.flatMap(([id, l]) => lgEngate(id, l) || []), rep = engs.find((c, i) => engs.indexOf(c) !== i || sel.some(([id]) => id === c));
   if (rep) return aviso("A carreta " + lgNome(lgVeic(rep)) + " está em mais de um veículo neste dia ou foi apontada sozinha. Deixe-a só no cavalo em que estava engatada.", true);
   const ruim = linhas.find(x => x.INICIO && x.FIM && x.FIM < x.INICIO && !x.FIM_DIA_SEGUINTE || x.FIM_DIA_SEGUINTE && x.FIM >= x.INICIO && !x.DATA_FIM);
@@ -7382,7 +7416,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.091226-1";
 const NOVIDADES = [
-  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar).", "Mapa da frota em ilustração vetorial: carros com vidros escuros, rodas, faróis e sombra; vagas demarcadas e ruas com faixa. Cada veículo mostra o modelo e a placa. A área interna (pátio, oficina e obras da RB) fica separada das obras externas por uma avenida.", "Mapa em três áreas: RB, empresas do grupo (Pátio, Aquasolis, Campo Belo, RGR e Abel Ribeiro) e obras externas; o nome de cada local fica dentro do próprio lote.", "Mapa da frota em 3D de verdade (Three.js, modelos 3D gratuitos da Kenney): carros, picapes, vans e caminhões na cor do cadastro, galpões, contêineres, pórticos e guindastes, com sombras. Arraste para andar, use a rodinha ou dois dedos para aproximar e girar; o 3D só carrega ao abrir a aba MAPA.", "Mapa 3D: veículos com o dobro do tamanho e lotes mais compactos, para ler melhor no celular."]],
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar).", "Mapa da frota em ilustração vetorial: carros com vidros escuros, rodas, faróis e sombra; vagas demarcadas e ruas com faixa. Cada veículo mostra o modelo e a placa. A área interna (pátio, oficina e obras da RB) fica separada das obras externas por uma avenida.", "Mapa em três áreas: RB, empresas do grupo (Pátio, Aquasolis, Campo Belo, RGR e Abel Ribeiro) e obras externas; o nome de cada local fica dentro do próprio lote.", "Mapa da frota em 3D de verdade (Three.js, modelos 3D gratuitos da Kenney): carros, picapes, vans e caminhões na cor do cadastro, galpões, contêineres, pórticos e guindastes, com sombras. Arraste para andar, use a rodinha ou dois dedos para aproximar e girar; o 3D só carrega ao abrir a aba MAPA.", "Mapa 3D: veículos com o dobro do tamanho e lotes mais compactos, para ler melhor no celular.", "Apontamento Frota: nova Situação do veículo hoje com três botões (Funcionando, Com defeito, Na oficina). Com defeito o veículo continua trabalhando e ganha uma bandeira de cruz vermelha no mapa; na oficina ele fica indisponível e vai para a oficina do mapa."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",

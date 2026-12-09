@@ -72,6 +72,20 @@ function texturaComCor(orig, [cx, cy], cor) {
   const t = new THREE.CanvasTexture(cv); ["flipY", "colorSpace", "magFilter", "minFilter", "wrapS", "wrapT"].forEach(a => (t[a] = orig[a]));
   texturas.set(k, t); return t;
 }
+// bandeira de defeito: mastro + pano branco com cruz vermelha; sprite (sempre de frente para a câmera)
+let matBandeira = null;
+function bandeira() {
+  if (!matBandeira) {
+    const cv = document.createElement("canvas"); cv.width = 128; cv.height = 160; const c = cv.getContext("2d");
+    c.fillStyle = "#4a4e57"; c.fillRect(8, 6, 7, 154); // mastro
+    c.fillStyle = "#ffffff"; c.strokeStyle = "#b91c1c"; c.lineWidth = 5; c.fillRect(15, 8, 106, 78); c.strokeRect(17.5, 10.5, 101, 73);
+    c.fillStyle = "#d61f1f"; c.fillRect(57, 20, 22, 54); c.fillRect(41, 36, 54, 22); // cruz
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    matBandeira = new THREE.SpriteMaterial({ map: tx, depthTest: false });
+  }
+  const s = new THREE.Sprite(matBandeira); s.center.set(0.06, 0); s.scale.set(2.2, 2.75, 1); s.position.y = 1.2; s.renderOrder = 5;
+  return s;
+}
 async function veiculo(v) {
   const g = new THREE.Group(), corpo = new THREE.Group(); g.add(corpo); // corpo: frente para +Z
   const rodas = [];
@@ -105,6 +119,7 @@ async function veiculo(v) {
     [-3.6, -2.4, -1.2].forEach(z => [-1.05, 1.05].forEach(x => rodas.push(cilindro(r, 0.5, 0.45, "#23262d", x, 0.5, z + CARRETA / 2 - 4, true))));
     if (v.reboque) corpo.position.z = (CARRETA - 1) / 2; // centraliza o conjunto cavalo + carreta
   }
+  if (v.defeito) g.add(bandeira());
   g.scale.setScalar(ESC_V);
   g.userData = { v, rodas, L: comprimento(v.tipo, v.reboque) };
   return g;
@@ -251,8 +266,8 @@ export async function criar(canvas, { locais, aoSelecionar }) {
       const v = loc.veiculos[vi], g = await veiculo(v); cena.add(g);
       const pts = li === 0 ? [vs[vi], vs[vi]] : caminho(L, lotes[0], lotes[li], vs[vi]);
       const a = { v, g, pts, atraso: li === 0 ? 0 : atores.filter(x => x.pts.length > 2).length * ESPERA, ang: li === 0 ? Math.PI / 2 : 0 };
-      a.placa = rot("lgm3-placa", (v.modelo ? "<small>" + esc(v.modelo) + "</small>" : "") + "<b>" + esc(v.placa || "?") + "</b>", new THREE.Vector3(), () => selecionar(v.id, true));
-      a.placa.d.setAttribute("aria-label", (v.rotulo || v.placa || "") + ": ver detalhes");
+      a.placa = rot("lgm3-placa" + (v.defeito ? " def" : ""), (v.defeito ? "<i aria-hidden=\"true\">✚ defeito</i>" : "") + (v.modelo ? "<small>" + esc(v.modelo) + "</small>" : "") + "<b>" + esc(v.placa || "?") + "</b>", new THREE.Vector3(), () => selecionar(v.id, true));
+      a.placa.d.setAttribute("aria-label", (v.rotulo || v.placa || "") + (v.defeito ? ", com defeito" : "") + ": ver detalhes");
       atores.push(a);
     }
   }
