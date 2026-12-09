@@ -625,6 +625,18 @@
       return { token: data.session.access_token, usuario: d.usuario, perfil: d.perfil, foto: d.foto || "" };
     }
 
+    if (acao === "excluirUsuario") {
+      const usuario = normUsuario(args[0]);
+      if (!usuario) throw err("Informe o usuário.");
+      const { error } = await sb.rpc("excluir_usuario", { p_usuario: usuario });
+      if (error) {
+        if (error.code === "PGRST202") throw err("Exclusão ainda não ativada no servidor: rode supabase/excluir_usuario.sql no Supabase.");
+        throw err(error.message || "Erro ao excluir usuário.");
+      }
+      await registrarLog("Usuários", "excluirUsuario", `excluiu o usuário ${usuario}`);
+      return true;
+    }
+
     if (["listarUsuarios", "salvarUsuario", "criarConvite", "verConvite", "verLinkVisitante", "gerarLinkVisitante", "revogarLinkVisitante"].includes(acao)) {
       return edgeAuth(acao, args);
     }

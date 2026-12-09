@@ -1708,6 +1708,7 @@ let token = localStorage.getItem("cf2:token") || "";
 let eu = JSON.parse(localStorage.getItem("cf2:eu") || "null"); // {usuario, perfil}
 const admin = () => eu && eu.perfil === "ADMIN";
 const visitante = () => eu && eu.perfil === "VISITANTE";
+const apontador = () => eu && eu.perfil === "APONTADOR"; // por enquanto só o Apontamento Diário
 const coordenador = () => eu && eu.perfil === "COORDENADOR";
 const encarregado = () => eu && eu.perfil === "ENCARREGADO";
 const coordOuEnc = () => coordenador() || encarregado();
@@ -1991,8 +1992,8 @@ let modAtual = "inicio";
 // cor de cada módulo = cor do seu ícone: [destaque escuro (texto branco >= 4,5:1), tom claro]
 const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"], montagem: ["#5b21b6", "#f3e8ff"], administracao: ["#4b5563", "#e5e7eb"] };
 const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? "administracao" : modAtual === "planejamento" ? "planejamento" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
-// quem entra em qual módulo: FROTAS só Logística, QUALIDADE só Qualidade, MONTAGEM só Montagem, ADMIN em todos, VISITANTE (chefes) leitura
-const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" || m === "administracao" ? admin() : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
+// quem entra em qual módulo: APONTADOR só Apontamento Diário, FROTAS só Logística, QUALIDADE só Qualidade, MONTAGEM só Montagem, ADMIN em todos, VISITANTE (chefes) leitura
+const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" || m === "administracao" ? admin() : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
 function trocarModulo(m) {
   if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "montagem", "planejamento", "comercial", "administracao"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
@@ -5114,9 +5115,18 @@ async function listarUsuarios() {
       const s = await perguntar("Nova senha para " + u.usuario + " (6 a 100 caracteres):", true);
       if (s) acaoUsuario(u.usuario, u.perfil, u.ativo, s, "Senha de " + u.usuario + " redefinida.");
     } }, "Redefinir senha");
+    // exclusão definitiva pede o nome digitado (o "Sim" sozinho é fácil de clicar sem querer); a própria conta não tem o botão
+    const exclui = eu && u.usuario === eu.usuario ? "" : h("button", { className: "sec", onclick: async () => {
+      if (!(await confirmar("Excluir " + u.usuario + " de vez? O login some e não dá para desfazer. Os apontamentos já lançados continuam no histórico. Para só bloquear, use Desativar."))) return;
+      const digitado = await perguntar("Para confirmar, digite o usuário: " + u.usuario, false, true);
+      if (!digitado) return; // Cancelar
+      if (String(digitado).trim().toLowerCase() !== String(u.usuario).toLowerCase()) return aviso("Nome digitado não confere. Nada foi excluído.", true);
+      try { await api("excluirUsuario", u.usuario); aviso(u.usuario + " excluído."); } catch (e) { /* api() já avisou */ }
+      await listarUsuarios();
+    } }, "Excluir");
     return h("tr", {},
       h("td", {}, avatarEl(u.foto), u.foto ? " " : "", u.usuario),
-      h("td", {}, u.nome || "(sem nome)"), h("td", {}, p), h("td", {}, u.ativo ? "SIM" : "NÃO"), h("td", {}, alterna, " ", redefine));
+      h("td", {}, u.nome || "(sem nome)"), h("td", {}, p), h("td", {}, u.ativo ? "SIM" : "NÃO"), h("td", {}, alterna, " ", redefine, exclui ? " " : "", exclui));
   }));
 }
 $("#fnovo").onsubmit = async e => {
@@ -6925,7 +6935,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.091226-1";
 const NOVIDADES = [
-  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez."]],
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",
