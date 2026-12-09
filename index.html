@@ -640,6 +640,105 @@
 .foto-campo .foto-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .foto-campo small{color:#64748b;font-size:12px}
 #usr{display:inline-flex;align-items:center;gap:6px}
+
+/* ===== Layout 2.0 (09/12/2026) — camada final: vale para todos os módulos sem tocar na lógica =====
+   Letra: Bahnschrift (DIN, a das placas e normas industriais; já vem no Windows) em títulos, abas, cabeçalhos e números;
+   texto corrido na fonte do sistema. Fundo cinza-concreto, papel branco, tinta grafite; a cor de cada módulo continua em --cor.
+   O destaque é um só: as abas são fichas de pasta técnica que se encaixam na página. */
+:root {
+  --fundo: #e9edf1; --papel: #fff; --tinta: #18222d; --aco: #5a6978; --borda: #cfd7df;
+  --f-din: "Bahnschrift", "DIN Alternate", "DIN 2014", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --larg: 1600px; --raio: 8px;
+}
+body { color: var(--tinta); font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+body.nainicio { background: var(--fundo); }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor) 60%, #fff); outline-offset: 2px; }
+
+/* cabeçalho: faixa na cor do módulo, conteúdo alinhado à largura da página */
+header { padding: 10px max(12px, calc((100vw - var(--larg)) / 2 + 16px)) 10px; box-shadow: 0 1px 0 #0000001f; }
+header:has(nav:not([hidden])) { padding-bottom: 0; }
+header h1 { font-family: var(--f-din); font-weight: 600; font-size: 21px; letter-spacing: .01em; margin: 0; }
+header h1 small { font-family: var(--f-din); font-size: 15px; font-weight: 400; opacity: .9; }
+header .sec { border-radius: var(--raio); border-color: #ffffff59; background: #ffffff1f; color: #fff; }
+header .sec:hover { background: #ffffff38; }
+#binicio { font-family: var(--f-din); }
+
+/* abas: fichas que encaixam na página; a ativa ganha a cor do fundo e "abre" o conteúdo */
+nav { gap: 2px; margin-top: 10px; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+nav::-webkit-scrollbar { display: none; }
+nav button { font-family: var(--f-din); font-stretch: semi-condensed; font-size: 14px; font-weight: 500; letter-spacing: .03em;
+  border: 0; border-radius: var(--raio) var(--raio) 0 0; min-height: 38px; padding: 6px 14px; color: #ffffffd9; background: #ffffff14; white-space: nowrap; }
+nav button:hover { background: #ffffff2e; color: #fff; }
+nav button.on { background: var(--fundo); color: var(--cor); font-weight: 700; }
+
+/* página: largura útil limitada e centralizada nas telas grandes */
+#app > section { max-width: var(--larg); margin-inline: auto; padding: 14px 16px 24px; }
+h2, h3, h4 { font-family: var(--f-din); font-weight: 600; letter-spacing: .005em; }
+
+/* controles */
+button, input, select, textarea { border-radius: var(--raio); border-color: var(--borda); }
+input, select, textarea { color: var(--tinta); }
+input:hover, select:hover { border-color: #9fb0c0; }
+button { font-weight: 600; }
+button.sec { font-weight: 500; border-color: color-mix(in srgb, var(--cor) 35%, var(--borda)); }
+button.sec:hover { background: var(--cor-claro); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.barra { gap: 8px 10px; margin-bottom: 12px; }
+.barra input[type="date"], .barra input[type="month"] { font-family: var(--f-din); font-size: 16px; font-weight: 600; color: var(--cor); }
+.dica { color: var(--aco); font-size: 14px; }
+
+/* tabelas: cabeçalho DIN, linhas mais baixas, e a caixa ocupa a altura da tela (não mais 68%) */
+.rolagem { border-radius: var(--raio); border-color: var(--borda); box-shadow: 0 1px 2px #0000000f; }
+@media (min-width: 1101px) { .rolagem { max-height: max(360px, calc(100dvh - 230px)); } }
+th { font-family: var(--f-din); font-stretch: semi-condensed; font-size: 13px; font-weight: 600; letter-spacing: .03em; color: #33414f; background: #eef2f5; }
+th, td { padding: 5px 8px; border-bottom-color: #e3e8ed; }
+tbody tr:hover > td { background: color-mix(in srgb, var(--cor-claro) 55%, #fff); }
+#grade tbody tr:hover > td { background: var(--lin); } /* grade: a cor da linha (fim de semana, alterada) manda */
+#grade tr.alt td { background: #fff3c4; }
+
+/* cartões de números (Resumo, Concreto...) */
+.card { border-radius: var(--raio); border-color: var(--borda); box-shadow: 0 1px 2px #0000000f; }
+.card b { font-family: var(--f-din); font-weight: 600; font-size: 30px; line-height: 1.1; }
+
+/* diálogos */
+dialog { border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 18px 50px #0f172a40; color: var(--tinta); }
+dialog::backdrop { background: #0f172a73; }
+
+/* tela inicial: cartões maiores e grade que usa a largura */
+#inicio h2 { font-family: var(--f-din); font-weight: 600; letter-spacing: .01em; color: var(--tinta); }
+.modulos { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); max-width: 1240px; gap: 18px; }
+.modcard { border-radius: 14px; box-shadow: 0 1px 2px #0000000f, 0 6px 18px #0000000f; border-top: 4px solid transparent; }
+.modcard.ap { border-top-color: #1f4f86; } .modcard.cc { border-top-color: #2563a8; } .modcard.lg { border-top-color: #c2410c; }
+.modcard.ql { border-top-color: #0f766e; } .modcard.adm { border-top-color: #4b5563; } .modcard.plan { border-top-color: #7f1d1d; }
+.modcard.mt { border-top-color: #5b21b6; } .modcard.fin { border-top-color: #b91c1c; }
+.modcard h3 { font-family: var(--f-din); font-weight: 600; font-size: 21px; letter-spacing: .005em; }
+.modcard p { color: var(--aco); font-size: 14px; }
+.modcard .abrir { color: var(--tinta); }
+.modcard:hover { transform: translateY(-2px); }
+
+/* PC: grade do apontamento mais densa (selects de 32 px, letra 14) */
+@media (min-width: 1101px) {
+  td input, td select { min-height: 32px; font-size: 14px; padding: 2px 6px; }
+  #grade td:first-child { font-weight: 600; }
+  /* observação: "Obra externa" ao lado do campo, não em cima (dobrava a altura de todas as linhas) */
+  #grade td[data-rotulo="OBSERVAÇÃO"] .obraext { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; vertical-align: middle; font-size: 13px; }
+  #grade td[data-rotulo="OBSERVAÇÃO"] .obraext input { min-width: 0; width: auto; min-height: 0; }
+  #grade td[data-rotulo="OBSERVAÇÃO"] > input { width: 14em; min-width: 10em; vertical-align: middle; }
+}
+/* celular e tablet: alvos de toque de 44 px, abas mais curtas */
+@media (max-width: 700px) {
+  header { padding-inline: 10px; }
+  header h1 { font-size: 18px; white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
+  header h1 small { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .topo { flex-wrap: wrap; row-gap: 6px; }
+  #grade tr { grid-template-columns: minmax(0, 1fr) 6em 6em; }
+  nav button { font-size: 13px; padding: 6px 11px; min-height: 40px; }
+  #app > section { padding: 10px 10px 20px; }
+  .barra button, .barra select, .barra input { min-height: 44px; }
+  .modcard h3 { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) { .modcard, .modcard:hover { transition: none; transform: none; } }
+@media print { header { box-shadow: none; } .rolagem { max-height: none; box-shadow: none; } }
 </style>
 </head>
 <body>
@@ -816,7 +915,7 @@
 <section id="apontamento">
   <div class="barra">
     <input type="date" id="data">
-    <button id="bcarregar">Carregar</button>
+    <button class="sec" id="bcarregar" title="Buscar de novo os dados deste dia">Recarregar</button>
     <input type="search" id="fbusca" placeholder="Buscar nome">
     <button class="sec" id="bfil" aria-expanded="false"></button>
     <button class="sec" id="blimpar">Limpar filtros</button>
@@ -842,7 +941,7 @@
     <select id="rturno"><option>MANHÃ</option><option>TARDE</option></select>
     <select id="rfuncao"></select>
     <select id="rtc"></select>
-    <button id="batualizar">Atualizar</button>
+    <button class="sec" id="batualizar" title="Calcular de novo">Atualizar</button>
     <button class="sec" onclick="window.print()">Imprimir</button>
     <button class="sec" id="rimagem" title="Baixar o resumo como imagem PNG em folha A4 vertical" disabled>Exportar imagem</button>
   </div>
@@ -853,7 +952,7 @@
   <div class="barra">
     <input type="date" id="ddata">
     <select id="dturno"><option>MANHÃ</option><option>TARDE</option></select>
-    <button id="datualizar">Atualizar</button>
+    <button class="sec" id="datualizar" title="Calcular de novo">Atualizar</button>
     <button class="sec" id="dimagem" title="Baixar o boletim como imagem PNG" disabled>Exportar imagem</button>
   </div>
   <div id="dsaida"></div>
@@ -890,7 +989,7 @@
   <div class="barra">
     <select id="hnome"></select>
     <input type="month" id="hmes">
-    <button id="bhist">Buscar</button>
+    <button class="sec" id="bhist" title="Buscar de novo">Atualizar</button>
   </div>
   <div class="rolagem"><table><thead><tr id="hcab"></tr></thead><tbody id="hcorpo"></tbody></table></div>
   <div data-escrita>
@@ -1975,6 +2074,7 @@ function mostrar(id) {
   if (id === "planejamento") plAbrir();
   if (id === "cmpropostas" || id === "cmkickoff") cmAbrir(id);
   if (id === "dashboard" && !dUlt) dashboard();
+  if (id === "resumo" && !rUlt && $("#rdata").value) resumo();
 }
 async function podeSairEquipes(destino) {
   if (!$("#lgapont").hidden && destino !== "lgapont" && lgSujo) {
@@ -2211,7 +2311,7 @@ function filtrar() {
 }
 
 async function carregar() {
-  if (alteradas().length && !(await confirmar("Há alterações não salvas. Descartar?"))) return;
+  if (alteradas().length && !(await confirmar("Há alterações não salvas. Descartar?"))) { $("#data").value = dataCarregada; return; } // a data volta ao dia que está na tela
   const data = $("#data").value;
   if (!data) return aviso("Escolha a data.", true);
   aviso("Carregando...");
@@ -6945,13 +7045,20 @@ function atvVerTudo() {
   $("#atvdlg").showModal(); atvLista(true);
 }
 ["#atvpes", "#atvmod", "#atvde", "#atvate"].forEach(i => $(i).onchange = () => atvLista(false));
+
+// Trocar data/turno/filtro já carrega (sem precisar do botão). Espera 0,5 s: digitar a data dispara "change" a cada dígito válido.
+const aoParar = fn => { let t; return () => { clearTimeout(t); t = setTimeout(fn, 500); }; };
+$("#data").onchange = aoParar(() => { if ($("#data").value && $("#data").value !== dataCarregada) carregar(); });
+["#rdata", "#rturno", "#rfuncao", "#rtc"].forEach(i => $(i).onchange = aoParar(() => { if ($("#rdata").value) resumo(); }));
+["#ddata", "#dturno"].forEach(i => $(i).onchange = aoParar(() => { if ($("#ddata").value) dashboard(); }));
+["#hmes", "#hnome"].forEach(i => $(i).onchange = aoParar(() => { if ($("#hmes").value) $("#bhist").click(); }));
 $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.091226-1";
 const NOVIDADES = [
-  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson."]],
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar)."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",
