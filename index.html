@@ -1513,10 +1513,29 @@ dialog::backdrop { background: #0f172a73; }
   <h2>Empresas e empreiteiros</h2>
   <p class="dica">Aparecem na coluna Empresa do cadastro de Pessoas. Use para quem fornece ou paga cada pessoa (ex.: o empreiteiro dos diaristas).</p>
   <form class="barra" id="empform">
-    <input id="empnome" maxlength="60" autocomplete="off" placeholder="Nome da empresa ou empreiteiro" aria-label="Nome da empresa ou empreiteiro">
+    <input id="empnome" style="min-width: min(22em, 100%)" maxlength="60" autocomplete="off" placeholder="Nome da empresa ou empreiteiro" aria-label="Nome da empresa ou empreiteiro">
     <button>Adicionar</button>
   </form>
-  <div class="rolagem"><table><thead><tr><th>EMPRESA</th><th>PESSOAS ATIVAS</th><th></th></tr></thead><tbody id="empcorpo"></tbody></table></div>
+  <p class="dica" id="empaviso" hidden></p>
+  <div class="rolagem"><table><thead><tr><th>EMPRESA</th><th>TIPO</th><th>CNPJ / CPF</th><th>CIDADE</th><th>TELEFONE</th><th>PESSOAS ATIVAS</th><th></th></tr></thead><tbody id="empcorpo"></tbody></table></div>
+  <dialog id="empdlg" class="pergunta">
+    <form id="empdform">
+      <b id="emptitulo">Empresa</b>
+      <div class="lgcampos">
+        <label>Tipo <select id="emptipo"><option value="EMPRESA">Empresa</option><option value="EMPREITEIRO">Empreiteiro</option></select></label>
+        <label>CNPJ ou CPF <input id="empdoc" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="00.000.000/0000-00"></label>
+        <label class="cheio">Razão social <input id="emprazao" maxlength="120" autocomplete="off"></label>
+        <label class="cheio">Endereço <input id="empend" maxlength="160" autocomplete="off" placeholder="Rua, número, bairro"></label>
+        <label>Cidade / UF <input id="empcid" maxlength="60" autocomplete="off"></label>
+        <label>Telefone <input id="emptel" type="tel" maxlength="30" autocomplete="off"></label>
+        <label>Contato <input id="empcont" maxlength="60" autocomplete="off" placeholder="Nome de quem atende"></label>
+        <label>E-mail <input id="empmail" type="email" maxlength="80" autocomplete="off"></label>
+        <label class="cheio">Observação <textarea id="empobs" rows="3" maxlength="300"></textarea></label>
+      </div>
+      <div class="lgerro" id="emperro" role="alert"></div>
+      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="empfechar">Fechar</button></div>
+    </form>
+  </dialog>
 </section>
 <section id="engenharia" hidden>  <div class="barra">
     <select id="enfiltro" aria-label="Situação"><option value="ativas">Ativas</option><option value="fin">Finalizadas</option></select>
@@ -6939,19 +6958,66 @@ function admVisiveis() {
 }
 
 // ---- ADMINISTRAÇÃO › CADASTRO: empresas (coluna EMPRESA da tabela Listas, independente de EQUIPE e TC) ----
-let empDados = null; // { listas, lcab, pessoas, pcab }
+let empDados = null; // { listas, lcab, pessoas, pcab, rh: { nome: dados }, faltaTabela }
+// CNPJ (14) ou CPF (11): só números, com dígitos verificadores
+const empSoDig = v => String(v || "").replace(/\D/g, "");
+function docValido(v) {
+  const d = empSoDig(v);
+  if (d.length !== 11 && d.length !== 14) return false;
+  if (/^(\d)\1+$/.test(d)) return false;
+  const dv = (base, pesos) => { const s = pesos.reduce((a, p, i) => a + p * base[i], 0) % 11; return s < 2 ? 0 : 11 - s; };
+  const n = [...d].map(Number);
+  if (d.length === 11) return dv(n, [10, 9, 8, 7, 6, 5, 4, 3, 2]) === n[9] && dv(n, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]) === n[10];
+  return dv(n, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === n[12] && dv(n, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === n[13];
+}
+const empMascDoc = v => {
+  const d = empSoDig(v).slice(0, 14);
+  if (d.length <= 11) return d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
+  return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{1,2})$/, "$1.$2.$3/$4-$5");
+};
 const empNomes = () => [...new Set(empDados.listas.map(l => eqNome(l.EMPRESA)).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 const empUso = e => empDados.pessoas.filter(p => p.ATIVO !== "NÃO" && eqNome(p.EMPRESA) === e).length;
 async function empAbrir() {
   $("#empcorpo").replaceChildren(h("tr", {}, h("td", { colSpan: 3 }, "Carregando…")));
-  const [l, p] = await Promise.all([api("getTabela", "Listas"), api("getTabela", "Pessoas")]);
-  empDados = { listas: l.linhas, lcab: l.cabecalho, pessoas: p.linhas, pcab: p.cabecalho };
+  const [l, p, r] = await Promise.all([api("getTabela", "Listas"), api("getTabela", "Pessoas"), api("getEmpresasRH")]);
+  empDados = { listas: l.linhas, lcab: l.cabecalho, pessoas: p.linhas, pcab: p.cabecalho, rh: Object.fromEntries(r.linhas.map(x => [x.NOME, x])), faltaTabela: r.faltaTabela };
+  $("#empaviso").hidden = !r.faltaTabela;
+  $("#empaviso").textContent = "CNPJ, endereço e demais dados ainda não estão ativados no servidor: rode supabase/rh_empresas.sql no Supabase. Os nomes já funcionam.";
   const nomes = empNomes();
-  $("#empcorpo").replaceChildren(...(nomes.length ? nomes.map(e => h("tr", {}, h("td", {}, h("b", {}, e)), h("td", {}, String(empUso(e))),
-    h("td", {}, h("button", { type: "button", className: "sec", onclick: () => empRenomear(e) }, "Renomear"), " ",
-      h("button", { type: "button", className: "sec", onclick: () => empExcluir(e) }, "Excluir"))))
-    : [h("tr", {}, h("td", { colSpan: 3 }, "Nenhuma empresa cadastrada. Adicione a primeira acima."))]));
+  $("#empcorpo").replaceChildren(...(nomes.length ? nomes.map(e => {
+    const d = empDados.rh[e] || {};
+    return h("tr", {}, h("td", {}, h("b", {}, e), d.RAZAO_SOCIAL ? h("div", { className: "dica" }, d.RAZAO_SOCIAL) : ""),
+      h("td", {}, d.TIPO === "EMPREITEIRO" ? "Empreiteiro" : d.TIPO ? "Empresa" : ""), h("td", {}, empMascDoc(d.DOCUMENTO)), h("td", {}, d.CIDADE_UF || ""), h("td", {}, d.TELEFONE || ""),
+      h("td", {}, String(empUso(e))),
+      h("td", {}, h("button", { type: "button", className: "sec", disabled: empDados.faltaTabela, onclick: () => empEditar(e) }, "Dados"), " ",
+        h("button", { type: "button", className: "sec", onclick: () => empRenomear(e) }, "Renomear"), " ",
+        h("button", { type: "button", className: "sec", onclick: () => empExcluir(e) }, "Excluir")));
+  }) : [h("tr", {}, h("td", { colSpan: 7 }, "Nenhuma empresa cadastrada. Adicione a primeira acima."))]));
 }
+let empAtual = "";
+function empEditar(e) {
+  empAtual = e; const d = empDados.rh[e] || {}, set = (id, x) => { $(id).value = x || ""; };
+  $("#emptitulo").textContent = e;
+  $("#emptipo").value = d.TIPO === "EMPREITEIRO" ? "EMPREITEIRO" : "EMPRESA";
+  set("#empdoc", empMascDoc(d.DOCUMENTO)); set("#emprazao", d.RAZAO_SOCIAL); set("#empend", d.ENDERECO); set("#empcid", d.CIDADE_UF);
+  set("#emptel", d.TELEFONE); set("#empcont", d.CONTATO); set("#empmail", d.EMAIL); set("#empobs", d.OBS);
+  $("#emperro").textContent = ""; $("#empdlg").showModal(); $("#empdoc").focus();
+}
+$("#empdoc").oninput = ev => { ev.target.value = empMascDoc(ev.target.value); };
+$("#empfechar").onclick = () => $("#empdlg").close();
+$("#empdform").onsubmit = async ev => {
+  ev.preventDefault(); $("#emperro").textContent = "";
+  const v = id => $(id).value.trim();
+  const doc = empSoDig($("#empdoc").value);
+  if (doc && !docValido(doc)) return $("#emperro").textContent = "CNPJ ou CPF inválido. Confira os números.";
+  if (v("#empmail") && !$("#empmail").checkValidity()) return $("#emperro").textContent = "E-mail inválido.";
+  const dados = { TIPO: $("#emptipo").value, DOCUMENTO: doc, RAZAO_SOCIAL: v("#emprazao"), ENDERECO: v("#empend"), CIDADE_UF: v("#empcid"),
+    TELEFONE: v("#emptel"), CONTATO: v("#empcont"), EMAIL: v("#empmail"), OBS: v("#empobs") };
+  try {
+    empDados.rh = { ...empDados.rh, [empAtual]: await api("salvarEmpresaRH", empAtual, dados) };
+    $("#empdlg").close(); await empAbrir(); aviso("Dados de " + empAtual + " salvos.");
+  } catch (x) { lgErro("#emperro", x); }
+};
 // grava Listas (e Pessoas, ao renomear) e recarrega os cadastros do Apontamento
 async function empGravar(listas, pessoas) {
   aviso("Salvando...");
@@ -6980,6 +7046,7 @@ async function empRenomear(e) {
   if (n.toLowerCase() !== e.toLowerCase() && empExiste(n)) return aviso("Essa empresa já está cadastrada.", true);
   const uso = empDados.pessoas.filter(p => eqNome(p.EMPRESA) === e).length;
   if (!(await confirmar("Renomear " + e + " para " + n + "?" + (uso ? " " + uso + " pessoa(s) do cadastro passam para o nome novo." : "") + " Os apontamentos já salvos não mudam."))) return;
+  if (empDados.rh[e]) await api("renomearEmpresaRH", e, n);
   await empGravar(empDados.listas.map(l => eqNome(l.EMPRESA) === e ? { ...l, EMPRESA: n } : l),
     uso ? empDados.pessoas.map(p => eqNome(p.EMPRESA) === e ? { ...p, EMPRESA: n } : p) : null);
   aviso("Empresa renomeada.");
@@ -6987,7 +7054,8 @@ async function empRenomear(e) {
 async function empExcluir(e) {
   const uso = empDados.pessoas.filter(p => eqNome(p.EMPRESA) === e).length;
   if (uso) return aviso(uso + " pessoa(s) do cadastro ainda estão em " + e + " (contando inativas). Troque a empresa delas em Cadastros › Pessoas antes de excluir.", true);
-  if (!(await confirmar("Excluir a empresa " + e + "?"))) return;
+  if (!(await confirmar("Excluir a empresa " + e + "?" + (empDados.rh[e] ? " O CNPJ, endereço e demais dados dela também são apagados." : "")))) return;
+  if (empDados.rh[e]) await api("excluirEmpresaRH", e);
   await empGravar(empDados.listas.map(l => eqNome(l.EMPRESA) === e ? { ...l, EMPRESA: "" } : l));
   aviso(e + " excluída.");
 }
@@ -7149,7 +7217,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.091226-1";
 const NOVIDADES = [
-  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas).", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam."]],
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",
