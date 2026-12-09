@@ -861,7 +861,7 @@
         observacao: txt(l["OBSERVAÇÃO"]),
         atividades: txt(l.ATIVIDADES),
         local_obra: txt(l.LOCAL),
-        detalhes: txt(l.DETALHES),
+        detalhes: l.DETALHES && typeof l.DETALHES === "object" ? JSON.stringify(l.DETALHES) : txt(l.DETALHES), // objeto virava "[object Object]"
         inicio: txt(l.INICIO),
         fim: txt(l.FIM),
         status: txt(l.STATUS),

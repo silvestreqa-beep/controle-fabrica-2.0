@@ -123,30 +123,36 @@ function mesQuitacao(v) {
 }
 
 // Rateio do mês: cada dia com apontamento vale 1, dividido por igual entre as obras do dia.
-// Carreta (VINCULADO A) usa os apontamentos do cavalo. Sem apontamento no mês: 100% em SEM APONTAMENTO.
-// id do veículo -> data -> Set(obras) dos apontamentos do mês (dia sem obra não conta)
-function _diasDoMes(apontamentos, mes) {
+// Carreta usa os apontamentos do cavalo em que estava engatada no dia (comCarretas). Sem apontamento no mês: 100% em SEM APONTAMENTO.
+// Carretas engatadas no dia: lista salva no apontamento do cavalo (DETALHES.carretas); apontamento antigo, sem a lista, usa o vínculo do cadastro
+function carretasDoDia(a, veiculos) {
+  const c = lerDetalhesFrota(a.DETALHES).carretas;
+  return Array.isArray(c) ? c.map(String) : veiculos.filter(x => x["VINCULADO A"] && x["VINCULADO A"] === a["VEÍCULO"]).map(x => String(x.ID));
+}
+// apontamentos + uma cópia da linha do cavalo para cada carreta engatada naquele dia (a carreta herda obras e horários)
+const comCarretas = (apontamentos, veiculos) => [...apontamentos, ...apontamentos.flatMap(a => carretasDoDia(a, veiculos).map(id => ({ ...a, "VEÍCULO": id, CAVALO: a["VEÍCULO"] })))];
+// id do veículo -> data -> Set(obras) dos apontamentos do mês (dia sem obra não conta); com veiculos, inclui as carretas do dia
+function _diasDoMes(apontamentos, mes, veiculos) {
   const dias = {};
-  apontamentos.filter(a => String(a.DATA).startsWith(mes)).forEach(a => {
+  (veiculos ? comCarretas(apontamentos, veiculos) : apontamentos).filter(a => String(a.DATA).startsWith(mes)).forEach(a => {
     const d = ((dias[a["VEÍCULO"]] ||= {})[a.DATA] ||= new Set());
     String(a.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean).forEach(o => d.add(o));
   });
   return dias;
 }
-const _doCavaloDe = veiculos => { const porId = Object.fromEntries(veiculos.map(v => [String(v.ID), v])); return v => { for (let i = 0; i < 5 && v["VINCULADO A"] && porId[v["VINCULADO A"]]; i++) v = porId[v["VINCULADO A"]]; return v; }; };
-const _diasComObra = (dias, doCavalo, v) => Object.values(dias[String(doCavalo(v).ID)] || {}).filter(o => o.size).length;
+const _diasComObra = (dias, v) => Object.values(dias[String(v.ID)] || {}).filter(o => o.size).length;
 // semAluguel = true: veículo (não inativo) sem aluguel mensal mas com apontamento no mês também gera linhas (aluguel 0, extra: true) para o detalhe do Excel
 function rateioMes(veiculos, apontamentos, custos, mes, semAluguel) {
-  const dias = _diasDoMes(apontamentos, mes), doCavalo = _doCavaloDe(veiculos);
+  const dias = _diasDoMes(apontamentos, mes, veiculos);
   const saida = [];
   veiculos.forEach(v => {
     const dv = dataVenda(v);
     const posVenda = dv && mes > dv.slice(0, 7); // depois do mês da venda: sem aluguel; só custo lançado aparece, numa linha própria
     const al = aluguelDoMes(v, mes), cu = custos.filter(c => String(c.DATA).startsWith(mes) && String(c["VEÍCULO"]) === String(v.ID)).reduce((s, c) => s + (Number(c.VALOR) || 0), 0);
-    const extra = !(al + cu > 0) && semAluguel && v.ATIVO !== "NÃO" && !posVenda && !(_centavos(v["ALUGUEL MENSAL"]) > 0) && _diasComObra(dias, doCavalo, v) > 0;
+    const extra = !(al + cu > 0) && semAluguel && v.ATIVO !== "NÃO" && !posVenda && !(_centavos(v["ALUGUEL MENSAL"]) > 0) && _diasComObra(dias, v) > 0;
     if (!(al + cu > 0) && !extra) return;
     const porObra = {}; let total = 0;
-    Object.values(dias[String(doCavalo(v).ID)] || {}).forEach(obras => {
+    Object.values(dias[String(v.ID)] || {}).forEach(obras => {
       if (!obras.size) return;
       total++;
       obras.forEach(o => { porObra[o] = (porObra[o] || 0) + 1 / obras.size; });
@@ -246,8 +252,8 @@ function abasRateio(veiculos, apontamentos, custos, mes) {
   ];
 }
 function abaPendencias(veiculos, apontamentos, mes) {
-  const dias = _diasDoMes(apontamentos, mes), doCavalo = _doCavaloDe(veiculos);
-  const ls = veiculos.map(v => ({ v, p: pendenciasVeiculo(v) })).filter(x => x.p && x.p.faltando.length).map(x => ({ ...x, semAl: !(_centavos(x.v["ALUGUEL MENSAL"]) > 0), d: _diasComObra(dias, doCavalo, x.v) }))
+  const dias = _diasDoMes(apontamentos, mes, veiculos);
+  const ls = veiculos.map(v => ({ v, p: pendenciasVeiculo(v) })).filter(x => x.p && x.p.faltando.length).map(x => ({ ...x, semAl: !(_centavos(x.v["ALUGUEL MENSAL"]) > 0), d: _diasComObra(dias, x.v) }))
     .sort((a, b) => b.semAl - a.semAl || a.p.pct - b.p.pct || String(a.v["CÓDIGO"] || a.v.PLACA).localeCompare(String(b.v["CÓDIGO"] || b.v.PLACA), "pt-BR", { numeric: true }));
   return { nome: "Pendências", cabecalho: ["Grupo", "Código", "Placa", "Descrição", "Categoria", "Cadastro (%)", "Sem aluguel (SIM/NÃO)", "Dias apontados no mês", "Itens faltando"], larguras: [14, 12, 11, 32, 20, 12, 12, 14, 70],
     linhas: ls.map(({ v, p, semAl, d }) => [_ROT_GRUPO[grupoFrota(v.CATEGORIA)], v["CÓDIGO"], v.PLACA, v["DESCRIÇÃO"], v.CATEGORIA, p.pct / 100, semAl ? "SIM" : "NÃO", d, p.faltando.map(f => f.rotulo).join(", ")]),
@@ -329,7 +335,8 @@ function resumoFrotaDia(veiculos, linhasDoDia, dia, anteriores = []) {
     const l = linha[v.ID], raw = l ? String(l.OBRAS || "").split(";").map(s => s.trim()) : [], g = l ? lerAtividadesFrota(l.ATIVIDADES, raw.length) : [];
     const centros = raw.map((c, i) => (c ? { centro: c, atividade: g[i] } : null)).filter(Boolean), cs = centros.map(c => c.centro.toUpperCase()).join("|");
     const status = !centros.length ? SEM_APONTAMENTO : cs.includes("MANUTENÇÃO") ? ST_MANUT : /PÁTIO|PARADO/.test(cs) ? ST_PARADO : ST_OPER;
-    const carreta = veiculos.filter(x => x["VINCULADO A"] === v.ID && x.ATIVO !== "NÃO").map(x => x.PLACA || x["CÓDIGO"]).join(", ");
+    const carreta = (l ? carretasDoDia(l, veiculos) : veiculos.filter(x => x["VINCULADO A"] === v.ID && x.ATIVO !== "NÃO").map(x => String(x.ID)))
+      .map(id => veiculos.find(x => String(x.ID) === id)).filter(Boolean).map(x => x.PLACA || x["CÓDIGO"]).join(", ");
     grupos[grupoFrota(v.CATEGORIA)].push({ id: v.ID, foto: v.FOTO || "", nome: _nomeV(v), descricao: v["DESCRIÇÃO"] || "", carreta, motorista: l ? listaMotoristas(l.MOTORISTA).join(", ") : "", centros, local: l ? l.LOCAL || "" : "", obs: l ? l["OBSERVAÇÃO"] || "" : "", alerta: alertaDe(v.ID), vencida: ab.vencidas.some(a => a["VEÍCULO"] === v.ID), status });
     totais.total++; totais[status]++;
   });
@@ -339,18 +346,17 @@ function resumoFrotaDia(veiculos, linhasDoDia, dia, anteriores = []) {
 
 // ---- Exportação por período e veículos (aba EXPORTAR): dados brutos para filtrar no Excel; o rateio em R$ fica no RATEIO ----
 const _ROT_GRUPO = { PESADOS: "Pesados", EQUIPAMENTOS: "Equipamentos", LEVES: "Leves" }, _ORD_GRUPO = ["PESADOS", "EQUIPAMENTOS", "LEVES"];
-// idsSelecionados: IDs dos veículos (qualquer situação). Carreta vinculada usa as linhas do cavalo nos dias, rotuladas com a carreta.
+// idsSelecionados: IDs dos veículos (qualquer situação). Carreta usa as linhas do cavalo em que estava engatada no dia, rotuladas com a carreta.
 function abasExportacao(veiculos, apontamentos, custos, de, ate, idsSelecionados) {
   const porId = Object.fromEntries(veiculos.map(v => [String(v.ID), v])), sel = new Set(idsSelecionados.map(String));
   const noPeriodo = x => String(x.DATA).slice(0, 10) >= de && String(x.DATA).slice(0, 10) <= ate;
   const ordCod = (a, b) => String(a["CÓDIGO"] || a.PLACA).localeCompare(String(b["CÓDIGO"] || b.PLACA), "pt-BR", { numeric: true });
   const vs = veiculos.filter(v => sel.has(String(v.ID))).sort((a, b) => _ORD_GRUPO.indexOf(grupoFrota(a.CATEGORIA)) - _ORD_GRUPO.indexOf(grupoFrota(b.CATEGORIA)) || ordCod(a, b));
-  const doCavalo = v => { for (let i = 0; i < 5 && v["VINCULADO A"] && porId[v["VINCULADO A"]]; i++) v = porId[v["VINCULADO A"]]; return v; };
-  const dias = {}; // id do veículo -> data -> linhas do servidor
-  apontamentos.filter(noPeriodo).forEach(a => ((dias[a["VEÍCULO"]] ||= {})[String(a.DATA).slice(0, 10)] ||= []).push(a));
+  const dias = {}; // id do veículo -> data -> linhas do servidor (carretas com as linhas do cavalo do dia)
+  comCarretas(apontamentos.filter(noPeriodo), veiculos).forEach(a => ((dias[a["VEÍCULO"]] ||= {})[String(a.DATA).slice(0, 10)] ||= []).push(a));
   const un = l => [...new Set(l.map(x => String(x || "").trim()).filter(Boolean))].join(" / ");
   const ap = []; // uma linha por veículo x dia x centro
-  vs.forEach(v => Object.entries(dias[String(doCavalo(v).ID)] || {}).forEach(([data, rows]) => {
+  vs.forEach(v => Object.entries(dias[String(v.ID)] || {}).forEach(([data, rows]) => {
     const cs = []; // centros do dia sem repetir, com as atividades de cada um (alinhadas a OBRAS em cada linha)
     rows.forEach(a => { const g = lerAtividadesFrota(a.ATIVIDADES); String(a.OBRAS || "").split(";").forEach((o, i) => {
       o = o.trim(); if (!o) return;
@@ -551,14 +557,14 @@ const _vazioRDA = { empresa: "RB", responsavel: "", colaboradores: "", semSolici
 function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], usuario = "", manual = null } = {}) {
   const m = { ..._vazioRDA, ...(manual || {}) }, porId = Object.fromEntries(veiculos.map(v => [v.ID, v]));
   const comDesc = v => [_nomeV(v), v["DESCRIÇÃO"]].filter(Boolean).join(" · "); // "CÓDIGO · PLACA · Descrição" (RDAs salvos só guardam o que o cadastro tinha: o nome é recalculado aqui)
-  const nomeV = id => { const v = porId[id]; return v ? [comDesc(v) || id, ...veiculos.filter(x => x["VINCULADO A"] === id && x.ATIVO !== "NÃO").map(comDesc)].join(" + ") : id; };
-  const ordem = (a, b) => nomeV(a["VEÍCULO"]).localeCompare(nomeV(b["VEÍCULO"]), "pt-BR", { numeric: true });
+  const nomeV = l => { const id = l["VEÍCULO"], v = porId[id]; return v ? [comDesc(v) || id, ...carretasDoDia(l, veiculos).map(c => porId[c]).filter(Boolean).map(comDesc)].join(" + ") : id; };
+  const ordem = (a, b) => nomeV(a).localeCompare(nomeV(b), "pt-BR", { numeric: true });
   const linhas = linhasDia.filter(l => l.DATA == null || String(l.DATA).slice(0, 10) === dataISO).sort(ordem), S = v => String(v == null ? "" : v).trim();
   const atividades = [], indisponiveis = [], pendSug = [];
   const textoAtiv = l => { const obras = S(l.OBRAS).split(";").map(S).filter(Boolean), g = lerAtividadesFrota(l.ATIVIDADES, S(l.OBRAS).split(";").length).filter(Boolean);
     return g.length ? [g.join("; "), obras.length ? "Obra: " + obras.join("; ") : "", S(l.LOCAL) ? "Fora de obra: " + S(l.LOCAL) : "", S(l["OBSERVAÇÃO"]) ? "Obs.: " + S(l["OBSERVAÇÃO"]) : ""].filter(Boolean).join(" — ") : ""; };
   linhas.forEach(l => {
-    const obras = S(l.OBRAS).split(";").map(S).filter(Boolean), veic = nomeV(l["VEÍCULO"]), descricao = textoAtiv(l);
+    const obras = S(l.OBRAS).split(";").map(S).filter(Boolean), veic = nomeV(l), descricao = textoAtiv(l);
     if (descricao) {
       const ini = S(l.INICIO), fim = S(l.FIM), aberta = S(l.STATUS) === "A" && ini && !fim;
       atividades.push({ veiculo: veic, inicio: ini, fim, horario: S(l.FIM_DIA_SEGUINTE) === "SIM" && ini && fim ? ini + " → " + fim + " (+1)" : ini || fim ? (ini || "") + " – " + (fim || "") : "", fimDiaSeguinte: S(l.FIM_DIA_SEGUINTE) === "SIM", executante: listaMotoristas(l.MOTORISTA).join(", "), status: ["C", "A", "P"].includes(S(l.STATUS)) ? S(l.STATUS) : "",
@@ -574,11 +580,11 @@ function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], us
   });
   // continuidade: o que terminou hoje mas começou antes (continuação) e o que segue aberto além do prazo (alerta)
   anteriores.filter(a => S(a.DATA).slice(0, 10) < dataISO && S(a.STATUS) === "C" && S(a.INICIO) && S(a.FIM) && S(a.DATA_FIM) === dataISO && textoAtiv(a)).sort(ordem).forEach(a => {
-    atividades.push({ veiculo: nomeV(a["VEÍCULO"]), inicio: S(a.INICIO), fim: S(a.FIM), horario: "continuação de " + _ddmm(S(a.DATA)) + ", início " + S(a.INICIO) + " → fim " + S(a.FIM), fimDiaSeguinte: true,
+    atividades.push({ veiculo: nomeV(a), inicio: S(a.INICIO), fim: S(a.FIM), horario: "continuação de " + _ddmm(S(a.DATA)) + ", início " + S(a.INICIO) + " → fim " + S(a.FIM), fimDiaSeguinte: true,
       executante: listaMotoristas(a.MOTORISTA).join(", "), status: "C", descricao: textoAtiv(a) });
   });
   atividadesAbertas(dataISO, anteriores, veiculos).vencidas.filter(textoAtiv).sort(ordem).forEach(a => {
-    atividades.push({ veiculo: nomeV(a["VEÍCULO"]), inicio: S(a.INICIO), fim: "", horario: "desde " + _ddmm(a.DATA) + ", " + S(a.INICIO) + " –", fimDiaSeguinte: false, executante: listaMotoristas(a.MOTORISTA).join(", "), status: "A",
+    atividades.push({ veiculo: nomeV(a), inicio: S(a.INICIO), fim: "", horario: "desde " + _ddmm(a.DATA) + ", " + S(a.INICIO) + " –", fimDiaSeguinte: false, executante: listaMotoristas(a.MOTORISTA).join(", "), status: "A",
       descricao: textoAtiv(a) + " — Em andamento (aberta há " + a.dias + " dias)" });
   });
   const ativo = id => { const v = porId[id]; return !!v && v.ATIVO !== "NÃO" && v.ATIVO !== "VENDIDO"; };
@@ -683,4 +689,4 @@ function derivarColunas(ativ) {
     INICIO: inicio, FIM: topo ? topo.fim : "", FIM_DIA_SEGUINTE: topo && topo.fimDiaSeguinte ? "SIM" : "", STATUS: A.length ? A[A.length - 1].status : "" };
 }
 
-if (typeof module !== "undefined") module.exports = { revisoesDe, temRevisoes, unidadeRevisao, atividadesDaLinha, derivarColunas, pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, MAX_MOTORISTAS, listaMotoristas, rotuloMotoristas, opcoesMotorista, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, atividadesAbertas, DIAS_ABERTA, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };
+if (typeof module !== "undefined") module.exports = { carretasDoDia, comCarretas, revisoesDe, temRevisoes, unidadeRevisao, atividadesDaLinha, derivarColunas, pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, MAX_MOTORISTAS, listaMotoristas, rotuloMotoristas, opcoesMotorista, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, atividadesAbertas, DIAS_ABERTA, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };

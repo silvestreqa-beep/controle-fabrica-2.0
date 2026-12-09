@@ -426,6 +426,8 @@
   .lgfotobox > div:last-child { display: flex; gap: 6px; flex-wrap: wrap; }
   .lgderiv { background: #fff7e8; border: 1px solid #f5d9a8; border-radius: 8px; padding: 8px 12px; font-size: 14px; display: grid; gap: 2px; }
 .lgquitaviso { margin-top: 4px; color: #8a4b00; }
+.lgcarreta { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; font-size: 12px; font-weight: 600; color: #5a6470; }
+.lgcarreta select { max-width: 100%; font-weight: 400; }
 .lgmwrap { overflow: auto; max-height: 72vh; background: linear-gradient(#cfe9f7, #eef7fc); border: 1px solid #b8d4e4; border-radius: 12px; touch-action: pan-x pan-y; }
 #lgmcanvas { display: block; margin: 0 auto; image-rendering: pixelated; cursor: grab; }
 .lgminfo { margin: 10px 0; padding: 10px 14px; background: #fff; color: #1f2933; border: 1px solid #b8d4e4; border-left: 4px solid #2a5fb8; border-radius: 10px; font: 600 15px/1.45 system-ui, sans-serif; }
@@ -3410,14 +3412,16 @@ const lgAtivo = v => v.ATIVO !== "NÃO" && v.ATIVO !== "VENDIDO";
 const lgNome = v => [v["CÓDIGO"], v.PLACA].filter(Boolean).join(" · ");
 const lgOrdem = (a, b) => String(a["CÓDIGO"] || a.PLACA).localeCompare(String(b["CÓDIGO"] || b.PLACA), "pt-BR", { numeric: true });
 const lgVeic = id => lgDados.veiculos.find(v => v.ID === id);
+// carretas engatadas no dia: escolha do cartão ou, sem escolha, o vínculo do cadastro (undefined: veículo sem carreta)
+const lgEngate = (id, l) => { const cs = l.carretas || lgDados.veiculos.filter(x => x["VINCULADO A"] === id && lgAtivo(x)).map(x => x.ID); return l.carretas || cs.length ? cs : undefined; };
 // campos por dia (início/fim, status, indisponibilidade) nunca vêm da sugestão do dia anterior
-const lgNovo = () => ({ obras: [], ativ: [], motoristas: [], local: "", obs: "", inicio: "", fim: "", fimDia: false, status: "", dataFim: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "", ativs: null, sig: "", motPadrao: "", abertaIdx: -1, comAtiv: false });
+const lgNovo = () => ({ obras: [], ativ: [], motoristas: [], local: "", obs: "", inicio: "", fim: "", fimDia: false, status: "", dataFim: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "", carretas: null, ativs: null, sig: "", motPadrao: "", abertaIdx: -1, comAtiv: false });
 const lgTem = l => lgN(l) || !!(l.indisp && String(l.motivo || "").trim()); // vai para a planilha: tem obra ou indisponibilidade
 const lgLinha = r => {
   const det = lerDetalhesFrota(r.DETALHES);
   const l = { ...lgNovo(), obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), ativ: lerAtividadesFrota(r.ATIVIDADES, String(r.OBRAS || "").split(";").length).filter((_, i) => String(r.OBRAS || "").split(";")[i].trim()),
     motoristas: listaMotoristas(r.MOTORISTA), local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "", inicio: r.INICIO || "", fim: r.FIM || "", fimDia: r.FIM_DIA_SEGUINTE === "SIM", dataFim: r.DATA_FIM || "", status: r.STATUS || det.status || "",
-    indisp: !!r.INDISP_MOTIVO, motivo: r.INDISP_MOTIVO || "", indPrev: r.INDISP_PREVISAO || det.previsao || "", indResp: r.INDISP_RESP || "", ocorrencia: det.ocorrencia || "", acao: det.acao || "" };
+    indisp: !!r.INDISP_MOTIVO, motivo: r.INDISP_MOTIVO || "", indPrev: r.INDISP_PREVISAO || det.previsao || "", indResp: r.INDISP_RESP || "", ocorrencia: det.ocorrencia || "", acao: det.acao || "", carretas: Array.isArray(det.carretas) ? det.carretas.map(String) : null };
   return lgDoServidor(l, r, det);
 };
 // o servidor já valida, mas a foto só vira <img> se for JPEG em data URL
@@ -3444,9 +3448,9 @@ async function lgAbrir(id) {
 let lgMapaCtl = null, lgReqM = 0;
 const LGM_PATIO = PATIO, LGM_OFIC = "OFICINA / MANUTENÇÃO";
 // desenho do veículo: tipo pela categoria + descrição/marca/modelo; cor do cadastro (DADOS.cor) ou sorteada pelo ID; carreta engatada vai atrás do cavalo
-function lgVisual(v) {
+function lgVisual(v, r) { // r: apontamento usado no mapa (a carreta é a engatada naquele dia)
   const d = dadosDe(v), txt = [v["DESCRIÇÃO"], d.marca, d.modelo].filter(Boolean).join(" ");
-  const car = lgDados.veiculos.find(x => x["VINCULADO A"] === v.ID && lgAtivo(x));
+  const car = (r ? carretasDoDia(r, lgDados.veiculos) : lgDados.veiculos.filter(x => x["VINCULADO A"] === v.ID && lgAtivo(x)).map(x => x.ID)).map(lgVeic).find(Boolean);
   return { tipo: mapaFrota.tipo(v.CATEGORIA, txt), cor: mapaFrota.cor(d.cor, v.ID), reboque: car ? "carreta" : "", carreta: car, placa: v.PLACA || v["CÓDIGO"] || "",
     rotulo: [v["DESCRIÇÃO"] || v.CATEGORIA, v.PLACA || v["CÓDIGO"]].filter(Boolean).join(" ") };
 }
@@ -3459,12 +3463,13 @@ async function lgMapa() {
   const ult = {}; // veículo -> último apontamento até o dia
   [...ant, ...dia.map(r => ({ ...r, DATA: r.DATA || d }))].filter(r => r.DATA <= d).forEach(r => { const o = ult[r["VEÍCULO"]]; if (!o || r.DATA >= o.DATA) ult[r["VEÍCULO"]] = r; });
   const locais = new Map([[LGM_PATIO, { nome: LGM_PATIO, tipo: "patio", veiculos: [] }]]);
-  lgAtivos(d).forEach(v => {
+  const engatadas = new Set(lgAtivos(d).flatMap(v => (ult[v.ID] ? carretasDoDia(ult[v.ID], lgDados.veiculos) : []))); // carreta engatada aparece atrás do cavalo
+  lgAtivos(d).filter(v => !engatadas.has(String(v.ID))).forEach(v => {
     const r = ult[v.ID], obra = r ? String(r.OBRAS || "").split(/[,;]/)[0].trim() : "";
     const lugar = (String(r && r.LOCAL || "").split(/[,;]/)[0].trim() || obra).toUpperCase(); // vários locais no dia: o primeiro
     const nome = !r ? LGM_PATIO : r.INDISP_MOTIVO ? LGM_OFIC : !lugar || lugar === PATIO ? LGM_PATIO : lugar;
     if (!locais.has(nome)) locais.set(nome, { nome, tipo: nome === LGM_OFIC ? "oficina" : "obra", veiculos: [] });
-    locais.get(nome).veiculos.push({ id: v.ID, nome: lgNome(v), ...lgVisual(v), v, r, local: nome, obra });
+    locais.get(nome).veiculos.push({ id: v.ID, nome: lgNome(v), ...lgVisual(v, r), v, r, local: nome, obra });
   });
   const lista = [...locais.values()].sort((a, b) => (a.tipo === "patio" ? -1 : b.tipo === "patio" ? 1 : a.tipo === "oficina" ? 1 : b.tipo === "oficina" ? -1 : a.nome.localeCompare(b.nome, "pt-BR")));
   const info = x => {
@@ -3728,6 +3733,11 @@ function lgCartao(v) {
   const acopl = lgDados.veiculos.filter(x => x["VINCULADO A"] === v.ID && lgAtivo(x));
   const redesenhar = () => { c.replaceWith(lgCartao(v)); lgResumoDia(); };
   const edit = fn => { fn(); l.st = "alterado"; lgSujo = true; redesenhar(); };
+  // carreta do dia (cavalo ou veículo com carreta no cadastro): começa com a do cadastro e pode trocar só neste dia
+  const selCar = v.CATEGORIA === "Cavalo mecânico" || acopl.length ? h("select", { "aria-label": "Carreta engatada neste dia", onchange: e => edit(() => { l.carretas = e.target.value ? [e.target.value] : []; }) },
+    h("option", { value: "" }, "Sem carreta"), ...lgDados.veiculos.filter(x => x.ID !== v.ID && lgAtivo(x) && (x.CATEGORIA === "Carreta" || x["VINCULADO A"])).sort(lgOrdem)
+      .map(x => h("option", { value: x.ID }, lgNome(x) + (x["VINCULADO A"] && x["VINCULADO A"] !== v.ID ? " (no cadastro: outro cavalo)" : "")))) : null;
+  if (selCar) selCar.value = (lgEngate(v.ID, l) || [])[0] || "";
   const tag = h("span", {}), pintar = () => { const [k, t] = lgEstado(l); c.className = "lgcard " + k; tag.className = "lgtag " + k; tag.textContent = t; };
   const slots = novo ? [] : l.obras.map((o, i) => {
     const s = lgSelectCusto(o); s.onchange = () => edit(() => { l.obras[i] = s.value; });
@@ -3781,7 +3791,7 @@ function lgCartao(v) {
   const obs = h("input", { placeholder: "Observação (opcional)", maxLength: 300, value: l.obs, "aria-label": "Observação", oninput: () => { l.obs = obs.value; l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); } });
   const c = h("div", {},
     h("div", { className: "lgtop" }, lgSlotFoto(v), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""),
-      ...acopl.map(x => h("small", {}, "+ " + (x.CATEGORIA || "acoplado").toLowerCase() + " " + (x.PLACA || x["CÓDIGO"]))), tag, ...lgBotoesFoto(v))),
+      ...(selCar ? [h("label", { className: "lgcarreta" }, "Carreta hoje", selCar)] : []), tag, ...lgBotoesFoto(v))),
     novo ? h("div", { className: "lgcampo" }, ...lgAtivsUI(l, v, editA, mudarA)) : h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, lgRotCentro()), h("small", { className: "dica" }, "Em qual obra o veículo trabalhou hoje? Se não foi para obra, escolha a situação."), ...slots,
       ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " obras")] : []),
       ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); l.ativ.push(""); redesenhar(); } }, "+ dividir com outro centro de custo / obra")] : [])),
@@ -3812,7 +3822,9 @@ $("#lgsalvar").onclick = async () => {
   const d = lgDia, linhas = sel
     .map(([id, l]) => ({ "VEÍCULO": id, ...(novoV ? { ATIV: lgAtivEnvio(l) } : {}), OBRAS: l.obras.filter(Boolean), ATIVIDADES: l.obras.map((o, i) => (o ? l.ativ[i] || "" : null)).filter(x => x !== null), MOTORISTA: listaMotoristas(l.motoristas.join(";")).join("; "), LOCAL: l.local || "", "OBSERVAÇÃO": l.obs,
       INICIO: l.inicio || "", FIM: l.fim || "", FIM_DIA_SEGUINTE: l.fimDia && l.inicio && l.fim ? "SIM" : "", DATA_FIM: l.inicio && l.fim && l.dataFim > lgDia ? l.dataFim : "", STATUS: l.status || "", INDISP_MOTIVO: l.indisp ? String(l.motivo || "").trim() : "", INDISP_PREVISAO: l.indisp ? l.indPrev || "" : "", INDISP_RESP: l.indisp ? String(l.indResp || "").trim() : "",
-      DETALHES: { horario: l.inicio && l.fim ? l.inicio + " - " + l.fim : l.inicio || l.fim || "", status: l.status || "", previsao: l.indisp ? l.indPrev || "" : "", ocorrencia: l.ocorrencia || "", acao: l.acao || "" } }));
+      DETALHES: { horario: l.inicio && l.fim ? l.inicio + " - " + l.fim : l.inicio || l.fim || "", status: l.status || "", previsao: l.indisp ? l.indPrev || "" : "", ocorrencia: l.ocorrencia || "", acao: l.acao || "", carretas: lgEngate(id, l) } }));
+  const engs = sel.flatMap(([id, l]) => lgEngate(id, l) || []), rep = engs.find((c, i) => engs.indexOf(c) !== i || sel.some(([id]) => id === c));
+  if (rep) return aviso("A carreta " + lgNome(lgVeic(rep)) + " está em mais de um veículo neste dia ou foi apontada sozinha. Deixe-a só no cavalo em que estava engatada.", true);
   const ruim = linhas.find(x => x.INICIO && x.FIM && x.FIM < x.INICIO && !x.FIM_DIA_SEGUINTE || x.FIM_DIA_SEGUINTE && x.FIM >= x.INICIO && !x.DATA_FIM);
   if (ruim) return aviso(ruim.FIM_DIA_SEGUINTE ? "Horário inconsistente." : "Fim anterior ao início: marque 'termina no dia seguinte'.", true);
   const encs = Object.entries(lgEnc).filter(([, e]) => e.fim).map(([k, e]) => ({ DATA_ORIGEM: k.split("|")[0], "VEÍCULO": k.split("|")[1], INICIO: (lgAbertas.noPrazo.find(a => lgChaveAb(a) === k) || {}).INICIO || "", FIM: e.fim, DATA_FIM: e.fimDia ? lgSomaDia(d, 1) : d }));
@@ -4218,9 +4230,9 @@ async function lgRateio() {
   if (req !== lgReqR) return;
   lgRD = { mes, ...m };
   if (visitante()) return lgRateioDias(m, mes);
-  const sem = lgDados.veiculos.map(v => ({ v, p: pendenciasVeiculo(v) })).filter(x => x.p && !(Number(x.v["ALUGUEL MENSAL"]) > 0)), dm = _diasDoMes(m.apontamentos, mes), doCav = _doCavaloDe(lgDados.veiculos);
+  const sem = lgDados.veiculos.map(v => ({ v, p: pendenciasVeiculo(v) })).filter(x => x.p && !(Number(x.v["ALUGUEL MENSAL"]) > 0)), dm = _diasDoMes(m.apontamentos, mes, lgDados.veiculos);
   $("#lgraviso").replaceChildren(...(sem.length ? [h("b", {}, "⚠ " + sem.length + " veículo(s) sem aluguel mensal cadastrado: ficam fora do rateio (R$ 0)"),
-    h("ul", {}, ...sem.sort((a, b) => lgOrdem(a.v, b.v)).map(({ v }) => h("li", {}, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : "") + " · " + _ROT_GRUPO[grupoFrota(v.CATEGORIA)] + " · " + _diasComObra(dm, doCav, v) + " dia(s) com apontamento"))),
+    h("ul", {}, ...sem.sort((a, b) => lgOrdem(a.v, b.v)).map(({ v }) => h("li", {}, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : "") + " · " + _ROT_GRUPO[grupoFrota(v.CATEGORIA)] + " · " + _diasComObra(dm, v) + " dia(s) com apontamento"))),
     h("div", {}, h("button", { type: "button", onclick: () => lgGuia(true) }, "Completar agora"))] : []), ...lgQuitadosAviso(mes));
   const rat = arredondarRateio(rateioMes(lgDados.veiculos, m.apontamentos, m.custos, mes)), obras = resumoPorObra(rat);
   const tot = c => obras.reduce((s, o) => s + o[c], 0), totalGeral = tot("total");
@@ -7356,7 +7368,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.091226-1";
 const NOVIDADES = [
-  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes."]],
+  ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar)."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
     "Novo módulo Montagem com ícone dedicado: RDO de campo por obra, vínculo automático de colaboradores em \"Obra Externa\" do Apontamento, peças vinculadas da Qualidade/Planejamento, apropriação de Hora Extra e Equipamentos, e conciliação por período.",
