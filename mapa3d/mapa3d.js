@@ -3,8 +3,9 @@
 // Nomes, placas e balão são HTML por cima do canvas (texto nítido e clicável).
 import * as THREE from "./three.min.js";
 
-const LT = 34, RD = 7, PASSO = LT + RD, GAP = 10, VAGA = 6.6, FILAS = [19.5, 27]; // lote, rua, avenida entre áreas, vaga, filas de vagas (a partir do fundo do lote)
-const VEL = 11, ESPERA = 0.22;                                                       // m/s; intervalo entre saídas do pátio
+// veículos em escala 2x (para ler bem em tela pequena); lote compacto: faixa do fundo (~15 m) para o cenário e 3 filas de vagas na frente
+const ESC_V = 2, LT = 44, RD = 5, PASSO = LT + RD, GAP = 6, VAGA = 9.8, FILAS = [21, 30.5, 40]; // escala dos veículos, lote, rua, avenida entre áreas, vaga, filas (a partir do fundo do lote)
+const VEL = 16, ESPERA = 0.22;                                                       // m/s; intervalo entre saídas do pátio
 const reduzir = matchMedia("(prefers-reduced-motion: reduce)");
 const BASE = new URL(".", import.meta.url).href;
 const loader = new THREE.GLTFLoader();
@@ -42,7 +43,8 @@ async function modelo(pai, caminho, x, z, tam, ry = 0) {
 const MOD = { mini: ["hatchback-sports", 3.6], compacto: ["hatchback-sports", 3.9], hatch: ["hatchback-sports", 4.1], sedan: ["sedan", 4.6], suv: ["suv", 4.6], pickup: ["truck", 5.3],
   van: ["van", 5.1], caminhao: ["delivery", 7.4], munck: ["delivery-flat", 7.8], guindaste: ["delivery-flat", 8.6], cavalo: ["delivery-flat", 6.6], retro: ["tractor-shovel", 6.2] };
 const CARRETA = 10; // comprimento da carreta engatada
-const comprimento = (tipo, reboque) => (tipo === "carreta" ? CARRETA : tipo === "empilhadeira" ? 3.2 : (MOD[tipo] || MOD.compacto)[1]) + (reboque ? CARRETA - 1 : 0);
+const comprimentoReal = (tipo, reboque) => (tipo === "carreta" ? CARRETA : tipo === "empilhadeira" ? 3.2 : (MOD[tipo] || MOD.compacto)[1]) + (reboque ? CARRETA - 1 : 0);
+const comprimento = (tipo, reboque) => comprimentoReal(tipo, reboque) * ESC_V; // no mapa
 
 // troca a cor da pintura na paleta (colormap) só deste veículo: acha a célula da paleta mais usada pela carroceria e repinta
 const celulaPintura = new Map(), texturas = new Map();
@@ -98,11 +100,12 @@ async function veiculo(v) {
     if (v.tipo === "guindaste") { caixa(corpo, 1.6, 1.0, 2.2, "#f5c23a", 0, topo * 0.45, -1.4); const lan = caixa(corpo, 0.6, 0.6, 7.5, "#f5c23a", 0, topo * 0.45 + 2.6, -1.0); lan.rotation.x = -0.45; }
   }
   if (v.tipo === "carreta" || v.reboque) { // carreta prancha com uma viga pré-moldada
-    const z0 = v.tipo === "carreta" ? CARRETA / 2 : -(comprimento(v.tipo, "") / 2) + 0.6, r = new THREE.Group(); r.position.z = z0 - CARRETA / 2; corpo.add(r);
+    const z0 = v.tipo === "carreta" ? CARRETA / 2 : -(comprimentoReal(v.tipo, "") / 2) + 0.6, r = new THREE.Group(); r.position.z = z0 - CARRETA / 2; corpo.add(r);
     caixa(r, 2.5, 0.35, CARRETA, "#4a4e57", 0, 1.0, 0); caixa(r, 1.4, 0.9, CARRETA - 1.5, "#d5d6d2", 0, 1.35, -0.3);
     [-3.6, -2.4, -1.2].forEach(z => [-1.05, 1.05].forEach(x => rodas.push(cilindro(r, 0.5, 0.45, "#23262d", x, 0.5, z + CARRETA / 2 - 4, true))));
     if (v.reboque) corpo.position.z = (CARRETA - 1) / 2; // centraliza o conjunto cavalo + carreta
   }
+  g.scale.setScalar(ESC_V);
   g.userData = { v, rodas, L: comprimento(v.tipo, v.reboque) };
   return g;
 }
@@ -133,7 +136,7 @@ async function decorar(p, loc, x, z) { // x, z: canto do fundo do lote
     caixa(p, 13, 0.8, 1, "#d5d6d2", x + 18, 5.5, z + 3);
     caixa(p, 4, 1, 5, "#3a3d45", x + 29, 0, z + 9); caixa(p, 3, 2.2, 3.4, "#e04838", x + 29, 1, z + 9);
     const lan = caixa(p, 0.5, 0.5, 15, "#f5c23a", x + 29, 6, z + 4); lan.rotation.x = 0.75;
-    for (let i = 0; i < 5; i++) espera.push(modelo(p, "ruas/construction-cone.glb", x + 4 + i * 2.2, z + 31.5, 0.8)); }
+    for (let i = 0; i < 5; i++) espera.push(modelo(p, "ruas/construction-cone.glb", x + 36 + (i % 2) * 2, z + 2 + i * 2.6, 0.9)); }
   if (tm === "oficina") { espera.push(modelo(p, "industria/building-c.glb", x + 9, z + 7, 13)); [0, 1.2, 2.4].forEach((d, i) => cilindro(p, 0.45, 1.2, i === 1 ? "#3068d0" : "#d84838", x + 22 + d, 0.6, z + 12)); }
   if (tm === "obra") { espera.push(modelo(p, "industria/shipping-container-a.glb", x + 6, z + 6, 6));
     caixa(p, 0.8, 14, 0.8, "#f5c23a", x + 24, 0, z + 6); caixa(p, 14, 0.6, 0.6, "#f5c23a", x + 21, 14, z + 6); caixa(p, 1.4, 1.2, 1.4, "#6c7078", x + 15, 13, z + 6);
@@ -153,13 +156,13 @@ function layout(locais) {
   return { cols, zonas, X: cols * PASSO + RD, Z: z };
 }
 const loteEm = (L, zi, i) => ({ x: RD + (i % L.cols) * PASSO, z: L.zonas[zi].z0 + RD + Math.floor(i / L.cols) * PASSO });
-const VAGAS_FILA = Math.floor((LT - 7) / VAGA);
+const VAGAS_FILA = Math.floor((LT - 4) / VAGA);
 function vagas(l, comps) { // estacionamento em fila: veículo longo ocupa mais de uma vaga
   let f = 0, n = 0;
   return comps.map(c => {
-    const ocupa = Math.ceil((c + 0.6) / VAGA);
+    const ocupa = Math.ceil(c / VAGA);
     if (n + ocupa > VAGAS_FILA) { f++; n = 0; }
-    if (f > 1 || ocupa > VAGAS_FILA) return null;
+    if (f >= FILAS.length || ocupa > VAGAS_FILA) return null;
     const v = { x: l.x + 1.5 + (n + ocupa / 2) * VAGA, z: l.z + FILAS[f] }; n += ocupa; return v;
   });
 }
@@ -188,7 +191,7 @@ function chao(cena, L, lotes, locais) {
   locais.forEach((loc, i) => {
     const l = lotes[i], tm = tema(loc), lote = new THREE.Mesh(geoBox, mat(PISO[tm])); lote.scale.set(LT, 0.3, LT); lote.position.set(l.x + LT / 2, 0.15, l.z + LT / 2); lote.receiveShadow = true; cena.add(lote);
     if (tm === "campo") return;
-    FILAS.forEach(f => { for (let n = 0; n <= VAGAS_FILA; n++) plano(0.15, 3.2, "#ffffff", l.x + 1.5 + n * VAGA - 0.07, l.z + f - 1.6, 0.31); });
+    FILAS.forEach(f => { for (let n = 0; n <= VAGAS_FILA; n++) plano(0.2, 5.5, "#ffffff", l.x + 1.5 + n * VAGA - 0.1, l.z + f - 2.75, 0.31); });
   });
 }
 
@@ -215,7 +218,8 @@ export async function criar(canvas, { locais, aoSelecionar }) {
   ctl.update(); const polar = ctl.getPolarAngle(); ctl.minPolarAngle = ctl.maxPolarAngle = polar;
   let sujo = true; ctl.addEventListener("change", () => { sujo = true; const t = ctl.target; t.x = Math.max(0, Math.min(L.X, t.x)); t.z = Math.max(0, Math.min(L.Z, t.z)); });
   function medir() {
-    const w = wrap.clientWidth, h = wrap.clientHeight, vis = Math.max(44, 42 * h / w); // tela estreita (celular): mostra pelo menos ~42 m de largura renderer.setSize(w, h, false);
+    const w = wrap.clientWidth, h = wrap.clientHeight, vis = w < 700 ? Math.max(40, 50 * h / w) : 64; // celular: um lote inteiro (~50 m) na largura; PC: mais lotes à vista
+    renderer.setSize(w, h, false);
     Object.assign(cam, { left: -vis * w / h / 2, right: vis * w / h / 2, top: vis / 2, bottom: -vis / 2 }); cam.updateProjectionMatrix(); sujo = true;
   }
   const obs = new ResizeObserver(medir); obs.observe(wrap); medir();
@@ -229,7 +233,7 @@ export async function criar(canvas, { locais, aoSelecionar }) {
   locais.forEach((loc, i) => rotulos.push(rot("lgm3-lote", esc(String(loc.nome).replace(/^\d+-[A-Z]+-\d{4}\s*-\s*/, "")), new THREE.Vector3(lotes[i].x + LT / 2, 0.4, lotes[i].z + LT - 1))));
 
   // veículos: saem do pátio (lote 0) e vão até a vaga do local do dia
-  const atores = [], anel = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.1, 40), new THREE.MeshBasicMaterial({ color: "#2a5fb8", transparent: true, opacity: 0.85 }));
+  const atores = [], anel = new THREE.Mesh(new THREE.RingGeometry(5, 5.8, 48), new THREE.MeshBasicMaterial({ color: "#2a5fb8", transparent: true, opacity: 0.85 }));
   anel.rotation.x = -Math.PI / 2; anel.visible = false; cena.add(anel);
   let sel = null;
   const selecionar = (id, avisar) => {
@@ -280,6 +284,7 @@ export async function criar(canvas, { locais, aoSelecionar }) {
   function quadro() {
     if (parado) return;
     if (!canvas.isConnected || canvas.offsetParent === null) { renderer.setAnimationLoop(null); return; }
+    if (Math.abs(canvas.width - canvas.clientWidth * renderer.getPixelRatio()) > 2) medir(); // garante a resolução certa (ex.: aba aberta depois)
     ctl.update();
     const t = performance.now() / 1000 - t0; let movendo = false;
     atores.forEach(a => {
@@ -289,7 +294,7 @@ export async function criar(canvas, { locais, aoSelecionar }) {
       const ant = a.g.position.clone(); a.g.position.set(p.x, 0.3, p.z);
       let alvoAng = p.andando ? p.ang : a.pts.length > 2 ? Math.PI / 2 : a.ang, dif = ((alvoAng - a.g.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       a.g.rotation.y += p.andando ? dif * 0.25 : dif;
-      const anda = ant.distanceTo(a.g.position); a.g.userData.rodas.forEach(r => (r.rotation.x += anda / 0.4));
+      const anda = ant.distanceTo(a.g.position); a.g.userData.rodas.forEach(r => (r.rotation.x += anda / (0.4 * ESC_V)));
     });
     if (movendo) sujo = true;
     if (!sujo) return;
@@ -303,7 +308,7 @@ export async function criar(canvas, { locais, aoSelecionar }) {
     rotulos.forEach(r => por(r));
     atores.forEach(a => { a.placa.d.style.visibility = a.g.visible ? "" : "hidden"; a.placa.pos.set(a.g.position.x, 0, a.g.position.z); por(a.placa, 12); });
     balao.d.hidden = !s;
-    if (s) { balao.d.textContent = s.v.rotulo || s.v.placa; balao.pos.set(s.g.position.x, 4.5, s.g.position.z); por(balao, -44); }
+    if (s) { balao.d.textContent = s.v.rotulo || s.v.placa; balao.pos.set(s.g.position.x, 4.5 * ESC_V, s.g.position.z); por(balao, -44); }
   }
   renderer.setAnimationLoop(quadro);
   return {

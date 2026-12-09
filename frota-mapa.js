@@ -8,7 +8,10 @@
   const VERSAO = "v2.091226-2";
   // devolve logo um controle; as chamadas feitas antes de o 3D carregar são repetidas depois
   window.mapaFrota = function (canvas, opcoes) {
-    if (canvas._mapa) canvas._mapa.then(m => m && m.destruir()).catch(() => {});
+    if (canvas._mapa) { // mapa anterior: desmonta e troca o canvas (contexto WebGL novo, sem resto do anterior)
+      canvas._mapa.then(m => m && m.destruir()).catch(() => {});
+      const novo = canvas.cloneNode(false); canvas.replaceWith(novo); canvas = novo;
+    }
     const fila = [];
     const pronto = import("./mapa3d/mapa3d.js?" + VERSAO).then(mod => mod.criar(canvas, opcoes)).then(m => { fila.forEach(([f, a]) => m[f](...a)); return m; })
       .catch(e => { const info = document.getElementById("lgminfo"); if (info) info.textContent = "Não foi possível abrir o mapa 3D neste aparelho (" + (e && e.message || e) + "). A lista abaixo mostra onde está cada veículo."; return null; });
