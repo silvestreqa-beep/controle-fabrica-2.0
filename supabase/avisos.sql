@@ -1,8 +1,8 @@
 -- Avisos de pessoas e de frota — Controle Fábrica 2.0.
--- Rodar UMA vez no Supabase, DEPOIS de caixa.sql (usa a lista caixa_acessos): SQL Editor > New query > colar > Run.
+-- Rodar UMA vez no Supabase, DEPOIS de caixa.sql (usa caixa_pode): SQL Editor > New query > colar > Run.
 -- Só cria objetos novos. O aviso nasce no banco, a partir do que é salvo em qualquer tela; se ele falhar, o salvamento continua.
 -- Quem recebe: PESSOAS = ADMIN, ENGENHARIA, COORDENADOR, APONTADOR
---              FROTA   = ADMIN, ENGENHARIA, COORDENADOR e os administrativos (liberados em Administração › Caixa › Quem acessa)
+--              FROTA   = ADMIN, ENGENHARIA, COORDENADOR e todos que entram no módulo Administração (caixa_pode, a mesma regra que abre o módulo)
 
 create table if not exists public.avisos (
   id         bigint generated always as identity primary key,
@@ -30,7 +30,7 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.perfis p where p.user_id = auth.uid() and p.ativo and (
     p.perfil in ('ADMIN', 'ENGENHARIA', 'COORDENADOR')
     or (p_grupo = 'PESSOAS' and p.perfil = 'APONTADOR')
-    or (p_grupo = 'FROTA' and p.perfil <> 'VISITANTE' and exists (select 1 from public.caixa_acessos a where a.user_id = p.user_id))));
+    or (p_grupo = 'FROTA' and public.caixa_pode())));
 $$;
 
 -- avisos dos últimos 30 dias do usuário, com a marca de lido; os não lidos primeiro
