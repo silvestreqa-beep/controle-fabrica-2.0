@@ -1510,6 +1510,17 @@
       return j;
     }
 
+    // --- Avisos de pessoas e frota: supabase/avisos.sql cria e decide quem recebe ---
+    if (acao === "getAvisos") {
+      const [lista, pes, fro] = await Promise.all([sb.rpc("meus_avisos"), sb.rpc("avisos_pode", { p_grupo: "PESSOAS" }), sb.rpc("avisos_pode", { p_grupo: "FROTA" })]);
+      if (lista.error && ["PGRST202", "42883"].includes(lista.error.code)) return { recebe: false, itens: [] }; // SQL ainda não rodado: sem sino
+      return { recebe: pes.data === true || fro.data === true, itens: chk(lista).map(a => ({ id: a.id, tipo: a.tipo, nome: a.nome, detalhe: a.detalhe || "", data: iso(a.data_ref), por: a.criado_por || "", lido: a.lido })) };
+    }
+    if (acao === "lerAvisos") {
+      chk(await sb.from("avisos_lidos").upsert(args[0].map(id => ({ aviso_id: id })), { onConflict: "aviso_id,user_id", ignoreDuplicates: true })); // lido em outro aparelho: sem erro
+      return true;
+    }
+
     // --- Atividades ---
     if (acao === "getResumoAtividades") {
       const p = await meuPerfil();
