@@ -1,10 +1,6 @@
 // ADMINISTRAÇÃO › CAIXA: dinheiro físico entregue e recebido, com comprovante no Google Drive.
 // Permissões e auditoria ficam no servidor (supabase/caixa.sql e a função caixa-drive); aqui as contas e a tela.
 // Usa os utilitários do index.html ($, h, api, aviso...), por isso a tela só é montada em cxAbrir().
-const CX_CATEGORIAS = {
-  SAIDA: ["Adiantamento", "Vale", "Diária", "Alimentação", "Combustível", "Material", "Frete / transporte", "Manutenção", "Outros"],
-  ENTRADA: ["Saque / reforço", "Devolução / troco", "Outros"],
-};
 const CX_LADO_FOTO = 1400, CX_QUALIDADE = 0.45, CX_MAX_PDF = 5 * 1024 * 1024; // 1400 px mantém legível a letra miúda de cupom
 
 // "1.234,56" -> 1234.56; devolve null no que é ambíguo ("12.50") para não lançar valor errado
@@ -79,6 +75,7 @@ function cxLigar() {
   $("#cxarq").onchange = cxEscolherArquivo;
   $("#cxanexo").onchange = cxAnexarDepois;
   $("#cxxlsx").onclick = cxExcel;
+  $("#cxtipos").onclick = cxTipos;
   $("#cxdrive").onclick = cxDrive;
   $("#cxacesso").onclick = cxAcessos;
   $("#cxcfgfechar").onclick = () => $("#cxcfg").close();
@@ -88,7 +85,7 @@ function cxLigar() {
 async function cxAbrir() {
   cxLigar();
   await cxCarregar();
-  if (!cxListas) cxListas = await api("getCaixaListas");
+  if (cxDados) cxListas = await api("getCaixaListas"); // a cada abertura: outra pessoa pode ter cadastrado um tipo
 }
 async function cxCarregar() {
   const de = $("#cxde").value, ate = $("#cxate").value, req = ++cxReq;
@@ -137,17 +134,18 @@ function cxTabela(titulo, grupos) {
     h("tbody", {}, ...grupos.map(g => h("tr", {}, h("td", {}, cxLink(g.nome, () => cxBuscar(g.nome))), h("td", { className: "cxv" }, brl(g.recebeu)), h("td", { className: "cxv" }, g.devolveu ? brl(g.devolveu) : ""), h("td", { className: "cxv" }, h("b", {}, brl(g.liquido)))))))));
 }
 
-function cxNovo(tipo) {
+async function cxNovo(tipo) {
   if (!cxDados) return;
+  if (!cxListas) cxListas = await api("getCaixaListas");
   cxTipo = tipo; cxPronto = null;
-  const saida = tipo === "SAIDA", l = cxListas || { pessoas: [], obras: [] };
+  const saida = tipo === "SAIDA", l = cxListas;
   $("#cxform").reset(); $("#cxerro").textContent = ""; $("#cxarqinfo").textContent = "";
   $("#cxtitulo").textContent = saida ? "Dar dinheiro (saída)" : "Colocar dinheiro (entrada)";
   $("#cxquemrot").textContent = saida ? "Para quem *" : "De quem *";
   $("#cxquem").placeholder = saida ? "Funcionário ou outra pessoa" : "Ex.: Banco, ou quem devolveu o troco";
   $("#cxpessoas").replaceChildren(...l.pessoas.map(p => h("option", { value: p })));
   $("#cxobra").replaceChildren(h("option", { value: "" }, "Nenhuma"), ...l.obras.map(o => h("option", { value: o.id }, o.nome && o.nome !== o.id ? o.id + " · " + o.nome : o.id)));
-  $("#cxcat").replaceChildren(h("option", { value: "" }, "Escolha"), ...CX_CATEGORIAS[tipo].map(c => h("option", { value: c }, c)));
+  $("#cxcat").replaceChildren(h("option", { value: "" }, "Escolha"), ...cxDoTipo(tipo).map(c => h("option", { value: c.nome }, c.nome)));
   $("#cxdata").value = hoje; $("#cxdata").max = hoje;
   $("#cxdlg").showModal(); $("#cxvalor").focus();
 }
@@ -209,6 +207,36 @@ function cxExcel() {
   const linhas = ls.map(l => ({ "Nº": l.id, DATA: br(l.data), TIPO: l.tipo === "SAIDA" ? "SAÍDA" : "ENTRADA", VALOR: l.tipo === "SAIDA" ? -l.valor : l.valor, "PARA / DE QUEM": l.favorecido, "FUNCIONÁRIO": l.funcionario ? "SIM" : "NÃO", OBRA: l.obra,
     CATEGORIA: l.categoria, "DESCRIÇÃO": l.descricao, COMPROVANTE: l.comprovante ? "SIM" : "NÃO", "LANÇADO POR": l.por, CANCELADO: l.cancelado ? "SIM" : "", MOTIVO: l.motivo }));
   baixarXlsx([tabelaXlsx("Caixa", { cabecalho: cab, linhas })], `Caixa_${$("#cxde").value}_a_${$("#cxate").value}.xlsx`);
+}
+
+// ---- tipos de pagamento: cadastrados antes, aparecem em Categoria na hora de lançar ----
+const cxDoTipo = tipo => cxListas.categorias.filter(c => c.tipo === tipo).sort((a, b) => (a.nome === "Outros") - (b.nome === "Outros") || a.nome.localeCompare(b.nome, "pt-BR"));
+async function cxTipos() {
+  if (!cxDados) return;
+  if (!cxListas) cxListas = await api("getCaixaListas");
+  $("#cxcfgtit").textContent = "Tipos de pagamento";
+  const bloco = (titulo, tipo) => {
+    const campo = h("input", { maxLength: 40, autocomplete: "off", placeholder: tipo === "SAIDA" ? "Ex.: Hospedagem" : "Ex.: Venda de sucata", ariaLabel: "Novo tipo: " + titulo, oninput: ev => ev.target.setCustomValidity("") });
+    return h("section", {}, h("h3", {}, titulo),
+      h("form", { className: "barra", onsubmit: ev => { ev.preventDefault(); return cxAddTipo(tipo, campo); } }, campo, h("button", {}, "Adicionar")),
+      ...cxDoTipo(tipo).map(c => h("div", { className: "cxusr" }, h("span", {}, c.nome), h("button", { type: "button", className: "sec", ariaLabel: "Remover " + c.nome, onclick: () => cxTirarTipo(c) }, "Remover"))));
+  };
+  $("#cxcfgcorpo").replaceChildren(h("p", { className: "dica" }, "Aparecem em Categoria na hora de lançar. Remover um tipo não muda os lançamentos já feitos."), bloco("Quando sai dinheiro", "SAIDA"), bloco("Quando entra dinheiro", "ENTRADA"));
+  if (!$("#cxcfg").open) $("#cxcfg").showModal();
+}
+async function cxAddTipo(tipo, campo) {
+  const nome = campo.value.trim().replace(/\s+/g, " ");
+  if (!nome) return campo.focus();
+  if (cxDoTipo(tipo).some(c => cxChave(c.nome) === cxChave(nome))) { campo.setCustomValidity("Esse tipo já está cadastrado."); return campo.reportValidity(); } // junto do campo: a faixa de avisos fica atrás da janela
+  const novo = await api("salvarCaixaCategoria", tipo, nome);
+  cxListas = { ...cxListas, categorias: [...cxListas.categorias, novo] };
+  await cxTipos(); aviso(nome + " cadastrado.");
+}
+async function cxTirarTipo(c) {
+  if (!(await confirmar("Remover " + c.nome + " da lista? Os lançamentos já feitos continuam com esse tipo."))) return;
+  await api("excluirCaixaCategoria", c.id, c.nome);
+  cxListas = { ...cxListas, categorias: cxListas.categorias.filter(x => x.id !== c.id) };
+  await cxTipos(); aviso(c.nome + " removido.");
 }
 
 // ---- só ADMIN: conta do Google Drive e quem acessa ----

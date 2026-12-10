@@ -1470,8 +1470,21 @@
       }
     }
     if (acao === "getCaixaListas") {
-      const [pes, obr] = await Promise.all([sb.from("pessoas").select("nome,ativo").order("nome"), sb.from("obras").select("abreviacao,nome,ativa").order("abreviacao")]);
-      return { pessoas: chk(pes).filter(x => x.ativo !== false).map(x => x.nome), obras: chk(obr).filter(x => x.ativa !== false).map(x => ({ id: x.abreviacao, nome: x.nome || "" })) };
+      const [pes, obr, cat] = await Promise.all([sb.from("pessoas").select("nome,ativo").order("nome"), sb.from("obras").select("abreviacao,nome,ativa").order("abreviacao"), sb.from("caixa_categorias").select("id,tipo,nome").order("id")]);
+      return { categorias: chkCaixa(cat), pessoas: chk(pes).filter(x => x.ativo !== false).map(x => x.nome), obras: chk(obr).filter(x => x.ativa !== false).map(x => ({ id: x.abreviacao, nome: x.nome || "" })) };
+    }
+    if (acao === "salvarCaixaCategoria") {
+      const [tipo, nome] = args, res = await sb.from("caixa_categorias").insert({ tipo, nome }).select("id,tipo,nome").single();
+      if (res.error && res.error.code === "23505") throw err("Esse tipo já está cadastrado.");
+      const r = chkCaixa(res);
+      await registrarLog("Administração", "salvarCaixaCategoria", "cadastrou o tipo de pagamento " + r.nome);
+      return r;
+    }
+    if (acao === "excluirCaixaCategoria") {
+      const [id, nome] = args;
+      chkCaixa(await sb.from("caixa_categorias").delete().eq("id", id));
+      await registrarLog("Administração", "excluirCaixaCategoria", "removeu o tipo de pagamento " + nome);
+      return true;
     }
     if (acao === "salvarCaixa") {
       const l = args[0];

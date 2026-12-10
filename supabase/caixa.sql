@@ -20,6 +20,23 @@ language sql stable security definer set search_path = public as $$
     and (p.perfil = 'ADMIN' or exists (select 1 from public.caixa_acessos a where a.user_id = p.user_id)));
 $$;
 
+-- tipos de pagamento cadastrados antes; o lançamento guarda o nome, então remover um tipo não muda o que já foi lançado
+do $$ begin
+  if to_regclass('public.caixa_categorias') is null then
+    create table public.caixa_categorias (
+      id        bigint generated always as identity primary key,
+      tipo      text not null check (tipo in ('ENTRADA', 'SAIDA')),
+      nome      text not null check (nome = trim(nome) and length(nome) between 1 and 40),
+      criado_em timestamptz not null default now()
+    );
+    insert into public.caixa_categorias (tipo, nome) values
+      ('SAIDA', 'Adiantamento'), ('SAIDA', 'Vale'), ('SAIDA', 'Diária'), ('SAIDA', 'Alimentação'), ('SAIDA', 'Combustível'), ('SAIDA', 'Material'),
+      ('SAIDA', 'Frete / transporte'), ('SAIDA', 'Manutenção'), ('SAIDA', 'Outros'),
+      ('ENTRADA', 'Saque / reforço'), ('ENTRADA', 'Devolução / troco'), ('ENTRADA', 'Outros');
+  end if;
+end $$;
+create unique index if not exists caixa_categorias_nome on public.caixa_categorias (tipo, lower(nome));
+
 create table if not exists public.caixa_lancamentos (
   id                bigint generated always as identity primary key,
   data              date not null,
@@ -85,18 +102,23 @@ create table if not exists public.caixa_drive (
 
 alter table public.caixa_acessos enable row level security;
 alter table public.caixa_lancamentos enable row level security;
+alter table public.caixa_categorias enable row level security;
 alter table public.caixa_drive enable row level security;
 
 drop policy if exists caixa_acessos_admin on public.caixa_acessos;
 create policy caixa_acessos_admin on public.caixa_acessos for all to authenticated
   using ((select public.caixa_admin())) with check ((select public.caixa_admin()));
+drop policy if exists caixa_categorias_todos on public.caixa_categorias;
+create policy caixa_categorias_todos on public.caixa_categorias for all to authenticated using ((select public.caixa_pode())) with check ((select public.caixa_pode()));
 drop policy if exists caixa_ler on public.caixa_lancamentos;
 create policy caixa_ler on public.caixa_lancamentos for select to authenticated using ((select public.caixa_pode()));
 drop policy if exists caixa_lancar on public.caixa_lancamentos;
 create policy caixa_lancar on public.caixa_lancamentos for insert to authenticated with check ((select public.caixa_pode()));
 
-revoke all on public.caixa_acessos, public.caixa_lancamentos, public.caixa_drive from anon, authenticated;
+revoke all on public.caixa_acessos, public.caixa_lancamentos, public.caixa_drive, public.caixa_categorias from anon, authenticated;
 grant select, insert, delete on public.caixa_acessos to authenticated;
+grant select, delete on public.caixa_categorias to authenticated;
+grant insert (tipo, nome) on public.caixa_categorias to authenticated;
 grant select on public.caixa_lancamentos to authenticated;
 grant insert (data, tipo, valor, favorecido, funcionario, obra, categoria, descricao) on public.caixa_lancamentos to authenticated;
 grant select, insert, update on public.caixa_drive to service_role;
