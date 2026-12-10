@@ -6,6 +6,7 @@
 <title>Controle Fábrica 2.0</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d8a">
+<meta name="color-scheme" content="only light">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -831,16 +832,62 @@ dialog::backdrop { background: #0f172a73; }
 }
 @media (prefers-reduced-motion: reduce) { #dock button { transition: none; } #dock button:hover { transform: none; } }
 @media print { #dock { display: none !important; } }
+:root { color-scheme: only light; }
+#bconta, #bmais { display: none; }
+#titulo:not(:empty)::before { content: "· "; }
+#apsalvar { display: inline-flex; gap: 10px; align-items: center; }
+
+/* ===== Celular: cabeçalho de uma linha, ações sob demanda, "Salvar" ao alcance do polegar ===== */
+@media (max-width: 700px) {
+  header { top: var(--recolhe, 0); }
+  .topo { flex-wrap: wrap; position: relative; }
+  .topo h1 { flex: 1 1 0; }
+  #bconta { display: block; }
+  header #binicio, header #bconta { min-height: 40px; padding: 4px 12px; }
+  #usr { display: none; position: absolute; right: 0; top: 46px; z-index: 12; width: min(260px, 80vw); padding: 12px; flex-direction: column; align-items: stretch; gap: 8px;
+    background: #fff; color: var(--tinta); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 12px 32px #0f172a4d; }
+  #usr.aberto { display: flex; }
+  #usr #quemfoto { align-self: center; width: 48px; height: 48px; }
+  #usr #quem { text-align: center; font-weight: 600; overflow-wrap: anywhere; }
+  #usr .sec { min-height: 44px; font-size: 15px; background: #fff; color: var(--cor); border-color: var(--borda); }
+  /* dentro de um módulo o título é o módulo; a marca fica na tela inicial */
+  body:not(.nainicio) header:has(nav:not([hidden])) :is(#marca, h1 img) { display: none; }
+  body:not(.nainicio) header:has(nav:not([hidden])) #titulo { font-size: 18px; font-weight: 600; opacity: 1; }
+  #titulo:not(:empty)::before { content: none; }
+  body:not(.nainicio) #binstalar { display: none; }
+
+  .rolagem:not(:has(#grade)) { overflow-x: auto; } /* tabela larga rola dentro da caixa; antes a página toda ia para o lado */
+  .apbarras { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 10px; }
+  .apbarras .barra { display: contents; }
+  .apbarras button { padding-inline: 8px; }
+  #data { grid-column: span 4; order: 1; } #bcarregar { grid-column: span 2; order: 2; }
+  #fbusca { grid-column: span 4; order: 3; max-width: none; } #bfil { grid-column: span 2; order: 4; }
+  #ncont { grid-column: span 4; order: 5; color: var(--aco); } .comfiltro #ncont { grid-column: span 2; font-size: 14px; }
+  #blimpar { grid-column: span 2; order: 6; } #apontamento:not(.comfiltro) #blimpar { display: none; }
+  #bmais { display: block; grid-column: span 2; order: 7; }
+  :is(#bant, #bmt, #bpres, #bexcel) { grid-column: span 3; order: 8; line-height: 1.2; }
+  #apontamento:not(.comacoes) :is(#bant, #bmt, #bpres, #bexcel) { display: none; }
+  :is(#bmais, #bfil)[aria-expanded="true"] { background: var(--cor-claro); border-color: var(--cor); }
+  #legenda { display: none; } /* cada campo já mostra a situação por extenso e na cor */
+
+  #apsalvar { display: none; }
+  #apsalvar.pendente { display: flex; flex-direction: row-reverse; justify-content: space-between; position: fixed; inset: auto 0 0; z-index: 20; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: #fff; border-top: 1px solid var(--borda); box-shadow: 0 -6px 20px #0f172a26; font-weight: 600; }
+  #apsalvar #bsalvar { min-height: 48px; padding-inline: 24px; }
+  #apontamento:has(#apsalvar.pendente) { padding-bottom: 90px; }
+  body:has(#apontamento:not([hidden]) #apsalvar.pendente) #flutuante { bottom: 84px; }
+}
 </style>
 </head>
 <body>
 <header>
   <div class="topo">
     <h1><button class="sec" id="binicio" hidden title="Voltar para a tela inicial">‹ Início</button>
-      <img src="icon-192.png" alt="">Controle Fábrica <small id="titulo"></small></h1>
+      <img src="icon-192.png" alt=""><span id="marca">Controle Fábrica</span> <small id="titulo"></small></h1>
     <div id="dock" role="navigation" aria-label="Módulos" hidden></div>
     <div>
       <button class="sec" id="binstalar" hidden>Instalar app</button>
+      <button class="sec" id="bconta" aria-expanded="false" aria-controls="usr" hidden>Conta</button>
       <span id="usr" hidden>
         <img id="quemfoto" class="avatar" hidden alt="">
         <span id="quem"></span>
@@ -1009,21 +1056,24 @@ dialog::backdrop { background: #0f172a73; }
   </div>
 </section>
 <section id="apontamento">
+  <div class="apbarras">
   <div class="barra">
-    <input type="date" id="data">
+    <input type="date" id="data" aria-label="Data do apontamento">
     <button class="sec" id="bcarregar" title="Buscar de novo os dados deste dia">Recarregar</button>
     <input type="search" id="fbusca" placeholder="Buscar nome">
     <button class="sec" id="bfil" aria-expanded="false"></button>
     <button class="sec" id="blimpar">Limpar filtros</button>
     <button class="sec" id="bexcel" data-escrita title="Baixar o que está na tela, ou um período com filtros">Exportar Excel</button>
     <span id="ncont"></span>
+    <button class="sec" id="bmais" data-escrita aria-expanded="false">Ações</button>
   </div>
   <div class="barra" data-escrita>
     <button class="sec" id="bant">Copiar dia anterior</button>
     <button class="sec" id="bmt">Manhã → Tarde</button>
     <button class="sec" id="bpres">Marcar todos PRESENTE</button>
-    <button id="bsalvar">Salvar tudo</button>
-    <span id="nalt"></span>
+    <span id="apsalvar"><button id="bsalvar">Salvar tudo</button>
+    <span id="nalt"></span></span>
+  </div>
   </div>
   <div class="legenda" id="legenda"></div>
   <div class="rolagem"><table id="grade" class="fechado">
@@ -2032,7 +2082,7 @@ async function api(acao, ...args) {
 addEventListener("unhandledrejection", e => e.preventDefault()); // o erro já foi mostrado ao usuário
 
 function mostrarLogin() {
-  $("#login").hidden = false; $("#app").hidden = true; $("nav").hidden = true; $("#usr").hidden = true;
+  $("#login").hidden = false; $("#app").hidden = true; $("nav").hidden = true; $("#usr").hidden = $("#bconta").hidden = true;
   $("#binicio").hidden = true; document.body.classList.remove("nainicio");
 }
 // ---- Compactação e seletor de foto de perfil (máx. 160x160 WEBP/JPEG <= 18.000 chars) ----
@@ -2093,7 +2143,7 @@ const uFoto = criarSeletorFoto({ input: "#ufoto", btn: "#ufotobtn", rem: "#ufoto
 const sFoto = criarSeletorFoto({ input: "#sfoto", btn: "#sfotobtn", rem: "#sfotorem", prev: "#sfotoprev", info: "#sfotoinfo" });
 
 async function mostrarApp() {
-  $("#login").hidden = true; $("#app").hidden = false; $("nav").hidden = false; $("#usr").hidden = false;
+  $("#login").hidden = true; $("#app").hidden = false; $("nav").hidden = false; $("#usr").hidden = $("#bconta").hidden = false;
   $("#quem").textContent = visitante() ? "Visitante — somente leitura" : eu.usuario;
   const qf = $("#quemfoto");
   if (!visitante() && AVATAR_MIME_RE.test(eu.foto || "")) { qf.src = eu.foto; qf.hidden = false; } else { qf.hidden = true; qf.src = ""; }
@@ -2170,6 +2220,13 @@ $("#bsair").onclick = async () => {
   location.reload();
 };
 $("#bsenha").onclick = () => mostrar("senha");
+// celular: usuário, Minha conta e Sair ficam no menu "Conta"; qualquer toque fora (ou numa opção) fecha
+const menuConta = abrir => { $("#usr").classList.toggle("aberto", abrir); $("#bconta").setAttribute("aria-expanded", String(abrir)); };
+$("#bconta").onclick = e => { e.stopPropagation(); menuConta(!$("#usr").classList.contains("aberto")); };
+document.addEventListener("click", () => menuConta(false));
+document.addEventListener("keydown", e => { if (e.key === "Escape") menuConta(false); });
+// celular: ao rolar, o cabeçalho sobe e só as abas continuam presas no topo
+new ResizeObserver(() => $("header").style.setProperty("--recolhe", -$("nav").offsetTop + "px")).observe($("header"));
 // Usuários (só ADMIN, somente leitura): busca a lista a cada abertura; visitante não é conta, só mostra se o link está ativo.
 // rótulo do perfil = texto da opção do select de novo usuário (fonte única)
 const perfilRot = p => ([...$("#uperfil").options].find(o => o.value === p) || {}).text || p;
@@ -2295,7 +2352,7 @@ function trocarModulo(m) {
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
   $("#binicio").hidden = ini; $("nav").hidden = ini;
-  $("#titulo").textContent = ini ? "" : m === "concreto" ? "· Concreto" : m === "logistica" ? "· Logística" : m === "qualidade" ? "· Qualidade" : m === "engenharia" ? "· Engenharia" : m === "montagem" ? "· Montagem" : m === "planejamento" ? "· Planejamento" : m === "comercial" ? "· Comercial" : m === "administracao" ? "· Administração" : "· Apontamento Diário";
+  $("#titulo").textContent = ini ? "" : m === "concreto" ? "Concreto" : m === "logistica" ? "Logística" : m === "qualidade" ? "Qualidade" : m === "engenharia" ? "Engenharia" : m === "montagem" ? "Montagem" : m === "planejamento" ? "Planejamento" : m === "comercial" ? "Comercial" : m === "administracao" ? "Administração" : "Apontamento Diário";
   if (ini) return mostrar("inicio");
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod || "apontamento";
@@ -2426,7 +2483,9 @@ function sync(r) {
   if (eq) { if (![...eq.options].some(o => o.value === ve)) eq.append(h("option", { value: ve }, ve)); eq.value = ve; }
   r._tr.classList.toggle("alt", snap(r) !== r._orig);
   r._btn.hidden = snap(r) === r._orig || r._salvando;
-  $("#nalt").textContent = alteradas().length + " linha(s) alterada(s)";
+  const n = alteradas().length;
+  $("#nalt").textContent = n + (n === 1 ? " pessoa alterada" : " pessoas alteradas");
+  $("#apsalvar").classList.toggle("pendente", n > 0);
 }
 
 function criarLinha(r) {
@@ -2485,7 +2544,10 @@ function ordenarGrade() {
   ordenar($("#gcorpo"), linhas, val, ordG);
   [...$("#gcab").children].forEach((th, i) => th.textContent = COLUNAS[i] + seta(ordG, COLUNAS[i]));
   COLUNAS.forEach(opcoesFiltro);
+  marcarFiltro();
 }
+// no celular, "Limpar filtros" só aparece quando há o que limpar
+const marcarFiltro = () => $("#apontamento").classList.toggle("comfiltro", !!($("#fbusca").value || ordG || COLUNAS.some(c => FIL[c].value)));
 const mq = matchMedia("(max-width: 1100px)");
 function opcoesFiltro(c) {
   const s = FIL[c], v = s.value, vals = [...new Set(linhas.map(r => val(r, c)))];
@@ -2506,7 +2568,8 @@ function filtrar() {
     r._tr.hidden = !ok; n += ok;
   });
   $("#ncont").textContent = n + " de " + linhas.length + " pessoas";
-  $("#bfil").textContent = "Filtros (" + ativos.length + " ativos)";
+  $("#bfil").textContent = ativos.length ? "Filtros (" + ativos.length + ")" : "Filtros";
+  marcarFiltro();
 }
 
 async function carregar() {
@@ -2612,6 +2675,9 @@ $("#bant").onclick = copiarAnterior;
 $("#bmt").onclick = manhaTarde;
 $("#bpres").onclick = marcarPresente;
 $("#bsalvar").onclick = salvar;
+const menuAcoes = abrir => { $("#apontamento").classList.toggle("comacoes", abrir); $("#bmais").setAttribute("aria-expanded", String(abrir)); };
+$("#bmais").onclick = () => menuAcoes(!$("#apontamento").classList.contains("comacoes"));
+["#bant", "#bmt", "#bpres", "#bexcel"].forEach(b => $(b).addEventListener("click", () => menuAcoes(false)));
 $("#fbusca").oninput = filtrar;
 $("#blimpar").onclick = () => { $("#fbusca").value = ""; COLUNAS.forEach(c => FIL[c].value = ""); ordG = null; ordenarGrade(); filtrar(); };
 $("#bfil").onclick = () => $("#bfil").setAttribute("aria-expanded", $("#grade").classList.toggle("fechado") ? "false" : "true");
@@ -7483,7 +7549,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.101226-1";
 const NOVIDADES = [
-  ["v2.101226-1", "10/12/2026", ["Administração: nova aba CAIXA para controlar o dinheiro físico. Cada saída registra para quem foi, a obra, a categoria e quem lançou; o saldo é calculado sozinho e há totais por pessoa e por obra.", "Caixa: foto ou PDF do comprovante, compactado antes do envio e guardado no Google Drive da empresa.", "Caixa: o ADMIN escolhe quais usuários podem acessar."]],
+  ["v2.101226-1", "10/12/2026", ["Administração: nova aba CAIXA para controlar o dinheiro físico. Cada saída registra para quem foi, a obra, a categoria e quem lançou; o saldo é calculado sozinho e há totais por pessoa e por obra.", "Caixa: foto ou PDF do comprovante, compactado antes do envio e guardado no Google Drive da empresa.", "Caixa: o ADMIN escolhe quais usuários podem acessar.", "Celular: tela de Apontamento reorganizada, com cabeçalho de uma linha, ações do dia no botão Ações e Salvar fixo embaixo quando há alteração.", "Celular: o modo escuro automático do aparelho não muda mais as cores do app."]],
   ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar).", "Mapa da frota em ilustração vetorial: carros com vidros escuros, rodas, faróis e sombra; vagas demarcadas e ruas com faixa. Cada veículo mostra o modelo e a placa. A área interna (pátio, oficina e obras da RB) fica separada das obras externas por uma avenida.", "Mapa em três áreas: RB, empresas do grupo (Pátio, Aquasolis, Campo Belo, RGR e Abel Ribeiro) e obras externas; o nome de cada local fica dentro do próprio lote.", "Mapa da frota em 3D de verdade (Three.js, modelos 3D gratuitos da Kenney): carros, picapes, vans e caminhões na cor do cadastro, galpões, contêineres, pórticos e guindastes, com sombras. Arraste para andar, use a rodinha ou dois dedos para aproximar e girar; o 3D só carrega ao abrir a aba MAPA.", "Mapa 3D: veículos com o dobro do tamanho e lotes mais compactos, para ler melhor no celular.", "Apontamento Frota: nova Situação do veículo hoje com três botões (Funcionando, Com defeito, Na oficina). Com defeito o veículo continua trabalhando e ganha uma bandeira de cruz vermelha no mapa; na oficina ele fica indisponível e vai para a oficina do mapa."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
