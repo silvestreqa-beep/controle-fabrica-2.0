@@ -1454,6 +1454,62 @@
       return true;
     }
 
+    // --- Caixa físico (Administração › Caixa): supabase/caixa.sql; comprovantes no Google Drive pela função caixa-drive ---
+    const semCaixa = e => e && ["PGRST205", "PGRST202", "42P01", "42883"].includes(e.code);
+    const chkCaixa = res => { if (semCaixa(res.error)) throw err("Caixa ainda não ativado no servidor: rode supabase/caixa.sql no Supabase."); return chk(res); };
+    const mapCaixa = r => ({ id: r.id, data: iso(r.data), tipo: r.tipo, valor: Number(r.valor), favorecido: r.favorecido, funcionario: !!r.funcionario, obra: r.obra || "", categoria: r.categoria || "", descricao: r.descricao || "",
+      comprovante: !!r.comprovante_id, comprovanteTipo: r.comprovante_tipo || "", comprovanteKb: r.comprovante_kb || 0, por: r.criado_por, em: r.criado_em, cancelado: !!r.cancelado_em, canceladoPor: r.cancelado_por || "", motivo: r.cancelado_motivo || "" });
+    if (acao === "possoCaixa") { const { data } = await sb.rpc("caixa_pode"); return data === true; } // sem o SQL rodado: só não mostra o módulo
+    if (acao === "getCaixa") {
+      const [de, ate] = args, linhas = [];
+      const saldo = Number(chkCaixa(await sb.rpc("caixa_saldo")));
+      for (let off = 0; ; off += 1000) { // o servidor entrega no máximo 1000 por vez
+        const lote = chkCaixa(await sb.from("caixa_lancamentos").select("*").gte("data", de).lte("data", ate).order("data", { ascending: false }).order("id", { ascending: false }).range(off, off + 999));
+        linhas.push(...lote.map(mapCaixa));
+        if (lote.length < 1000) return { saldo, linhas };
+      }
+    }
+    if (acao === "getCaixaListas") {
+      const [pes, obr] = await Promise.all([sb.from("pessoas").select("nome,ativo").order("nome"), sb.from("obras").select("abreviacao,nome,ativa").order("abreviacao")]);
+      return { pessoas: chk(pes).filter(x => x.ativo !== false).map(x => x.nome), obras: chk(obr).filter(x => x.ativa !== false).map(x => ({ id: x.abreviacao, nome: x.nome || "" })) };
+    }
+    if (acao === "salvarCaixa") {
+      const l = args[0];
+      const r = chkCaixa(await sb.from("caixa_lancamentos").insert({ data: l.data, tipo: l.tipo, valor: l.valor, favorecido: txt(l.favorecido), funcionario: !!l.funcionario, obra: txt(l.obra), categoria: txt(l.categoria), descricao: txt(l.descricao) }).select().single());
+      await registrarLog("Administração", "salvarCaixa", "registrou um lançamento no caixa"); // sem valor nem nome: visitantes veem as atividades
+      return mapCaixa(r);
+    }
+    if (acao === "cancelarCaixa") {
+      chkCaixa(await sb.rpc("caixa_cancelar", { p_id: args[0], p_motivo: args[1] }));
+      await registrarLog("Administração", "cancelarCaixa", "cancelou um lançamento do caixa");
+      return true;
+    }
+    if (acao === "getCaixaAcessos") {
+      const [us, ac] = await Promise.all([sb.from("perfis").select("user_id,usuario,nome,perfil,ativo").order("usuario"), sb.from("caixa_acessos").select("user_id")]);
+      const tem = new Set(chkCaixa(ac).map(x => x.user_id));
+      return chk(us).filter(u => u.ativo && u.perfil !== "VISITANTE").map(u => ({ id: u.user_id, usuario: u.usuario, nome: u.nome || "", perfil: uiPerfil(u.perfil), acesso: u.perfil === "ADMIN" || tem.has(u.user_id) }));
+    }
+    if (acao === "mudarCaixaAcesso") {
+      const [id, liberar, usuario] = args, t = sb.from("caixa_acessos");
+      chkCaixa(await (liberar ? t.insert({ user_id: id }) : t.delete().eq("user_id", id)));
+      await registrarLog("Administração", "mudarCaixaAcesso", `${liberar ? "liberou" : "retirou"} o acesso ao caixa de ${usuario}`);
+      return true;
+    }
+    if (acao === "caixaDrive") { // args: ação da função, id do lançamento, arquivo (Blob)
+      const [oQue, id, arquivo] = args;
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) throw err("SESSAO_EXPIRADA");
+      let r;
+      try {
+        r = await fetch(`${SUPABASE_URL}/functions/v1/caixa-drive?acao=${oQue}${id ? "&id=" + id : ""}`, { method: oQue === "estado" || oQue === "ver" ? "GET" : "POST",
+          headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + session.access_token, ...(arquivo ? { "Content-Type": arquivo.type } : {}) }, body: arquivo });
+      } catch { throw err("Sem resposta do serviço de comprovantes. Confira a internet e se a função caixa-drive foi publicada no Supabase."); }
+      if (oQue === "ver" && r.ok) return r.blob();
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw err(j.erro || (r.status === 404 ? "A função caixa-drive ainda não foi publicada no Supabase." : "Erro no serviço de comprovantes."));
+      return j;
+    }
+
     // --- Atividades ---
     if (acao === "getResumoAtividades") {
       const p = await meuPerfil();

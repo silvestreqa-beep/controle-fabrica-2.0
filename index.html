@@ -426,6 +426,28 @@
   .lgfotobox > div:last-child { display: flex; gap: 6px; flex-wrap: wrap; }
   .lgderiv { background: #fff7e8; border: 1px solid #f5d9a8; border-radius: 8px; padding: 8px 12px; font-size: 14px; display: grid; gap: 2px; }
 .lgquitaviso { margin-top: 4px; color: #8a4b00; }
+.cxnums { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; padding: 12px 16px; margin: 0 0 12px; background: #fff; border: 1px solid var(--borda); border-radius: 12px; }
+.cxnums div { display: grid; }
+.cxnums span { font-size: 13px; color: #52606d; }
+.cxnums b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.cxnums .saldo b { font-size: 30px; line-height: 1.1; }
+.cxnums .neg b, .cxtab .sai { color: #b91c1c; }
+.cxtab .ent { color: #136c34; }
+.cxtab .cxv { text-align: right; font-variant-numeric: tabular-nums; }
+.cxtab td { vertical-align: top; }
+.cxtab td.cxdesc { white-space: normal; min-width: 12em; }
+.cxtab tr.canc td { color: #7b8794; background: #f5f6f8; }
+.cxtab tr.canc .cxv { text-decoration: line-through; }
+.cxtab button.cxlink { min-height: 0; padding: 0; border: 0; background: none; color: #1d4ed8; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.cxfalta { color: #9a4d00; }
+.cxper { display: flex; align-items: center; gap: 6px; }
+.cxrastro { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; margin-top: 14px; }
+.cxrastro h3 { margin: 0 0 4px; font-size: 16px; }
+#cxver { max-width: min(760px, 94vw); }
+#cxver img { display: block; max-width: 100%; max-height: 70vh; margin: 10px auto; background: #fff; }
+#cxcfg .cxusr { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borda); }
+#cxcfg .cxusr input { width: auto; margin: 0; min-height: 0; }
+#cxarqinfo:empty { display: none; }
 .lgcond { margin: 6px 0 2px; }
 .lgcondbtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 3px; }
 .lgcondb { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; text-align: left; padding: 6px 8px; min-height: 48px; background: #fff; color: #33404d; border: 1px solid #cdd5de; border-radius: 8px; line-height: 1.15; }
@@ -861,6 +883,7 @@ dialog::backdrop { background: #0f172a73; }
     <button data-aba="cmkickoff" data-mod="comercial">KICK-OFF</button>
     <button data-aba="administracao" data-admin data-mod="administracao">ADMINISTRAÇÃO</button>
     <button data-aba="admcadastro" data-admin data-mod="administracao">CADASTRO</button>
+    <button data-aba="admcaixa" data-mod="administracao">CAIXA</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
   </nav>
 </header>
@@ -1621,6 +1644,44 @@ dialog::backdrop { background: #0f172a73; }
     </form>
   </dialog>
 </section>
+<section id="admcaixa" hidden>
+  <div class="barra">
+    <button type="button" id="cxsaida">− Dar dinheiro</button>
+    <button type="button" class="sec" id="cxentrada">+ Colocar dinheiro</button>
+    <label class="cxper">De <input type="date" id="cxde"></label>
+    <label class="cxper">até <input type="date" id="cxate"></label>
+    <input type="search" id="cxbusca" placeholder="Pessoa, obra, categoria ou descrição" aria-label="Buscar no caixa" autocomplete="off">
+    <select id="cxfiltro" aria-label="Mostrar"><option value="">Todos</option><option value="SAIDA">Só saídas</option><option value="ENTRADA">Só entradas</option><option value="SEM">Sem comprovante</option><option value="CANC">Cancelados</option></select>
+    <button type="button" class="sec" id="cxxlsx">Excel</button>
+    <button type="button" class="sec" id="cxdrive" data-admin hidden>Google Drive</button>
+    <button type="button" class="sec" id="cxacesso" data-admin hidden>Quem acessa</button>
+  </div>
+  <p class="dica" id="cxaviso" role="alert" hidden></p>
+  <div class="cxnums" id="cxnums"></div>
+  <div class="rolagem"><table class="cxtab"><thead><tr><th>DATA</th><th class="cxv">VALOR</th><th>PARA / DE QUEM</th><th>OBRA</th><th>CATEGORIA</th><th>DESCRIÇÃO</th><th>COMPROVANTE</th><th>LANÇADO POR</th><th></th></tr></thead><tbody id="cxcorpo"></tbody></table></div>
+  <div class="cxrastro" id="cxrastro"></div>
+  <dialog id="cxdlg" class="pergunta">
+    <form id="cxform">
+      <b id="cxtitulo"></b>
+      <div class="lgcampos">
+        <label>Valor (R$) * <input id="cxvalor" inputmode="decimal" maxlength="13" autocomplete="off" placeholder="0,00" required></label>
+        <label>Data * <input id="cxdata" type="date" required></label>
+        <label class="cheio"><span id="cxquemrot"></span> <input id="cxquem" list="cxpessoas" maxlength="80" autocomplete="off" required></label>
+        <label>Obra <select id="cxobra"></select></label>
+        <label>Categoria * <select id="cxcat" required></select></label>
+        <label class="cheio">Descrição <input id="cxdesc" maxlength="200" autocomplete="off"></label>
+        <label class="cheio">Comprovante (foto ou PDF) <input id="cxarq" type="file" accept="image/*,application/pdf"></label>
+      </div>
+      <p class="dica" id="cxarqinfo"></p>
+      <datalist id="cxpessoas"></datalist>
+      <div class="lgerro" id="cxerro" role="alert"></div>
+      <div class="barra"><button id="cxok">Salvar</button><button type="button" class="sec" id="cxfechar">Fechar</button></div>
+    </form>
+  </dialog>
+  <dialog id="cxver" class="pergunta"><b id="cxvertit"></b><div id="cxvercorpo"></div><div class="barra"><button type="button" class="sec" id="cxverfechar">Fechar</button></div></dialog>
+  <dialog id="cxcfg" class="pergunta"><b id="cxcfgtit"></b><div id="cxcfgcorpo"></div><div class="barra"><button type="button" class="sec" id="cxcfgfechar">Fechar</button></div></dialog>
+  <input type="file" id="cxanexo" accept="image/*,application/pdf" hidden>
+</section>
 <section id="engenharia" hidden>  <div class="barra">
     <select id="enfiltro" aria-label="Situação"><option value="ativas">Ativas</option><option value="fin">Finalizadas</option></select>
     <input type="search" id="enbusca" placeholder="Buscar abreviação, nome, código, local" aria-label="Buscar">
@@ -1868,9 +1929,10 @@ dialog::backdrop { background: #0f172a73; }
 <script src="concreto.js"></script>
 <script src="frota.js"></script>
 <script src="frota-mapa.js?v=v2.091226-2"></script>
+<script src="caixa.js?v=v2.101226-1"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.091226-1"></script>
-<script src="supabase-api.js?v=v2.091226-1"></script>
+<script src="supabase-api.js?v=v2.101226-1"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -2049,6 +2111,10 @@ async function mostrarApp() {
   montarDock();
   avisoNome();
   trocarModulo("inicio"); // ao abrir, sempre a tela inicial com os cartões dos módulos
+  if (!admin() && !visitante()) { // usuário liberado no caixa ganha o módulo Administração, só com a aba CAIXA
+    const dono = eu;
+    window.sbApi("possoCaixa").then(pode => { if (eu !== dono) return; eu.caixa = pode; document.querySelector('.modcard[data-modulo="administracao"]').hidden = !pode; montarDock(); }).catch(() => {});
+  }
   if (admin() || visitante()) atvCarregar(); // sem await: os cartões já estão na tela, o painel entra quando os dados chegam
 }
 // Quem ainda não tem NOME vê um aviso fixo e discreto (não bloqueia nada). O nome vem de "eu" (a sessão guardada no aparelho só tem usuário e perfil).
@@ -2188,6 +2254,7 @@ function mostrar(id) {
   if (id === "engenharia") enAbrir();
   if (id === "administracao") admAbrir();
   if (id === "admcadastro") empAbrir();
+  if (id === "admcaixa") cxAbrir();
   if (id === "planejamento") plAbrir();
   if (id === "cmpropostas" || id === "cmkickoff") cmAbrir(id);
   if (id === "dashboard" && !dUlt) dashboard();
@@ -2209,9 +2276,9 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 let modAtual = "inicio";
 // cor de cada módulo = cor do seu ícone: [destaque escuro (texto branco >= 4,5:1), tom claro]
 const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"], montagem: ["#5b21b6", "#f3e8ff"], administracao: ["#4b5563", "#e5e7eb"] };
-const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? "administracao" : modAtual === "planejamento" ? "planejamento" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
+const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? (admin() ? "administracao" : "admcaixa") : modAtual === "planejamento" ? "planejamento" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
 // quem entra em qual módulo: APONTADOR só Apontamento Diário, FROTAS só Logística, QUALIDADE só Qualidade, MONTAGEM só Montagem, ADMIN em todos, VISITANTE (chefes) leitura
-const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" || m === "administracao" ? admin() : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
+const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "administracao" ? admin() || !!(eu && eu.caixa) : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
 function trocarModulo(m) {
   if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "montagem", "planejamento", "comercial", "administracao"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
@@ -7414,8 +7481,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v2.091226-1";
+const VERSAO = "v2.101226-1";
 const NOVIDADES = [
+  ["v2.101226-1", "10/12/2026", ["Administração: nova aba CAIXA para controlar o dinheiro físico. Cada saída registra para quem foi, a obra, a categoria e quem lançou; o saldo é calculado sozinho e há totais por pessoa e por obra.", "Caixa: foto ou PDF do comprovante, compactado antes do envio e guardado no Google Drive da empresa.", "Caixa: o ADMIN escolhe quais usuários podem acessar."]],
   ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar).", "Mapa da frota em ilustração vetorial: carros com vidros escuros, rodas, faróis e sombra; vagas demarcadas e ruas com faixa. Cada veículo mostra o modelo e a placa. A área interna (pátio, oficina e obras da RB) fica separada das obras externas por uma avenida.", "Mapa em três áreas: RB, empresas do grupo (Pátio, Aquasolis, Campo Belo, RGR e Abel Ribeiro) e obras externas; o nome de cada local fica dentro do próprio lote.", "Mapa da frota em 3D de verdade (Three.js, modelos 3D gratuitos da Kenney): carros, picapes, vans e caminhões na cor do cadastro, galpões, contêineres, pórticos e guindastes, com sombras. Arraste para andar, use a rodinha ou dois dedos para aproximar e girar; o 3D só carrega ao abrir a aba MAPA.", "Mapa 3D: veículos com o dobro do tamanho e lotes mais compactos, para ler melhor no celular.", "Apontamento Frota: nova Situação do veículo hoje com três botões (Funcionando, Com defeito, Na oficina). Com defeito o veículo continua trabalhando e ganha uma bandeira de cruz vermelha no mapa; na oficina ele fica indisponível e vai para a oficina do mapa."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
   ["v2.081226-1", "08/12/2026", [
