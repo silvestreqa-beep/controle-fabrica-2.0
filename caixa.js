@@ -1,4 +1,4 @@
-// ADMINISTRAÇÃO › CAIXA: dinheiro físico entregue e recebido, com comprovante no Google Drive.
+// ADMINISTRAÇÃO › CAIXA: dinheiro físico entregue e recebido, com comprovante no Google Drive ou no computador de quem salvou.
 // Permissões e auditoria ficam no servidor (supabase/caixa.sql e a função caixa-drive); aqui as contas e a tela.
 // Usa os utilitários do index.html ($, h, api, aviso...), por isso a tela só é montada em cxAbrir().
 const CX_LADO_FOTO = 1400, CX_QUALIDADE = 0.45, CX_MAX_PDF = 5 * 1024 * 1024; // 1400 px mantém legível a letra miúda de cupom
@@ -11,12 +11,13 @@ function cxValor(txt) {
   return v > 0 && v < 1e7 ? v : null;
 }
 const cxChave = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().replace(/\s+/g, " ").toUpperCase();
+const cxTem = l => !!(l.comprovante || l.local);
 // soma em centavos: 0,1 + 0,2 em ponto flutuante não fecha
 function cxTotais(linhas) {
   const t = { entradas: 0, saidas: 0, semComprovante: 0 };
   linhas.filter(l => !l.cancelado).forEach(l => {
     t[l.tipo === "ENTRADA" ? "entradas" : "saidas"] += Math.round(l.valor * 100);
-    if (l.tipo === "SAIDA" && !l.comprovante) t.semComprovante++;
+    if (l.tipo === "SAIDA" && !cxTem(l)) t.semComprovante++;
   });
   return { ...t, entradas: t.entradas / 100, saidas: t.saidas / 100 };
 }
@@ -32,7 +33,7 @@ function cxAgrupar(linhas, campo) { // [{nome, recebeu, devolveu, liquido}], mai
 }
 function cxFiltrar(linhas, busca, filtro) {
   const b = cxChave(busca);
-  return linhas.filter(l => (filtro === "CANC" ? l.cancelado : filtro === "SEM" ? !l.cancelado && l.tipo === "SAIDA" && !l.comprovante : !filtro || (l.tipo === filtro && !l.cancelado))
+  return linhas.filter(l => (filtro === "CANC" ? l.cancelado : filtro === "SEM" ? !l.cancelado && l.tipo === "SAIDA" && !cxTem(l) : !filtro || (l.tipo === filtro && !l.cancelado))
     && (!b || cxChave([l.favorecido, l.obra, l.categoria, l.descricao, "#" + l.id].join(" ")).includes(b)));
 }
 
@@ -61,7 +62,7 @@ async function cxCompactar(arq) {
 const cxTam = n => (n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1024 / 1024).toFixed(1).replace(".", ",") + " MB");
 
 // ---- tela ----
-let cxDados = null, cxListas = null, cxTipo = "SAIDA", cxPronto = null, cxAnexoId = 0, cxLigado = false, cxVerUrl = "", cxReq = 0;
+let cxDados = null, cxListas = null, cxTipo = "SAIDA", cxPronto = null, cxAnexoId = 0, cxLigado = false, cxVerUrl = "", cxReq = 0, cxComDrive = false;
 
 function cxLigar() {
   if (cxLigado) return; cxLigado = true;
@@ -74,6 +75,7 @@ function cxLigar() {
   $("#cxform").onsubmit = cxSalvar;
   $("#cxarq").onchange = cxEscolherArquivo;
   $("#cxanexo").onchange = cxAnexarDepois;
+  $("#cxonde").onchange = () => localStorage.setItem("cf2:cxonde", $("#cxonde").value);
   $("#cxxlsx").onclick = cxExcel;
   $("#cxtipos").onclick = cxTipos;
   $("#cxdrive").onclick = cxDrive;
@@ -84,6 +86,7 @@ function cxLigar() {
 }
 async function cxAbrir() {
   cxLigar();
+  window.sbApi("caixaDrive", "estado").then(d => { cxComDrive = d.conectado; }, () => { cxComDrive = false; }); // sem Drive: só oferece salvar no computador
   await cxCarregar();
   if (cxDados) cxListas = await api("getCaixaListas"); // a cada abertura: outra pessoa pode ter cadastrado um tipo
 }
@@ -118,7 +121,9 @@ const cxLink = (texto, fn, titulo) => h("button", { type: "button", className: "
 
 function cxLinha(l) {
   const podeCancelar = !l.cancelado && (admin() || l.por === eu.usuario);
-  const comp = l.comprovante ? cxLink("Ver (" + l.comprovanteKb + " KB)", () => cxVer(l)) : l.cancelado ? "" : h("span", {}, l.tipo === "SAIDA" ? h("span", { className: "cxfalta" }, "Falta ") : "", cxLink("Anexar", () => { cxAnexoId = l.id; $("#cxanexo").click(); }));
+  const anexar = texto => cxLink(texto, () => { cxAnexoId = l.id; $("#cxanexo").click(); });
+  const local = l.local && h("div", { className: "cxlocal", title: l.local }, "No computador de " + l.localPor, h("small", {}, l.local));
+  const comp = l.comprovante ? cxLink("Ver (" + l.comprovanteKb + " KB)", () => cxVer(l)) : l.cancelado ? local : local ? h("div", {}, local, anexar("Anexar de novo")) : h("span", {}, l.tipo === "SAIDA" ? h("span", { className: "cxfalta" }, "Falta ") : "", anexar("Anexar"));
   return h("tr", { className: l.cancelado ? "canc" : "" },
     h("td", {}, br(l.data)), h("td", { className: "cxv " + (l.tipo === "SAIDA" ? "sai" : "ent") }, (l.tipo === "SAIDA" ? "− " : "+ ") + brl(l.valor)),
     h("td", {}, cxLink(l.favorecido, () => cxBuscar(l.favorecido), "Ver só " + l.favorecido), l.funcionario ? "" : h("div", { className: "dica" }, "fora do cadastro")),
@@ -146,15 +151,16 @@ async function cxNovo(tipo) {
   $("#cxpessoas").replaceChildren(...l.pessoas.map(p => h("option", { value: p })));
   $("#cxobra").replaceChildren(h("option", { value: "" }, "Nenhuma"), ...l.obras.map(o => h("option", { value: o.id }, o.nome && o.nome !== o.id ? o.id + " · " + o.nome : o.id)));
   $("#cxcat").replaceChildren(h("option", { value: "" }, "Escolha"), ...cxDoTipo(tipo).map(c => h("option", { value: c.nome }, c.nome)));
+  cxOpcoesOnde(); $("#cxondebox").hidden = true;
   $("#cxdata").value = hoje; $("#cxdata").max = hoje;
   $("#cxdlg").showModal(); $("#cxvalor").focus();
 }
 async function cxEscolherArquivo() {
-  const arq = $("#cxarq").files[0]; cxPronto = null; $("#cxerro").textContent = ""; $("#cxarqinfo").textContent = "";
+  const arq = $("#cxarq").files[0]; cxPronto = null; $("#cxerro").textContent = ""; $("#cxarqinfo").textContent = ""; $("#cxondebox").hidden = !arq;
   if (!arq) return;
   $("#cxok").disabled = true; // não deixa salvar com a foto pela metade
   try { cxPronto = await cxCompactar(arq); $("#cxarqinfo").textContent = cxPronto === arq ? "PDF de " + cxTam(arq.size) + "." : "Foto de " + cxTam(arq.size) + " compactada para " + cxTam(cxPronto.size) + "."; }
-  catch (x) { $("#cxerro").textContent = x.message; $("#cxarq").value = ""; }
+  catch (x) { $("#cxerro").textContent = x.message; $("#cxarq").value = ""; $("#cxondebox").hidden = true; }
   finally { $("#cxok").disabled = false; }
 }
 async function cxSalvar(ev) {
@@ -164,7 +170,7 @@ async function cxSalvar(ev) {
   if (!valor) return erro("Valor inválido. Escreva assim: 150,00", "#cxvalor");
   if (!digitado) return erro("Informe a pessoa.", "#cxquem");
   if ($("#cxdata").value > hoje) return erro("A data não pode ser futura.", "#cxdata");
-  const cadastrado = ((cxListas && cxListas.pessoas) || []).find(p => cxChave(p) === cxChave(digitado)), arquivo = cxPronto;
+  const cadastrado = ((cxListas && cxListas.pessoas) || []).find(p => cxChave(p) === cxChave(digitado)), arquivo = cxPronto, onde = $("#cxonde").value;
   const l = { data: $("#cxdata").value, tipo: cxTipo, valor, favorecido: cadastrado || digitado, funcionario: !!cadastrado, obra: $("#cxobra").value, categoria: $("#cxcat").value, descricao: $("#cxdesc").value };
   $("#cxok").disabled = true;
   try {
@@ -172,18 +178,38 @@ async function cxSalvar(ev) {
     const novo = await api("salvarCaixa", l);
     $("#cxdlg").close();
     let falha = "";
-    if (arquivo) try { await api("caixaDrive", "enviar", novo.id, arquivo); } catch (x) { falha = x.message; }
+    if (arquivo) try { await cxGuardar(novo, arquivo, onde); } catch (x) { falha = x.message; }
     await cxCarregar();
     aviso(falha ? "Lançamento nº " + novo.id + " salvo, mas o comprovante não foi: " + falha + " Use Anexar na lista." : "Lançamento nº " + novo.id + " salvo.", !!falha);
   } catch (x) { lgErro("#cxerro", x); } finally { $("#cxok").disabled = false; }
 }
+// ---- onde guardar: Google Drive (se houver conta conectada) ou o computador de quem está lançando ----
+function cxOpcoesOnde() {
+  const antes = localStorage.getItem("cf2:cxonde"); // cada aparelho lembra a última escolha
+  $("#cxonde").replaceChildren(...(cxComDrive ? [h("option", { value: "drive" }, "Google Drive da empresa")] : []), h("option", { value: "local" }, "Neste computador ou celular"));
+  if (cxComDrive && antes === "local") $("#cxonde").value = "local";
+}
+const cxNomeArq = (l, tipo) => "Caixa " + String(l.id).padStart(5, "0") + " " + l.data + " " + cxChave(l.favorecido).replace(/[^A-Z0-9 ]/g, "").slice(0, 40).trim() + (tipo === "application/pdf" ? ".pdf" : tipo === "image/webp" ? ".webp" : ".jpg");
+async function cxGuardar(l, arquivo, onde) {
+  if (onde === "drive") return api("caixaDrive", "enviar", l.id, arquivo);
+  const nome = cxNomeArq(l, arquivo.type), url = URL.createObjectURL(arquivo);
+  baixarPng(nome, url); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  await api("caixaComprovanteLocal", l.id, nome);
+}
 async function cxAnexarDepois() {
-  const arq = $("#cxanexo").files[0]; $("#cxanexo").value = "";
-  if (!arq) return;
+  const arq = $("#cxanexo").files[0], l = cxDados.linhas.find(x => x.id === cxAnexoId); $("#cxanexo").value = "";
+  if (!arq || !l) return;
   try {
     const b = await cxCompactar(arq);
-    await api("caixaDrive", "enviar", cxAnexoId, b);
-    await cxCarregar(); aviso("Comprovante guardado no Google Drive (" + cxTam(b.size) + ").");
+    const salvar = async onde => {
+      $("#cxcfg").close();
+      await cxGuardar(l, b, onde); await cxCarregar();
+      aviso(onde === "drive" ? "Comprovante guardado no Google Drive (" + cxTam(b.size) + ")." : "Comprovante salvo na pasta de downloads deste aparelho (" + cxTam(b.size) + ").");
+    };
+    $("#cxcfgtit").textContent = "Onde guardar o comprovante?";
+    $("#cxcfgcorpo").replaceChildren(h("p", { className: "dica" }, "No computador, só quem usa esse aparelho consegue abrir o arquivo."),
+      h("div", { className: "barra" }, ...(cxComDrive ? [h("button", { type: "button", onclick: () => salvar("drive") }, "Google Drive da empresa")] : []), h("button", { type: "button", className: cxComDrive ? "sec" : "", onclick: () => salvar("local") }, "Neste computador ou celular")));
+    $("#cxcfg").showModal();
   } catch (x) { aviso(x.message, true); }
 }
 async function cxVer(l) {
@@ -205,7 +231,7 @@ function cxExcel() {
   if (!ls.length) return aviso("Não há lançamentos para exportar.", true);
   const cab = ["Nº", "DATA", "TIPO", "VALOR", "PARA / DE QUEM", "FUNCIONÁRIO", "OBRA", "CATEGORIA", "DESCRIÇÃO", "COMPROVANTE", "LANÇADO POR", "CANCELADO", "MOTIVO"];
   const linhas = ls.map(l => ({ "Nº": l.id, DATA: br(l.data), TIPO: l.tipo === "SAIDA" ? "SAÍDA" : "ENTRADA", VALOR: l.tipo === "SAIDA" ? -l.valor : l.valor, "PARA / DE QUEM": l.favorecido, "FUNCIONÁRIO": l.funcionario ? "SIM" : "NÃO", OBRA: l.obra,
-    CATEGORIA: l.categoria, "DESCRIÇÃO": l.descricao, COMPROVANTE: l.comprovante ? "SIM" : "NÃO", "LANÇADO POR": l.por, CANCELADO: l.cancelado ? "SIM" : "", MOTIVO: l.motivo }));
+    CATEGORIA: l.categoria, "DESCRIÇÃO": l.descricao, COMPROVANTE: l.comprovante ? "GOOGLE DRIVE" : l.local ? "COMPUTADOR DE " + l.localPor + ": " + l.local : "NÃO", "LANÇADO POR": l.por, CANCELADO: l.cancelado ? "SIM" : "", MOTIVO: l.motivo }));
   baixarXlsx([tabelaXlsx("Caixa", { cabecalho: cab, linhas })], `Caixa_${$("#cxde").value}_a_${$("#cxate").value}.xlsx`);
 }
 
@@ -242,13 +268,14 @@ async function cxTirarTipo(c) {
 // ---- só ADMIN: conta do Google Drive e quem acessa ----
 async function cxDrive() {
   const d = await api("caixaDrive", "estado"), corpo = [];
+  cxComDrive = d.conectado;
   $("#cxcfgtit").textContent = "Google Drive dos comprovantes";
   if (!d.configurado) corpo.push(h("p", {}, "Falta cadastrar a chave do Google no Supabase (GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET)."));
   else {
     corpo.push(h("p", {}, d.conectado ? "Conectado" + (d.email ? ": " + d.email : "") + ". Os comprovantes ficam na pasta “Controle Fábrica - Comprovantes do caixa”." : "Nenhuma conta conectada. Use a conta Google da empresa: os comprovantes vão para o Drive dela."));
     corpo.push(h("p", { className: "dica" }, "O app só enxerga os arquivos que ele mesmo criou." + (d.conectado ? " Ao trocar de conta, os comprovantes antigos continuam na conta anterior e deixam de abrir aqui." : "")));
     corpo.push(h("div", { className: "barra" }, h("button", { type: "button", onclick: cxConectar }, d.conectado ? "Trocar conta" : "Conectar conta Google"),
-      ...(d.conectado ? [h("button", { type: "button", className: "sec", onclick: async () => { if (!(await confirmar("Desconectar o Google Drive? Ninguém consegue anexar nem abrir comprovantes até conectar de novo. Os arquivos não são apagados."))) return; await api("caixaDrive", "desconectar"); await cxDrive(); } }, "Desconectar")] : [])));
+      ...(d.conectado ? [h("button", { type: "button", className: "sec", onclick: async () => { if (!(await confirmar("Desconectar o Google Drive? Os comprovantes do Drive não abrem aqui até conectar de novo, e os novos só podem ser salvos no computador. Os arquivos não são apagados."))) return; await api("caixaDrive", "desconectar"); await cxDrive(); } }, "Desconectar")] : [])));
   }
   $("#cxcfgcorpo").replaceChildren(...corpo);
   if (!$("#cxcfg").open) $("#cxcfg").showModal();

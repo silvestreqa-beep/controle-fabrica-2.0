@@ -1458,7 +1458,7 @@
     const semCaixa = e => e && ["PGRST205", "PGRST202", "42P01", "42883"].includes(e.code);
     const chkCaixa = res => { if (semCaixa(res.error)) throw err("Caixa ainda não ativado no servidor: rode supabase/caixa.sql no Supabase."); return chk(res); };
     const mapCaixa = r => ({ id: r.id, data: iso(r.data), tipo: r.tipo, valor: Number(r.valor), favorecido: r.favorecido, funcionario: !!r.funcionario, obra: r.obra || "", categoria: r.categoria || "", descricao: r.descricao || "",
-      comprovante: !!r.comprovante_id, comprovanteTipo: r.comprovante_tipo || "", comprovanteKb: r.comprovante_kb || 0, por: r.criado_por, em: r.criado_em, cancelado: !!r.cancelado_em, canceladoPor: r.cancelado_por || "", motivo: r.cancelado_motivo || "" });
+      comprovante: !!r.comprovante_id, comprovanteTipo: r.comprovante_tipo || "", comprovanteKb: r.comprovante_kb || 0, local: r.comprovante_local || "", localPor: r.comprovante_local_por || "", por: r.criado_por, em: r.criado_em, cancelado: !!r.cancelado_em, canceladoPor: r.cancelado_por || "", motivo: r.cancelado_motivo || "" });
     if (acao === "possoCaixa") { const { data } = await sb.rpc("caixa_pode"); return data === true; } // sem o SQL rodado: só não mostra o módulo
     if (acao === "getCaixa") {
       const [de, ate] = args, linhas = [];
@@ -1491,6 +1491,10 @@
       const r = chkCaixa(await sb.from("caixa_lancamentos").insert({ data: l.data, tipo: l.tipo, valor: l.valor, favorecido: txt(l.favorecido), funcionario: !!l.funcionario, obra: txt(l.obra), categoria: txt(l.categoria), descricao: txt(l.descricao) }).select().single());
       await registrarLog("Administração", "salvarCaixa", "registrou um lançamento no caixa"); // sem valor nem nome: visitantes veem as atividades
       return mapCaixa(r);
+    }
+    if (acao === "caixaComprovanteLocal") {
+      chkCaixa(await sb.rpc("caixa_comprovante_local", { p_id: args[0], p_arquivo: args[1] }));
+      return true;
     }
     if (acao === "cancelarCaixa") {
       chkCaixa(await sb.rpc("caixa_cancelar", { p_id: args[0], p_motivo: args[1] }));

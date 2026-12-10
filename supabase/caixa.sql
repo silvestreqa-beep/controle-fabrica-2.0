@@ -1,7 +1,7 @@
 -- Caixa físico (Administração › Caixa) — Controle Fábrica 2.0.
 -- Rodar UMA vez no Supabase: SQL Editor > New query > colar > Run. Só cria objetos novos; não mexe em dados existentes.
 -- Lançamento não é editado nem apagado: erro se corrige cancelando (com motivo) e lançando de novo, para manter o rastro.
--- O comprovante fica no Google Drive; aqui só o código do arquivo.
+-- O comprovante fica no Google Drive ou no computador de quem salvou; aqui só o código ou o nome do arquivo.
 
 -- quem usa o caixa além do ADMIN
 create table if not exists public.caixa_acessos (
@@ -50,6 +50,8 @@ create table if not exists public.caixa_lancamentos (
   comprovante_id    text, -- arquivo no Google Drive (gravado só pela função caixa-drive)
   comprovante_tipo  text,
   comprovante_kb    integer,
+  comprovante_local     text, -- nome do arquivo salvo no computador (gravado só por caixa_comprovante_local)
+  comprovante_local_por text, -- no computador de quem
   criado_por        text not null,
   criado_em         timestamptz not null default now(),
   cancelado_em      timestamptz,
@@ -80,6 +82,18 @@ begin
   update public.caixa_lancamentos set cancelado_em = now(), cancelado_por = v_usuario, cancelado_motivo = left(trim(p_motivo), 200)
    where id = p_id and cancelado_em is null and (criado_por = v_usuario or public.caixa_admin());
   if not found then raise exception 'Só quem lançou ou o ADMIN pode cancelar, e uma única vez.'; end if;
+end;
+$$;
+
+-- comprovante guardado no computador da pessoa: o banco anota o nome do arquivo e com quem está
+create or replace function public.caixa_comprovante_local(p_id bigint, p_arquivo text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.caixa_pode() then raise exception 'Sem permissão no caixa.'; end if;
+  if length(trim(coalesce(p_arquivo, ''))) not between 1 and 120 then raise exception 'Nome de arquivo inválido.'; end if;
+  update public.caixa_lancamentos set comprovante_local = trim(p_arquivo), comprovante_local_por = (select usuario from public.perfis where user_id = auth.uid())
+   where id = p_id and cancelado_em is null and comprovante_id is null;
+  if not found then raise exception 'Este lançamento está cancelado ou já tem comprovante no Google Drive.'; end if;
 end;
 $$;
 
@@ -124,5 +138,5 @@ grant insert (data, tipo, valor, favorecido, funcionario, obra, categoria, descr
 grant select, insert, update on public.caixa_drive to service_role;
 grant select, update on public.caixa_lancamentos to service_role;
 
-revoke all on function public.caixa_admin(), public.caixa_pode(), public.caixa_saldo(), public.caixa_cancelar(bigint, text), public.caixa_autor() from public, anon;
-grant execute on function public.caixa_admin(), public.caixa_pode(), public.caixa_saldo(), public.caixa_cancelar(bigint, text) to authenticated;
+revoke all on function public.caixa_admin(), public.caixa_pode(), public.caixa_saldo(), public.caixa_cancelar(bigint, text), public.caixa_comprovante_local(bigint, text), public.caixa_autor() from public, anon;
+grant execute on function public.caixa_admin(), public.caixa_pode(), public.caixa_saldo(), public.caixa_cancelar(bigint, text), public.caixa_comprovante_local(bigint, text) to authenticated;
