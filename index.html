@@ -613,6 +613,8 @@ header #bavisos { position: relative; display: inline-grid; place-items: center;
     #lgrda .lgreltab td[data-r]::before, #rdf .lgreltab td[data-r]::before, #mtrdo .lgreltab td[data-r]::before { content: attr(data-r); display: block; font-size: 11px; font-weight: bold; color: #52606d; }
     #lgrda .lgreltab td:empty, #rdf .lgreltab td:empty, #mtrdo .lgreltab td:empty { display: none; }
   }
+  .rdaveic { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; } .rdaveic select, .rdaveic input, .rdaveic small { flex: 1 1 100%; }
+  .rdaveic small { color: #52606d; } .rdaficha { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 2px 2px 8px; border-radius: 8px; background: #e3edf8; color: #16324f; font-size: 13px; font-weight: 600; } .rdaficha button { min-height: 32px; min-width: 32px; padding: 0; }
   .lgreltab input, .lgreltab select { width: 100%; min-width: 0; min-height: 32px; font-size: 14px; margin: 0; }
   @media (max-width: 700px) {
     #inicio { justify-content: flex-start; padding: 16px 4px; min-height: 0; }
@@ -1009,7 +1011,14 @@ dialog::backdrop { background: #0f172a73; }
 </main>
 
 <div id="app" hidden>
-<p id="avnome" class="avnome" hidden>Coloque seu nome real em <button type="button" class="lnk" id="bavnome">Minha conta</button> para aparecer em "O que a equipe fez".</p>
+<p id="avnome" class="avnome" hidden>Falta seu nome e sobrenome. Sem isso não é possível salvar nada. <button type="button" class="lnk" id="bavnome">Preencher agora</button></p>
+<dialog id="nomedlg" class="pergunta" aria-labelledby="nomedlgtit"><form id="nomeform">
+  <b id="nomedlgtit">Antes de salvar, informe seu nome e sobrenome</b>
+  <p class="dica">É só uma vez. Assim a equipe sabe quem fez cada registro. Para mudar depois: botão "Minha conta", no alto da tela.</p>
+  <div class="lgcampos"><label>Nome * <input id="nomepri" maxlength="25" autocomplete="given-name" required></label><label>Sobrenome * <input id="nomesob" maxlength="34" autocomplete="family-name" required></label></div>
+  <div class="lgerro" id="nomeerro" role="alert"></div>
+  <div class="barra"><button id="nomeok">Salvar nome e continuar</button><button type="button" class="sec" id="nomecancelar">Agora não</button></div>
+</form></dialog>
 <section id="inicio" hidden>
   <p class="ola" id="ola"></p>
   <h2>Escolha o módulo</h2>
@@ -1974,7 +1983,7 @@ dialog::backdrop { background: #0f172a73; }
 <section id="senha" hidden>
   <form class="form" id="fnome">
     <b>Minha conta</b>
-    <label>Seu nome (como aparece no painel) <input id="snome" maxlength="60" autocomplete="name" required></label>
+    <label>Seu nome e sobrenome (como aparece no painel) <input id="snome" maxlength="60" autocomplete="name" placeholder="Ex.: Maria Souza" required></label>
     <div class="foto-campo" id="sfotobox">
       <div class="avatar-prev" id="sfotoprev">👤</div>
       <div class="foto-acoes">
@@ -2084,12 +2093,33 @@ const carga = criarCarga(() => {
   $("#cargatxt").textContent = /(\.\.\.|…)$/.test(t) && !$("#msg").classList.contains("erro") ? t.replace(/\.\.\.$/, "…") : "Carregando…";
   $("#carga").classList.add("on"); try { $("#carga").showPopover(); } catch (e) { /* sem popover: o z-index basta */ }
 }, () => { try { $("#carga").hidePopover(); } catch (e) { /* idem */ } $("#carga").classList.remove("on"); });
+// Ninguém grava nada sem nome e sobrenome: a 1ª gravação pede o nome e depois segue sozinha.
+const ACAO_GRAVA = /^(salvar(?!MeuNome|MinhaFoto)|excluir|importar|renomear|reabrir|aprovar|setObra|setGrupo|mudar|cancelar|caixaComprovante|criarConvite|gerarLink|revogarLink)/;
+const nomeCompleto = n => String(n || "").split(/\s+/).filter(p => /\p{L}{2,}/u.test(p) && !/^(de|da|do|das|dos)$/i.test(p)).length >= 2;
+let nomePedido = null;
+function pedirNome() { // uma janela só, mesmo com duas gravações ao mesmo tempo
+  return nomePedido ||= new Promise(ok => {
+    const d = $("#nomedlg"), [pri, ...sob] = String(eu.nome || "").trim().split(/\s+/);
+    $("#nomepri").value = pri || ""; $("#nomesob").value = sob.join(" "); $("#nomeerro").textContent = "";
+    d.onclose = () => { nomePedido = null; ok(nomeCompleto(eu && eu.nome)); };
+    d.showModal(); $(pri ? "#nomesob" : "#nomepri").focus();
+  });
+}
+async function temNome() {
+  if (!eu || visitante()) return true;
+  if (eu.nome === undefined) { try { eu.nome = (await window.sbApi("eu")).nome || ""; } catch (e) { return true; } } // sem rede: a própria gravação avisa
+  return nomeCompleto(eu.nome) || pedirNome();
+}
 async function api(acao, ...args) {
+  const btnSalvar = ultimoBtn; // a janela do nome troca o último botão clicado
+  if (ACAO_GRAVA.test(acao) && !(await temNome())) {
+    const e = new Error("Nada foi salvo. Informe seu nome e sobrenome e salve de novo: o que você digitou continua na tela."); aviso(e.message, true); throw e;
+  }
   const segundoPlano = acao === "getResumoAtividades" || acao === "eu" || (acao === "listarUsuarios" && modAtual === "inicio"); // tela inicial: não trava a tela
   if (!segundoPlano) carga.inicio();
   try {
     const dados = await window.sbApi(acao, ...args);
-    if (/^(salvar|importar|criar|trocar|excluir)/.test(acao) && ultimoBtn && /salvar|importar|enviar|trocar senha/i.test(ultimoBtn.textContent)) confirmarSalvo(ultimoBtn);
+    if (/^(salvar|importar|criar|trocar|excluir)/.test(acao) && btnSalvar && /salvar|importar|enviar|trocar senha/i.test(btnSalvar.textContent)) confirmarSalvo(btnSalvar);
     return dados;
   } catch (e) {
     const msg = e && e.message ? e.message : "Erro ao comunicar com o servidor.";
@@ -2195,7 +2225,7 @@ async function mostrarApp() {
   avEntrar();
   if (admin() || visitante()) atvCarregar(); // sem await: os cartões já estão na tela, o painel entra quando os dados chegam
 }
-// Quem ainda não tem NOME vê um aviso fixo e discreto (não bloqueia nada). O nome vem de "eu" (a sessão guardada no aparelho só tem usuário e perfil).
+// Quem ainda não tem nome e sobrenome vê um aviso fixo; ver tudo é livre, só gravar é barrado (temNome). O nome vem de "eu" (a sessão guardada no aparelho só tem usuário e perfil).
 async function avisoNome() {
   const av = $("#avnome"); av.hidden = true;
   if (visitante() || !token) return;
@@ -2207,11 +2237,25 @@ async function avisoNome() {
     const qf = $("#quemfoto");
     if (AVATAR_MIME_RE.test(eu.foto || "")) { qf.src = eu.foto; qf.hidden = false; } else { qf.hidden = true; qf.src = ""; }
   } catch (e) { return; }
-  $("#snome").value = eu.nome; av.hidden = !!eu.nome;
+  $("#snome").value = eu.nome; av.hidden = nomeCompleto(eu.nome);
 }
-$("#bavnome").onclick = () => mostrar("senha");
+$("#bavnome").onclick = () => pedirNome();
+$("#nomecancelar").onclick = () => $("#nomedlg").close();
+$("#nomeform").onsubmit = async e => {
+  e.preventDefault();
+  const nome = ($("#nomepri").value.trim() + " " + $("#nomesob").value.trim()).replace(/\s+/g, " ");
+  if (!nomeCompleto(nome)) { $("#nomeerro").textContent = "Escreva o nome e o sobrenome por extenso."; return; }
+  $("#nomeok").disabled = true;
+  try {
+    eu.nome = (await window.sbApi("salvarMeuNome", nome)).nome;
+    localStorage.setItem("cf2:eu", JSON.stringify(eu));
+    $("#snome").value = eu.nome; $("#avnome").hidden = true; $("#nomedlg").close();
+  } catch (x) { $("#nomeerro").textContent = x.message === "SESSAO_EXPIRADA" ? "Sessão expirada. Entre de novo." : x.message; }
+  finally { $("#nomeok").disabled = false; }
+};
 $("#fnome").onsubmit = async e => {
   e.preventDefault();
+  if (!nomeCompleto($("#snome").value)) { $("#snome").focus(); return aviso("Escreva o nome e o sobrenome por extenso.", true); }
   const r = await api("salvarMeuNome", $("#snome").value, sFoto.get());
   eu.nome = r.nome; eu.foto = r.foto || "";
   localStorage.setItem("cf2:eu", JSON.stringify(eu));
@@ -4726,6 +4770,41 @@ async function lgRdaMudarDia(d) {
   if (lgRdaSujo && !(await confirmar("Há alterações não salvas neste RDA. Descartar?"))) { $("#lgrda_data").value = lgRdaDia; return; }
   $("#lgrda_data").value = d; lgRdaCarregar(d);
 }
+// Veículo da solicitação: escolhido no cadastro (um ou mais), com texto livre só para o que não está nele.
+// it.veiculos = IDs; it.veiculoOutro = texto livre; it.veiculo = os dois juntos, como sai no relatório impresso.
+const FROTA_GERAL = "Frota geral";
+const lgVeicTexto = v => [lgNome(v), v["DESCRIÇÃO"]].filter(Boolean).join(" · ");
+const lgPlacas = t => (String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "").match(/[A-Z]{3}\d[A-J\d]\d{2}/g) || []).map(p => p.slice(0, 4) + (/\d/.test(p[4]) ? p[4] : "ABCDEFGHIJ".indexOf(p[4])) + p.slice(5)); // Mercosul e antiga são a mesma placa: QOI7F77 = QOI7577
+function lgVeicNoTexto(t) { // RDA antigo, digitado à mão: só vale se todas as placas do texto estiverem no cadastro
+  const ids = lgPlacas(t).map(p => (lgDados.veiculos.find(v => lgPlacas(v.PLACA)[0] === p) || {}).ID);
+  return ids.every(Boolean) ? [...new Set(ids)] : [];
+}
+function lgCampoVeic(it, sujo) {
+  const box = h("div", { className: "rdaveic" }), nomeDe = id => { const v = lgDados.veiculos.find(x => x.ID === id); return v ? lgVeicTexto(v) : id; };
+  const lidos = it.veiculos ? [] : lgVeicNoTexto(it.veiculo);
+  let ids = it.veiculos || lidos, outro = it.veiculos ? it.veiculoOutro || "" : lidos.length ? "" : it.veiculo || "", digitar = false;
+  const anotar = () => { it.veiculos = ids; it.veiculoOutro = outro; it.veiculo = [...ids.map(nomeDe), outro.trim()].filter(Boolean).join(" + "); }, guardar = () => { anotar(); sujo(); };
+  if (lidos.length) anotar(); // o que a tela mostra é o que será impresso e salvo
+  const mudar = (novos, texto) => { ids = novos; outro = texto; digitar = false; guardar(); desenha(); box.querySelector("select").focus(); };
+  const ficha = (texto, tirar) => h("span", { className: "rdaficha" }, texto, h("button", { type: "button", className: "sec", title: "Tirar", ariaLabel: "Tirar " + texto, onclick: tirar }, "×"));
+  const desenha = () => {
+    const geral = outro === FROTA_GERAL, livre = digitar || (!!outro && !geral);
+    const op = v => h("option", { value: v.ID }, lgVeicTexto(v)), resto = lgDados.veiculos.filter(v => !ids.includes(v.ID)).sort(lgOrdem), fora = resto.filter(v => !lgAtivo(v));
+    const lista = h("select", { ariaLabel: "Escolher veículo ou equipamento do cadastro" }, h("option", { value: "" }, ids.length || geral ? "+ mais um veículo" : "Escolher no cadastro…"),
+      h("optgroup", { label: "Ativos" }, ...resto.filter(lgAtivo).map(op)), ...(fora.length ? [h("optgroup", { label: "Inativos / vendidos" }, ...fora.map(op))] : []),
+      h("optgroup", { label: "Outros" }, ...(ids.length || outro ? [] : [h("option", { value: "#geral" }, "Frota geral (sem veículo específico)")]), ...(livre ? [] : [h("option", { value: "#outro" }, "Não está no cadastro (digitar)")])));
+    lista.onchange = () => {
+      const texto = geral ? "" : outro;
+      if (lista.value === "#geral") mudar([], FROTA_GERAL);
+      else if (lista.value === "#outro") { outro = texto; digitar = true; guardar(); desenha(); box.querySelector("input").focus(); }
+      else if (lista.value) mudar([...ids, lista.value], texto);
+    };
+    const campo = livre && h("input", { value: outro, maxLength: 200, placeholder: "Ex.: compressor alugado", ariaLabel: "Equipamento fora do cadastro" });
+    if (campo) campo.oninput = () => { outro = campo.value; guardar(); };
+    box.replaceChildren(...ids.map(id => ficha(nomeDe(id), () => mudar(ids.filter(x => x !== id), outro))), ...(geral ? [ficha(FROTA_GERAL, () => mudar([], ""))] : []), ...(campo ? [campo, h("small", {}, "Fora do cadastro da frota")] : []), lista);
+  };
+  desenha(); return box;
+}
 function lgRdaDesenhar() {
   const r = lgRdaD; if (!r) return;
   const ro = visitante(); // chefes: só leitura, texto no lugar dos campos
@@ -4748,7 +4827,7 @@ function lgRdaDesenhar() {
         h("tbody", {}, ...lista.flatMap(it => [h("tr", {}, ...cols.map(c => td(c.tipo === "date" && it[c.k] ? br(it[c.k]) : it[c.k] || "", c.t))), ...(comFotos ? [linhaFotos(it, cols.length)] : [])])))) ] : [h("p", { className: "dica" }, "Nenhum registro.")]));
       else {
         const tab = h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)), h("th", {}))),
-          h("tbody", {}, ...lista.flatMap((it, i) => [h("tr", {}, ...cols.map(c => td(c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo } : {}), c.t)),
+          h("tbody", {}, ...lista.flatMap((it, i) => [h("tr", {}, ...cols.map(c => td(c.veic ? lgCampoVeic(it, sujo) : c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo } : {}), c.t)),
             h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover linha", "aria-label": "Remover linha", onclick: () => { lista.splice(i, 1); sujo(); render(); } }, "×"))), ...(comFotos ? [linhaFotos(it, cols.length + 1)] : [])])));
         corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, tab)] : [h("p", { className: "dica" }, "Nenhum registro.")]));
       }
@@ -4765,7 +4844,7 @@ function lgRdaDesenhar() {
     h("small", { className: "dica" }, "C = Concluída · A = Em andamento · P = Pendente." + (ro ? "" : " Para alterar, edite em APONTAMENTO FROTA.")));
   const s2 = lerTab(2, "VEÍCULOS E EQUIPAMENTOS INDISPONÍVEIS", ["Veículo", "Motivo", "Data da parada", "Previsão de liberação", "Responsável"],
     r.indisponiveis.map(i => [i.veiculo, i.motivo, i.dataParada ? br(i.dataParada) : "", i.previsao ? br(i.previsao) : "", i.responsavel]), "Não houve indisponibilidade a registrar.");
-  const s3 = editavel(3, "SOLICITAÇÕES DE COMPRAS E SERVIÇOS", "", [{ t: "Material / serviço", k: "material" }, { t: "Veículo / equipamento", k: "veiculo" }, { t: "Nº solicitação", k: "numero" },
+  const s3 = editavel(3, "SOLICITAÇÕES DE COMPRAS E SERVIÇOS", "", [{ t: "Material / serviço", k: "material" }, { t: "Veículo / equipamento", k: "veiculo", veic: true }, { t: "Nº solicitação", k: "numero" },
     { t: "Prioridade", k: "prioridade", ops: RDA_PRIORIDADES }, { t: "Status", k: "status", ops: RDA_STATUS_SOL }], r.solicitacoes, () => ({ material: "", veiculo: "", numero: "", prioridade: "média", status: "Solicitado" }), chk(r, "semSolicitacoes", "Sem solicitações no dia."));
   const s4 = editavel(4, "OCORRÊNCIAS E DIFICULDADES DO DIA", "Imprevistos, falta de materiais, atrasos, riscos e apoio necessário da gestão.", [{ t: "Descrição", k: "descricao" }, { t: "Ação tomada ou apoio necessário", k: "acao" }], r.ocorrencias, () => ({ id: lgOcId(), descricao: "", acao: "" }), null, true);
   const s5 = editavel(5, "PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA", ro ? "" : "Manutenções do dia entram como sugestão: ajuste o prazo ou apague.", [{ t: "Atividade / motivo", k: "atividade" }, { t: "Responsável", k: "responsavel" },
@@ -7584,8 +7663,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v2.101226-1";
+const VERSAO = "v2.101226-2";
 const NOVIDADES = [
+  ["v2.101226-2", "10/12/2026", ["Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
   ["v2.101226-1", "10/12/2026", ["Administração: nova aba CAIXA para controlar o dinheiro físico. Cada saída registra para quem foi, a obra, a categoria e quem lançou; o saldo é calculado sozinho e há totais por pessoa e por obra.", "Caixa: foto ou PDF do comprovante, compactado e guardado no Google Drive da empresa ou no computador de quem lança, à escolha da pessoa.", "Caixa: o ADMIN escolhe quais usuários podem acessar.", "Celular: tela de Apontamento reorganizada, com cabeçalho de uma linha, ações do dia no botão Ações e Salvar fixo embaixo quando há alteração.", "Celular: o modo escuro automático do aparelho não muda mais as cores do app.", "Computador: a página usa a largura toda da tela; diminuindo o zoom do navegador aparecem mais colunas, como na versão 1.0.", "Logística, Mapa: a lista abaixo do mapa mostra, sob cada placa, os centros de custo do veículo naquele dia.", "Avisos: contratação, desligamento e preso (Engenharia, Coordenador e Apontador); veículo novo, vendido, com defeito ou na oficina (Engenharia, Coordenador e quem acessa o módulo Administração). O ADMIN recebe todos. O sino no topo guarda os últimos 30 dias.", "Administração: a lista mostrava alguns salários multiplicados por 10 ou por 100; os valores gravados estavam certos.", "Caixa: botão Tipos de pagamento, para cadastrar antes as categorias que aparecem na hora de dar ou colocar dinheiro."]],
   ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar).", "Mapa da frota em ilustração vetorial: carros com vidros escuros, rodas, faróis e sombra; vagas demarcadas e ruas com faixa. Cada veículo mostra o modelo e a placa. A área interna (pátio, oficina e obras da RB) fica separada das obras externas por uma avenida.", "Mapa em três áreas: RB, empresas do grupo (Pátio, Aquasolis, Campo Belo, RGR e Abel Ribeiro) e obras externas; o nome de cada local fica dentro do próprio lote.", "Mapa da frota em 3D de verdade (Three.js, modelos 3D gratuitos da Kenney): carros, picapes, vans e caminhões na cor do cadastro, galpões, contêineres, pórticos e guindastes, com sombras. Arraste para andar, use a rodinha ou dois dedos para aproximar e girar; o 3D só carrega ao abrir a aba MAPA.", "Mapa 3D: veículos com o dobro do tamanho e lotes mais compactos, para ler melhor no celular.", "Apontamento Frota: nova Situação do veículo hoje com três botões (Funcionando, Com defeito, Na oficina). Com defeito o veículo continua trabalhando e ganha uma bandeira de cruz vermelha no mapa; na oficina ele fica indisponível e vai para a oficina do mapa."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
