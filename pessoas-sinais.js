@@ -82,7 +82,7 @@ function psAbrir(nome) {
 // ---- rolagem horizontal sempre visível ----
 // A barra de verdade fica no fim da tabela ou do quadro. Enquanto esse fim está abaixo da tela, uma barra igual fica presa no rodapé da janela.
 function psLigarBarra() {
-  const caixas = [...document.querySelectorAll("#apontamento .rolagem, #eqquadro, #cadastros .rolagem, #historico .rolagem")];
+  const caixas = [...document.querySelectorAll("#app .rolagem, #eqquadro, #qlilista, #dsaida, #lrsaida")];
   const miolo = h("div"), barra = h("div", { id: "barrah", tabIndex: -1, ariaHidden: "true" }, miolo);
   let alvo = null;
   const posicionar = () => {

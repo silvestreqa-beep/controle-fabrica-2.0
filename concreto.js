@@ -77,13 +77,14 @@ function graficoConcreto(dias, W) {
     el("line", { x1: x(i), x2: x(i), y1: m.t, y2: H - m.b, stroke: "#374151", "stroke-dasharray": "3 3", opacity: 0.5 }),
     el("text", { x: x(i), y: H - m.b + 22, "text-anchor": "middle", fill: "#9ca3af", "font-size": 12 }, d.dia)));
   svg.append(el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "#4b5563" }));
+  const espaco = (W - m.l - m.r) / Math.max(1, dias.length - 1); // pouco espaço: rótulo sem a unidade
   const pts = dias.map((d, i) => [x(i), y(d.volume)]);
   svg.append(el("path", { d: caminhoSuave(pts), fill: "none", stroke: "#0ea5e9", "stroke-width": 3 }));
   dias.forEach((d, i) => {
     const g = el("g", {});
     g.append(el("title", {}, `${d.dia}: ${fmtM3(d.volume, 1)} m³`),
       el("circle", { cx: pts[i][0], cy: pts[i][1], r: 6, fill: "#0ea5e9", stroke: "#1e2530", "stroke-width": 2 }),
-      el("text", { x: pts[i][0], y: pts[i][1] - 15, "text-anchor": "middle", fill: "#e5e7eb", "font-size": 12, "font-weight": 600 }, `${fmtM3(d.volume, 1)} m³`));
+      el("text", { x: pts[i][0], y: pts[i][1] - 15, "text-anchor": "middle", fill: "#e5e7eb", "font-size": 12, "font-weight": 600 }, `${fmtM3(d.volume, 1)} m³`.slice(0, espaco < 60 ? -3 : undefined)));
     svg.append(g);
   });
   return svg;

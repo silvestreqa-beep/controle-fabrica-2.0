@@ -100,9 +100,9 @@
   #barrah.on { display: block; } #barrah > div { height: 1px; }
   body.combarrah #flutuante { bottom: 30px; }
   @media print { #barrah { display: none !important; } }
-  :is(#barrah, #eqquadro, #apontamento .rolagem, #cadastros .rolagem, #historico .rolagem)::-webkit-scrollbar { width: 14px; height: 16px; }
-  :is(#barrah, #eqquadro, #apontamento .rolagem, #cadastros .rolagem, #historico .rolagem)::-webkit-scrollbar-track { background: #e8edf2; }
-  :is(#barrah, #eqquadro, #apontamento .rolagem, #cadastros .rolagem, #historico .rolagem)::-webkit-scrollbar-thumb { background: #7b8794; border: 3px solid #e8edf2; border-radius: 8px; }
+  :is(#barrah, #eqquadro, #app .rolagem, #qlilista, #dsaida, #lrsaida)::-webkit-scrollbar { width: 14px; height: 16px; }
+  :is(#barrah, #eqquadro, #app .rolagem, #qlilista, #dsaida, #lrsaida)::-webkit-scrollbar-track { background: #e8edf2; }
+  :is(#barrah, #eqquadro, #app .rolagem, #qlilista, #dsaida, #lrsaida)::-webkit-scrollbar-thumb { background: #7b8794; border: 3px solid #e8edf2; border-radius: 8px; }
   .legenda { display: flex; gap: 4px; overflow-x: auto; white-space: nowrap; margin-bottom: 8px; }
   .legenda:empty { display: none; }
   .legenda span { padding: 2px 8px; border-radius: 10px; font-size: 12px; border: 1px solid #0003; }
@@ -412,8 +412,8 @@
   .lgtag.vazio { background: #e8edf2; color: #52606d; }
   .lgprog { height: 6px; background: #e8edf2; border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
   .lgprog i { display: block; height: 100%; width: 0; background: #16a34a; transition: width .2s; }
-  .lgdatabar input { flex: 1 1 150px; }
-  .lgfixa { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: flex-end; background: #fff; border-top: 1px solid var(--borda); padding: 10px 12px; margin: 8px -12px 0; }
+  .lgdatabar input { flex: 1 1 150px; max-width: 220px; }
+  .lgfixa { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: flex-end; background: #fff; border-top: 1px solid var(--borda); padding: 10px 12px; margin: 8px -10px 0; }
   .lgfixa small { color: #1d4ed8; font-weight: 600; margin-right: auto; }
   #lgsalvar { min-height: 48px; font-size: 17px; padding: 0 28px; }
   @media (max-width: 600px) { #lgsalvar { flex: 1; } }
@@ -438,7 +438,7 @@
   .lgcampos input, .lgcampos select, .lgcampos textarea { width: 100%; margin: 0; font: inherit; }
   .lgcampos textarea { border: 1px solid var(--borda); border-radius: 6px; padding: 6px 10px; resize: none; }
   .lgcampos label.chk { display: flex; gap: 6px; align-items: center; }
-  .lgcampos .chk input { width: auto; min-height: 0; }
+  .lgcampos .chk input { width: 18px; height: 18px; flex: none; min-height: 0; }
   .lgfotobox { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .lgfotobox .lgfoto { width: 96px; height: 96px; }
   .lgfotobox > div:last-child { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -704,6 +704,10 @@ header #bavisos { position: relative; display: inline-grid; place-items: center;
   .cmpill.pe { background: #f1f5f9; color: #64748b; }
   .cmbloco { margin-top: 14px; border-top: 1px solid #e5e7eb; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
   .cmlinha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #cmkolista .cmlinha { padding-top: 8px; border-top: 1px solid var(--borda); }
+  #cmkolista .cmlinha label { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; }
+  #cmkolista .cmlinha input { flex: 1 1 130px; width: auto; min-width: 0; }
+  #cmkolista .cmlinha input[type=checkbox] { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; }
   .cmsec { border: 1px solid #d9d2c5; border-radius: 10px; padding: 8px; margin: 8px 0; display: grid; gap: 6px; }
   .cmsec { min-width: 0; }
   .cmsechead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; }
@@ -841,7 +845,7 @@ dialog::backdrop { background: #0f172a73; }
   #grade td[data-rotulo="OBSERVAÇÃO"] > input { width: 14em; min-width: 10em; vertical-align: middle; }
 }
 /* celular e tablet: alvos de toque de 44 px, abas mais curtas */
-@media (max-width: 700px) {
+@media (max-width: 700px), (max-width: 1000px) and (max-height: 500px) {
   header { padding-inline: 10px; }
   header h1 { font-size: 18px; white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
   header h1 small { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -873,6 +877,7 @@ dialog::backdrop { background: #0f172a73; }
   #dock { order: 3; flex: 1 0 100%; flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; scrollbar-width: none; border-radius: 12px; }
   #dock button { flex: 0 0 auto; width: 36px; height: 40px; } /* 9 ícones cabem em 375px; com mais, rola para o lado */
 }
+@media (min-width: 701px) and (max-width: 1000px) and (max-height: 500px) { #dock { order: 0; flex: 0 1 auto; } }
 @media (prefers-reduced-motion: reduce) { #dock button { transition: none; } #dock button:hover { transform: none; } }
 @media print { #dock { display: none !important; } }
 :root { color-scheme: only light; }
@@ -880,8 +885,30 @@ dialog::backdrop { background: #0f172a73; }
 #titulo:not(:empty)::before { content: "· "; }
 #apsalvar { display: inline-flex; gap: 10px; align-items: center; }
 
-/* ===== Celular: cabeçalho de uma linha, ações sob demanda, "Salvar" ao alcance do polegar ===== */
+#ctabela td:first-child input { min-width: 17em; } #ctabela td select { min-width: 11em; }
+#xdlg .barra select { flex: 1 1 40%; min-width: 0; } #xdlg input[type=date] { width: 100%; min-width: 0; }
+#qlilista { display: block; overflow-x: auto; }
+@media (max-width: 1100px) { .rolagem:not(:has(#grade)) { overflow-x: auto; } } /* tabela larga rola dentro da caixa; antes a página toda ia para o lado */
+@media (min-width: 701px) and (max-width: 1300px) { body:not(.nainicio) #marca, #quem { display: none; } } /* cabeçalho numa linha só no tablet */
+@media (pointer: coarse) { /* alvo confortável para o dedo */
+  :is(.eqacoes, .lgcard) button.sec, button.lgpbtn, .cxtab button.cxlink { min-height: 34px; }
+  #rodape .link { min-height: 34px; padding: 0 8px; }
+}
 @media (max-width: 700px) {
+  .lgdatabar input { max-width: none; }
+  #ctabela td:first-child input { min-width: 14em; }
+  #app .barra > label:has(> input[type=date]), #xdlg .barra > label { flex: 1 1 calc(50% - 8px); display: grid; gap: 2px; }
+  :is(#dsaida, #lrsaida) { overflow-x: auto; } :is(#dsaida, #lrsaida) canvas { min-width: 720px; } /* boletim legível: desliza para o lado em vez de encolher */
+  /* a bandeira desce para a linha da função: o nome fica com a largura toda */
+  #grade tbody td:nth-child(1) { position: relative; }
+  #grade tbody .fn > span:first-child { position: absolute; right: 0; top: calc(100% + 2px); }
+  #grade tbody td:nth-child(2) { min-height: 30px; padding-right: 36px; }
+  #grade tbody .psband { min-height: 30px; }
+}
+@media (max-width: 400px) { html body:not(.nainicio) header:has(nav:not([hidden])) #titulo { font-size: 15px; line-height: 1.1; white-space: normal; } }
+
+/* ===== Celular: cabeçalho de uma linha, ações sob demanda, "Salvar" ao alcance do polegar ===== */
+@media (max-width: 700px), (max-width: 1000px) and (max-height: 500px) {
   header { top: var(--recolhe, 0); }
   .topo { flex-wrap: wrap; position: relative; }
   .topo h1 { flex: 1 1 0; }
@@ -899,7 +926,6 @@ dialog::backdrop { background: #0f172a73; }
   #titulo:not(:empty)::before { content: none; }
   body:not(.nainicio) #binstalar { display: none; }
 
-  .rolagem:not(:has(#grade)) { overflow-x: auto; } /* tabela larga rola dentro da caixa; antes a página toda ia para o lado */
   .apbarras { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 10px; }
   .apbarras .barra { display: contents; }
   .apbarras button { padding-inline: 8px; }
@@ -1721,17 +1747,17 @@ dialog::backdrop { background: #0f172a73; }
 <section id="admcadastro" hidden>
   <h2>Empresas e empreiteiros</h2>
   <p class="dica">Aparecem na coluna Empresa do cadastro de Pessoas. Use para quem fornece ou paga cada pessoa (ex.: o empreiteiro dos diaristas).</p>
-  <form class="barra" id="empform">
-    <input id="empnome" style="min-width: min(22em, 100%)" maxlength="60" autocomplete="off" placeholder="Nome da empresa ou empreiteiro" aria-label="Nome da empresa ou empreiteiro">
+  <form class="barra" id="rhempform">
+    <input id="rhempnome" style="min-width: min(22em, 100%)" maxlength="60" autocomplete="off" placeholder="Nome da empresa ou empreiteiro" aria-label="Nome da empresa ou empreiteiro">
     <button>Adicionar</button>
   </form>
   <p class="dica" id="empaviso" hidden></p>
   <div class="rolagem"><table><thead><tr><th>EMPRESA</th><th>TIPO</th><th>CNPJ / CPF</th><th>CIDADE</th><th>TELEFONE</th><th>PESSOAS ATIVAS</th><th></th></tr></thead><tbody id="empcorpo"></tbody></table></div>
-  <dialog id="empdlg" class="pergunta">
+  <dialog id="rhempdlg" class="pergunta">
     <form id="empdform">
-      <b id="emptitulo">Empresa</b>
+      <b id="rhemptitulo">Empresa</b>
       <div class="lgcampos">
-        <label>Tipo <select id="emptipo"><option value="EMPRESA">Empresa</option><option value="EMPREITEIRO">Empreiteiro</option></select></label>
+        <label>Tipo <select id="rhemptipo"><option value="EMPRESA">Empresa</option><option value="EMPREITEIRO">Empreiteiro</option></select></label>
         <label>CNPJ ou CPF <input id="empdoc" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="00.000.000/0000-00"></label>
         <label class="cheio">Razão social <input id="emprazao" maxlength="120" autocomplete="off"></label>
         <label class="cheio">Endereço <input id="empend" maxlength="160" autocomplete="off" placeholder="Rua, número, bairro"></label>
@@ -1739,10 +1765,10 @@ dialog::backdrop { background: #0f172a73; }
         <label>Telefone <input id="emptel" type="tel" maxlength="30" autocomplete="off"></label>
         <label>Contato <input id="empcont" maxlength="60" autocomplete="off" placeholder="Nome de quem atende"></label>
         <label>E-mail <input id="empmail" type="email" maxlength="80" autocomplete="off"></label>
-        <label class="cheio">Observação <textarea id="empobs" rows="3" maxlength="300"></textarea></label>
+        <label class="cheio">Observação <textarea id="rhempobs" rows="3" maxlength="300"></textarea></label>
       </div>
-      <div class="lgerro" id="emperro" role="alert"></div>
-      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="empfechar">Fechar</button></div>
+      <div class="lgerro" id="rhemperro" role="alert"></div>
+      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="rhempfechar">Fechar</button></div>
     </form>
   </dialog>
 </section>
@@ -7461,34 +7487,34 @@ async function empAbrir() {
     return h("tr", {}, h("td", {}, h("b", {}, e), d.RAZAO_SOCIAL ? h("div", { className: "dica" }, d.RAZAO_SOCIAL) : ""),
       h("td", {}, d.TIPO === "EMPREITEIRO" ? "Empreiteiro" : d.TIPO ? "Empresa" : ""), h("td", {}, empMascDoc(d.DOCUMENTO)), h("td", {}, d.CIDADE_UF || ""), h("td", {}, d.TELEFONE || ""),
       h("td", {}, String(empUso(e))),
-      h("td", {}, h("button", { type: "button", className: "sec", disabled: empDados.faltaTabela, onclick: () => empEditar(e) }, "Dados"), " ",
+      h("td", {}, h("button", { type: "button", className: "sec", disabled: empDados.faltaTabela, onclick: () => rhEmpEditar(e) }, "Dados"), " ",
         h("button", { type: "button", className: "sec", onclick: () => empRenomear(e) }, "Renomear"), " ",
         h("button", { type: "button", className: "sec", onclick: () => empExcluir(e) }, "Excluir")));
   }) : [h("tr", {}, h("td", { colSpan: 7 }, "Nenhuma empresa cadastrada. Adicione a primeira acima."))]));
 }
 let empAtual = "";
-function empEditar(e) {
+function rhEmpEditar(e) {
   empAtual = e; const d = empDados.rh[e] || {}, set = (id, x) => { $(id).value = x || ""; };
-  $("#emptitulo").textContent = e;
-  $("#emptipo").value = d.TIPO === "EMPREITEIRO" ? "EMPREITEIRO" : "EMPRESA";
+  $("#rhemptitulo").textContent = e;
+  $("#rhemptipo").value = d.TIPO === "EMPREITEIRO" ? "EMPREITEIRO" : "EMPRESA";
   set("#empdoc", empMascDoc(d.DOCUMENTO)); set("#emprazao", d.RAZAO_SOCIAL); set("#empend", d.ENDERECO); set("#empcid", d.CIDADE_UF);
-  set("#emptel", d.TELEFONE); set("#empcont", d.CONTATO); set("#empmail", d.EMAIL); set("#empobs", d.OBS);
-  $("#emperro").textContent = ""; $("#empdlg").showModal(); $("#empdoc").focus();
+  set("#emptel", d.TELEFONE); set("#empcont", d.CONTATO); set("#empmail", d.EMAIL); set("#rhempobs", d.OBS);
+  $("#rhemperro").textContent = ""; $("#rhempdlg").showModal(); $("#empdoc").focus();
 }
 $("#empdoc").oninput = ev => { ev.target.value = empMascDoc(ev.target.value); };
-$("#empfechar").onclick = () => $("#empdlg").close();
+$("#rhempfechar").onclick = () => $("#rhempdlg").close();
 $("#empdform").onsubmit = async ev => {
-  ev.preventDefault(); $("#emperro").textContent = "";
+  ev.preventDefault(); $("#rhemperro").textContent = "";
   const v = id => $(id).value.trim();
   const doc = empSoDig($("#empdoc").value);
-  if (doc && !docValido(doc)) return $("#emperro").textContent = "CNPJ ou CPF inválido. Confira os números.";
-  if (v("#empmail") && !$("#empmail").checkValidity()) return $("#emperro").textContent = "E-mail inválido.";
-  const dados = { TIPO: $("#emptipo").value, DOCUMENTO: doc, RAZAO_SOCIAL: v("#emprazao"), ENDERECO: v("#empend"), CIDADE_UF: v("#empcid"),
-    TELEFONE: v("#emptel"), CONTATO: v("#empcont"), EMAIL: v("#empmail"), OBS: v("#empobs") };
+  if (doc && !docValido(doc)) return $("#rhemperro").textContent = "CNPJ ou CPF inválido. Confira os números.";
+  if (v("#empmail") && !$("#empmail").checkValidity()) return $("#rhemperro").textContent = "E-mail inválido.";
+  const dados = { TIPO: $("#rhemptipo").value, DOCUMENTO: doc, RAZAO_SOCIAL: v("#emprazao"), ENDERECO: v("#empend"), CIDADE_UF: v("#empcid"),
+    TELEFONE: v("#emptel"), CONTATO: v("#empcont"), EMAIL: v("#empmail"), OBS: v("#rhempobs") };
   try {
     empDados.rh = { ...empDados.rh, [empAtual]: await api("salvarEmpresaRH", empAtual, dados) };
-    $("#empdlg").close(); await empAbrir(); aviso("Dados de " + empAtual + " salvos.");
-  } catch (x) { lgErro("#emperro", x); }
+    $("#rhempdlg").close(); await empAbrir(); aviso("Dados de " + empAtual + " salvos.");
+  } catch (x) { lgErro("#rhemperro", x); }
 };
 // grava Listas (e Pessoas, ao renomear) e recarrega os cadastros do Apontamento
 async function empGravar(listas, pessoas) {
@@ -7500,16 +7526,16 @@ async function empGravar(listas, pessoas) {
   await empAbrir();
 }
 const empExiste = n => empNomes().some(x => x.toLowerCase() === n.toLowerCase());
-$("#empform").onsubmit = async ev => {
+$("#rhempform").onsubmit = async ev => {
   ev.preventDefault();
-  const n = eqNome($("#empnome").value);
+  const n = eqNome($("#rhempnome").value);
   if (!n) return aviso("Digite o nome da empresa.", true);
   if (empExiste(n)) return aviso("Essa empresa já está cadastrada.", true);
   const ls = empDados.listas.map(l => ({ ...l }));
   const vaga = ls.find(l => !eqNome(l.EMPRESA)); // 1ª célula vazia da coluna EMPRESA, senão linha nova
   if (vaga) vaga.EMPRESA = n; else ls.push({ EMPRESA: n });
   await empGravar(ls);
-  $("#empnome").value = "";
+  $("#rhempnome").value = "";
   aviso(n + " adicionada.");
 };
 async function empRenomear(e) {
@@ -7690,7 +7716,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.111226-1";
 const NOVIDADES = [
-  ["v2.111226-1", "11/12/2026", ["Apontamento: a barra de rolagem horizontal fica sempre visível no pé da tela.", "Bandeira de atenção: no computador, clique com o botão direito em cima da pessoa; no celular, toque na bandeirinha ao lado do nome. Escreva o motivo. Aparece no Apontamento e nos cartões de Equipes.", "Quem está preso, afastado, de férias ou de baixada aparece com a etiqueta no Apontamento e nos cartões de Equipes, com a data da última situação lançada.", "Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
+  ["v2.111226-1", "11/12/2026", ["Apontamento: a barra de rolagem horizontal fica sempre visível no pé da tela.", "Bandeira de atenção: no computador, clique com o botão direito em cima da pessoa; no celular, toque na bandeirinha ao lado do nome. Escreva o motivo. Aparece no Apontamento e nos cartões de Equipes.", "Quem está preso, afastado, de férias ou de baixada aparece com a etiqueta no Apontamento e nos cartões de Equipes, com a data da última situação lançada.", "Engenharia › Empresas: a janela voltou a abrir (a tela travava sem mostrar nada).", "Telas revistas em 10 tamanhos, do celular pequeno ao monitor grande: tabelas largas rolam dentro da caixa no tablet, cabeçalho menor no celular deitado, boletins legíveis no celular, Kick-off alinhado e nomes inteiros em Cadastros.", "Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
   ["v2.101226-1", "10/12/2026", ["Administração: nova aba CAIXA para controlar o dinheiro físico. Cada saída registra para quem foi, a obra, a categoria e quem lançou; o saldo é calculado sozinho e há totais por pessoa e por obra.", "Caixa: foto ou PDF do comprovante, compactado e guardado no Google Drive da empresa ou no computador de quem lança, à escolha da pessoa.", "Caixa: o ADMIN escolhe quais usuários podem acessar.", "Celular: tela de Apontamento reorganizada, com cabeçalho de uma linha, ações do dia no botão Ações e Salvar fixo embaixo quando há alteração.", "Celular: o modo escuro automático do aparelho não muda mais as cores do app.", "Computador: a página usa a largura toda da tela; diminuindo o zoom do navegador aparecem mais colunas, como na versão 1.0.", "Logística, Mapa: a lista abaixo do mapa mostra, sob cada placa, os centros de custo do veículo naquele dia.", "Avisos: contratação, desligamento e preso (Engenharia, Coordenador e Apontador); veículo novo, vendido, com defeito ou na oficina (Engenharia, Coordenador e quem acessa o módulo Administração). O ADMIN recebe todos. O sino no topo guarda os últimos 30 dias.", "Administração: a lista mostrava alguns salários multiplicados por 10 ou por 100; os valores gravados estavam certos.", "Caixa: botão Tipos de pagamento, para cadastrar antes as categorias que aparecem na hora de dar ou colocar dinheiro."]],
   ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar).", "Mapa da frota em ilustração vetorial: carros com vidros escuros, rodas, faróis e sombra; vagas demarcadas e ruas com faixa. Cada veículo mostra o modelo e a placa. A área interna (pátio, oficina e obras da RB) fica separada das obras externas por uma avenida.", "Mapa em três áreas: RB, empresas do grupo (Pátio, Aquasolis, Campo Belo, RGR e Abel Ribeiro) e obras externas; o nome de cada local fica dentro do próprio lote.", "Mapa da frota em 3D de verdade (Three.js, modelos 3D gratuitos da Kenney): carros, picapes, vans e caminhões na cor do cadastro, galpões, contêineres, pórticos e guindastes, com sombras. Arraste para andar, use a rodinha ou dois dedos para aproximar e girar; o 3D só carrega ao abrir a aba MAPA.", "Mapa 3D: veículos com o dobro do tamanho e lotes mais compactos, para ler melhor no celular.", "Apontamento Frota: nova Situação do veículo hoje com três botões (Funcionando, Com defeito, Na oficina). Com defeito o veículo continua trabalhando e ganha uma bandeira de cruz vermelha no mapa; na oficina ele fica indisponível e vai para a oficina do mapa."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],
