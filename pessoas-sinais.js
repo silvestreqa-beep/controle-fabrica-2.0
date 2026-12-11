@@ -40,10 +40,17 @@ function psBandeira(nome) {
   const a = psAtencao[nome], rot = a ? "Atenção com " + nome + ": " + a.motivo : "Colocar bandeira de atenção em " + nome;
   return h("button", { type: "button", className: "psband" + (a ? " on" : ""), title: rot, ariaLabel: rot, onclick: () => psAbrir(nome) }, "⚑");
 }
+// computador: botão direito em cima da pessoa; no toque fica a bandeirinha, que também atende o teclado
+function psBotaoDireito(el, nome) {
+  if (!psAtencao) return;
+  el.title = "Botão direito: bandeira de atenção";
+  el.oncontextmenu = e => { if (e.target.closest("select, input, .eqalca")) return; e.preventDefault(); if (!document.querySelector(".psdlg")) psAbrir(nome); };
+}
 const psMotivo = nome => (psAtencao && psAtencao[nome] ? [h("div", { className: "psmot" }, psAtencao[nome].motivo)] : []);
 
 function psLinha(r) { // linha do Apontamento
   const s = psSituacao(r.TARDE, r["MANHÃ"], psDoDia[r.NOME], cad.situacoes);
+  psBotaoDireito(r._tr.cells[0], r.NOME);
   r._band.replaceChildren(psBandeira(r.NOME)); r._situ.replaceChildren(...(s ? [psEtiqueta(s)] : []));
 }
 function psRedesenhar() { linhas.forEach(psLinha); if (!$("#equipes").hidden) desenharEquipes(); }
