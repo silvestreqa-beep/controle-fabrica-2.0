@@ -631,7 +631,7 @@ function htmlRDA(d, cor) { // cor: destaque opcional (#rrggbb) das barras do cab
   ${S(2, "VEÍCULOS E EQUIPAMENTOS INDISPONÍVEIS", tab(["Veículo / placa ou ID", "Motivo da indisponibilidade", "Data da parada", "Previsão de liberação", "Responsável"], [22, 0, 14, 15, 17], ind, "Nenhum registro.") + `<div class="leg">${chk(!ind.length, "Não houve indisponibilidade a registrar.")}</div>`)}
 </section>
 <section class="pg">${cab(2)}
-  <div class="meta" style="grid-template-columns:1fr 1fr 1fr"><div><b>Empresa:</b> ${_rfE(d.empresa)}</div><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Responsável:</b> ${_rfE(d.responsavel)}</div></div>
+  <div class="meta" style="grid-template-columns:1fr 1fr 1fr"><div><b>Empresa:</b> ${_rfE(d.empresa)}</div><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Responsável:</b> ${_rfE(d.responsavel)}</div>${typeof egLinhaRelatorio === "function" ? egLinhaRelatorio(d.empresa) : ""}</div>
   ${S(3, "SOLICITAÇÕES DE COMPRAS E SERVIÇOS", tab(["Material / serviço solicitado", "Veículo / equipamento", "Nº solicitação", "Prioridade", "Status"], [0, 22, 14, 12, 14], sol, "Nenhum registro.") + `<div class="leg"><span>Prioridade: baixa / média / alta / urgente.</span> ${chk(d.semSolicitacoes, "Sem solicitações no dia.")}</div>`)}
   ${S(4, "OCORRÊNCIAS E DIFICULDADES DO DIA", ocTab, ocFotos.some(x => x.length) ? " fx" : "")}
   ${S(5, "PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA", tab(["Atividade / motivo da pendência", "Responsável", "Prazo", "Prioridade"], [0, 22, 14, 14], pen, "Nenhum registro."))}

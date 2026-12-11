@@ -40,7 +40,7 @@ function fbMontar() {
   });
   fbDados.registros.forEach(r => (regs[r.nome] = regs[r.nome] || []).push(r));
   fbGente = fbDados.pessoas.filter(p => p.ativo && p.tc === FB_TC).map(p => fbPessoa({ pessoa: p, adm: fbDados.admissao[p.nome] || "", extra: fbDados.extras[p.nome],
-    ausencias: regs[p.nome] || [], dias: dias[p.nome] || vazio(), regra: fbDados.regra, hoje }));
+    ausencias: regs[p.nome] || [], dias: dias[p.nome] || vazio(), regra: egRegraBaixada(p.empresa, fbDados.regra), hoje }));
 }
 
 // ---- números do topo: cada um filtra a lista de pessoas ----
@@ -68,7 +68,7 @@ const fbPasso = (titulo, texto, botao) => h("div", { className: "fbpasso" }, h("
 function fbPrimeirosPassos(conferir) {
   const r = [];
   if (conferir.length) r.push(fbPasso("Comece por aqui: confira as férias antigas", `${fbPlural(conferir.length, "pessoa tem", "pessoas têm")} mais de um ano de casa, e o app não sabe quais férias já foram tiradas. Responda uma vez só e os prazos são calculados sozinhos.`, fbBotao("Conferir agora", () => fbConferirAntigas(), "")));
-  if (!fbDados.regra.cada) r.push(fbPasso("Diga qual é a regra da baixada", "A baixada não está na CLT. Vale o que diz a convenção coletiva ou o acordo da empresa: de quantos em quantos dias, quantos dias em casa e quem tem direito.", fbBotao("Definir a regra", fbRegraBaixada, "")));
+  if (!fbDados.regra.cada && !egLista.some(e => e.BAIXADA_CADA)) r.push(fbPasso("Diga qual é a regra da baixada", "A baixada não está na CLT. Vale o que diz a convenção coletiva ou o acordo da empresa: de quantos em quantos dias, quantos dias em casa e quem tem direito.", fbBotao("Definir a regra", fbRegraBaixada, "")));
   const sumidos = [...new Set(fbDados.registros.map(x => x.nome))].filter(n => !fbDados.pessoas.some(p => p.nome === n));
   return [...r, ...sumidos.map(n => fbPasso("Histórico sem pessoa: " + n, "Há férias ou baixadas com este nome, mas ele não está no cadastro. O nome foi corrigido?", fbBotao("Passar para o nome atual", () => fbPassar(n))))];
 }

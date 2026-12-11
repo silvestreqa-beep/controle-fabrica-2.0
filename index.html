@@ -350,6 +350,23 @@
   .lgativlab { display: block; margin-top: 4px; }
   /* Engenharia: cartões de obra (faixa = tipo; selo = situação) e barra de seleção em lote */
   .encard { border-left-width: 6px; border-left-color: #64748b; transition: box-shadow .15s, border-color .15s; }
+  .egcard { border-left-color: var(--cor); }
+  .egcard.inativa { opacity: .65; }
+  .egcard .barra { margin: 0; }
+  .egfalta { color: #9a3412; }
+  .egob { color: #b91c1c; }
+  dialog.egdlg { max-width: min(96vw, 760px); width: 760px; }
+  .egbloco { border: 1px solid var(--borda); border-radius: 10px; padding: 8px 12px 12px; margin: 0 0 10px; min-width: 0; }
+  .egbloco legend { font-weight: 700; padding: 0 4px; }
+  .egbloco .dica { margin: 0 0 8px; }
+  .egbloco label.chk { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  .egbloco .chk input { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; }
+  .egcampos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 8px 12px; align-items: end; }
+  .egcampos label { display: grid; gap: 2px; margin: 0; min-width: 0; }
+  .egcampos input { width: 100%; min-width: 0; margin: 0; font: inherit; }
+  .egcampos .lgfotobox { grid-column: 1 / -1; }
+  .egprev { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 8px 12px; margin: 0 0 8px; }
+  .egprev dt { font-size: 12px; color: #52606d; } .egprev dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
   .encard.cli { border-left-color: #b91c1c; }
   .encard.sel { background: #fff5f5; border-color: #b91c1c; box-shadow: 0 0 0 1px #b91c1c; }
   .encard:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
@@ -1781,8 +1798,13 @@ dialog::backdrop { background: #0f172a73; }
   </dialog>
 </section>
 <section id="admcadastro" hidden>
-  <h2>Empresas e empreiteiros</h2>
-  <p class="dica">Aparecem na coluna Empresa do cadastro de Pessoas. Use para quem fornece ou paga cada pessoa (ex.: o empreiteiro dos diaristas).</p>
+  <h2>Empresas do grupo</h2>
+  <p class="dica">As nossas empresas. Cadastre uma vez só: a empresa aparece em pessoas, obras, propostas, relatórios e férias.</p>
+  <p class="dica egfalta" id="egaviso" role="alert" hidden>O cadastro de empresas do grupo ainda não foi ativado no servidor: rode supabase/empresas_grupo.sql no Supabase.</p>
+  <div class="barra"><button type="button" id="egnova">+ Nova empresa do grupo</button></div>
+  <div class="enlista-emp" id="eglista"></div>
+  <h2>Outras empresas e empreiteiros</h2>
+  <p class="dica">Aparecem na coluna Empresa do cadastro de Pessoas. Use para quem fornece ou paga cada pessoa e não é do grupo (ex.: o empreiteiro dos diaristas).</p>
   <form class="barra" id="rhempform">
     <input id="rhempnome" style="min-width: min(22em, 100%)" maxlength="60" autocomplete="off" placeholder="Nome da empresa ou empreiteiro" aria-label="Nome da empresa ou empreiteiro">
     <button>Adicionar</button>
@@ -1863,7 +1885,7 @@ dialog::backdrop { background: #0f172a73; }
     <select id="enfiltro" aria-label="Situação"><option value="ativas">Ativas</option><option value="fin">Finalizadas</option></select>
     <input type="search" id="enbusca" placeholder="Buscar abreviação, nome, código, local" aria-label="Buscar">
     <button id="ennovo">+ Obra</button>
-    <button type="button" class="sec" id="enempresas">Empresas</button>
+    <button type="button" class="sec" id="enempresas">Clientes</button>
     <button type="button" class="sec" id="entodas">Selecionar todas as ativas</button>
   </div>
   <p class="dica" id="encont" aria-live="polite"></p>
@@ -1881,11 +1903,11 @@ dialog::backdrop { background: #0f172a73; }
         <label>Abreviação * <input id="enab" maxlength="80" autocomplete="off" required></label>
         <label>Nome <input id="ennome" maxlength="120" autocomplete="off"></label>
         <label>Tipo * <select id="entipo"><option value="CLIENTE">CLIENTE</option><option value="INTERNA">INTERNA</option></select></label>
-        <label>Código (000-EMP-AAAA) <input id="encod" maxlength="20" autocomplete="off" placeholder="Ex.: 012-ARN-2026"></label>
+        <label>Código (000-EMP-AAAA) <input id="encod" list="encods" maxlength="20" autocomplete="off" placeholder="Ex.: 012-ARN-2026"></label>
         <label class="cheio">Local <input id="enlocal" maxlength="120" autocomplete="off"></label>
         <label>Contratante (quem nos contratou) <input id="enconte" list="enclientes" maxlength="120" autocomplete="off" placeholder="Ex.: Parex"></label>
         <label>Cliente final (quem recebe o serviço) <input id="enfinal" list="enclientes" maxlength="120" autocomplete="off" placeholder="Vazio = o próprio contratante"></label>
-        <datalist id="enclientes"></datalist>
+        <datalist id="enclientes"></datalist><datalist id="encods"></datalist>
         <label class="cheio">Etapas (separe com ;) <input id="enetapas" maxlength="400" autocomplete="off" placeholder="Ex.: FUNDAÇÃO; ESTRUTURA"></label>
         <label class="chk cheio"><input type="checkbox" id="enmontagem"> Obra com serviço de montagem em campo (integra ao módulo Montagem)</label>
         <label class="cheio">Observação <textarea id="enobs" rows="2" maxlength="400"></textarea></label>
@@ -1894,17 +1916,17 @@ dialog::backdrop { background: #0f172a73; }
       <div class="barra"><button>Salvar</button><button type="button" class="sec" id="encancelar">Cancelar</button></div>
     </form>
   </dialog>
-  <dialog id="empdlg" class="pergunta" aria-label="Empresas" style="max-width:min(96vw,760px)">
+  <datalist id="egnomes"></datalist>
+  <dialog id="empdlg" class="pergunta" aria-label="Clientes" style="max-width:min(96vw,760px)">
     <div id="empLista">
-      <div class="barra"><b>Empresas</b><button type="button" id="empnova">+ Empresa</button><button type="button" class="sec" id="empfechar">Fechar</button></div>
-      <p class="dica">Nossas empresas (GRUPO) e as empresas para quem prestamos serviço (CLIENTE). A logo aparece nos cartões das obras.</p>
+      <div class="barra"><b>Clientes</b><button type="button" id="empnova">+ Cliente</button><button type="button" class="sec" id="empfechar">Fechar</button></div>
+      <p class="dica">Empresas para quem prestamos serviço. A logo aparece nos cartões das obras. As empresas do grupo ficam em Administração › Cadastro.</p>
       <div id="emplista" class="enlista-emp"></div>
     </div>
     <form id="empform" hidden>
-      <b id="emptitulo">Empresa</b>
+      <b id="emptitulo">Cliente</b>
       <div class="lgcampos">
         <label>Nome * <input id="empnome" maxlength="120" autocomplete="off" required></label>
-        <label>Tipo * <select id="emptipo"><option value="CLIENTE">CLIENTE (para quem prestamos serviço)</option><option value="GRUPO">GRUPO (nossa empresa)</option></select></label>
         <label class="cheio">Observação <input id="empobs" maxlength="300" autocomplete="off"></label>
         <label class="chk"><input type="checkbox" id="empativa" checked> Ativa</label>
         <div class="cheio lgfotobox">
@@ -2109,6 +2131,7 @@ dialog::backdrop { background: #0f172a73; }
 <script src="caixa.js?v=v2.101226-1"></script>
 <script src="ferias.js?v=v2.111226-1"></script>
 <script src="ferias-tela.js?v=v2.111226-1"></script>
+<script src="empresas-grupo.js?v=v2.111226-1"></script>
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
 <script src="avisos.js?v=v2.101226-1"></script>
 <script src="qualidade.js"></script>
@@ -2318,6 +2341,7 @@ async function mostrarApp() {
     const dono = eu;
     window.sbApi("possoCaixa").then(pode => { if (eu !== dono) return; eu.caixa = pode; document.querySelector('.modcard[data-modulo="administracao"]').hidden = !pode; montarDock(); }).catch(() => {});
   }
+  if (!visitante()) egCarregar().catch(() => {}); // sem rede: só faltam as sugestões de empresa
   avEntrar();
   if (admin() || visitante()) atvCarregar(); // sem await: os cartões já estão na tela, o painel entra quando os dados chegam
 }
@@ -4704,7 +4728,7 @@ function lgrlDesenhar() {
   const cab = h("div", { className: "lgrelsec" },
     h("h3", {}, "Cabeçalho"),
     h("div", { className: "lgcampos" },
-      h("label", {}, "Empresa", inp(r, "empresa", { maxLength: 60 })),
+      h("label", {}, "Empresa", egComNomes(inp(r, "empresa", { maxLength: 60 }))),
       h("label", {}, "Responsável pelo relatório", inp(r, "responsavel", { maxLength: 100 })),
       h("label", { className: "cheio" }, "Colaboradores presentes", inp(r, "colaboradores", { maxLength: 500, placeholder: "Nomes separados por vírgula" }))
     ));
@@ -4942,7 +4966,7 @@ function lgRdaDesenhar() {
   };
   const x = r.resumo, card = (n, rot) => h("div", { className: "card" }, h("b", {}, String(n)), h("small", {}, rot));
   const cab = h("div", { className: "lgrelsec" }, h("h3", {}, "Cabeçalho"), h("div", { className: "lgcampos" },
-    h("label", {}, "Empresa", inp(r, "empresa", { maxLength: 60 })), h("label", {}, "Responsável pelo relatório", inp(r, "responsavel", { maxLength: 120 })),
+    h("label", {}, "Empresa", egComNomes(inp(r, "empresa", { maxLength: 60 }))), h("label", {}, "Responsável pelo relatório", inp(r, "responsavel", { maxLength: 120 })),
     h("label", { className: "cheio" }, "Colaboradores presentes", inp(r, "colaboradores", { maxLength: 500, placeholder: "Nomes separados por vírgula" }))));
   const s1 = lerTab(1, "ATIVIDADES REALIZADAS", ["Início / fim", "Veículo / equipamento", "Descrição", "Executante", "Status"], r.atividades.map(a => [a.horario, a.veiculo, a.descricao, a.executante, a.status]), "Nenhum apontamento com atividade neste dia.",
     h("small", { className: "dica" }, "C = Concluída · A = Em andamento · P = Pendente." + (ro ? "" : " Para alterar, edite em APONTAMENTO FROTA.")));
@@ -5081,7 +5105,7 @@ function rdfDesenhar() {
   const a = r.auto || {}, ef = a.efetivo || {}, cn = a.concreto || {}, pc = a.pecas || {};
   const obrasOps = (a.obras || []).map(o => o["ABREVIAÇÃO"]).filter(Boolean);
   const cab = h("div", { className: "lgrelsec" }, h("h3", {}, "Cabeçalho do Relatório Diário da Fábrica"), h("div", { className: "lgcampos" },
-    h("label", {}, "Empresa", inp(r, "empresa", { maxLength: 60 })),
+    h("label", {}, "Empresa", egComNomes(inp(r, "empresa", { maxLength: 60 }))),
     h("label", {}, "Responsável pelo relatório", inp(r, "responsavel", { maxLength: 120 })),
     h("label", {}, "Cargo / Função", inp(r, "cargo", { maxLength: 80, placeholder: "Coordenador da Fábrica / Encarregado Geral" })),
     h("label", {}, "Condição climática", sel(r, "clima", RDF_CLIMAS)),
@@ -5184,7 +5208,7 @@ function htmlRDF(d, cor) {
 <div class="bar"><button onclick="print()">Imprimir / Salvar PDF</button><span>A4 retrato · no diálogo de impressão escolha "Salvar como PDF"</span></div>
 <section class="pg">${cab(1)}
   <div class="meta" style="grid-template-columns:1fr 1fr 1fr"><div><b>Empresa:</b> ${_rfE(d.empresa)}</div><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Clima / Turno:</b> ${_rfE([d.clima, d.turno].filter(Boolean).join(" · "))}</div>
-    <div class="full"><b>Responsável:</b> ${_rfE(d.responsavel)}${d.cargo ? " (" + _rfE(d.cargo) + ")" : ""}</div></div>
+    <div class="full"><b>Responsável:</b> ${_rfE(d.responsavel)}${d.cargo ? " (" + _rfE(d.cargo) + ")" : ""}</div>${egLinhaRelatorio(d.empresa)}</div>
   ${S(1, "EFETIVO, CONCRETO E PRODUÇÃO DO DIA (AUTOMÁTICO)", s1Body)}
   ${S(2, "ATIVIDADES DE PRODUÇÃO E FÁBRICA", tab(["Setor / Frente", "Obra", "Descrição da atividade / peças", "Responsável", "Status"], [18, 12, 0, 18, 7], ats, "Nenhuma atividade registrada.") + `<div class="leg"><span>Status: <b>C</b> = Concluída &nbsp;|&nbsp; <b>A</b> = Em andamento &nbsp;|&nbsp; <b>P</b> = Pendente</span></div>`)}
   ${S(3, "PARADAS DE EQUIPAMENTOS, PONTES E FORMAS", tab(["Equipamento / Ponte / Forma", "Motivo da parada", "Início / Duração", "Previsão", "Responsável"], [22, 0, 14, 13, 17], par, "Sem paradas registradas."))}
@@ -6134,7 +6158,7 @@ let cmDados = null, cmAtual = "", cmEscopoSel = [];
 const CM_ESCOPOS_BASE = ["Projeto", "Fabricação", "Transporte", "Montagem", "Formas Especiais", "ART / DataBook"];
 const CM_EXEMPLO = { REF: "0452-26ARN", OBRA: "Produção de Paredes em L e Pré-Lajes - VALE Samarco (Mariana-MG)", EMPRESA: "ARN", CLIENTE: "CONSAG", TIPO_SERVICO: "Fabricação, carga e transporte de elementos pré-fabricados", ESCOPO_BASE: ["Fabricação", "Transporte", "ART / DataBook"], STATUS: "EM ABERTO", REV: "06", DATA_EMISSAO: "2026-07-29", VALIDADE_DIAS: "30", VOLUME_M3: "1367.87", VALOR_M3: "5456", VALOR_TOTAL: "", PRAZO_FABRICACAO_DIAS: "110", PRAZO_INICIO_DIAS: "43", PREVISAO_INICIO: "2026-09-10", RESPONSAVEL: "Marildo Fonseca Maltez", ESCOPO_CONTRATADA: "Fabricação de elementos pré-fabricados de concreto armado (Paredes em L e T: 232 und; Pré-Lajes: 174 und; total 406 und). Formas customizadas, ART de execução, concreto, aço e materiais de consumo, mão de obra especializada, carregamento no pátio e transporte até o canteiro. Controle tecnológico conforme ABNT NBR 12655 e DataBook com rompimentos Fc28.", ESCOPO_CONTRATANTE: "Descarga das peças no canteiro; toda movimentação e lançamento/montagem; fornecimento dos projetos executivos para pré-fabricados.", PAGAMENTO: "Faturamento semanal conforme fabricação: 90% do m³, pagamento em 30 dias. Faturamento por carga transportada: 10% do m³, pagamento em 30 dias. Medições quinzenais. Cobrança bancária. Entregas futuras: NF 1 = 121,59 m³ (R$ 663.395,04, pagamento em 5 dias); NF 2 = 176,97 m³ (R$ 965.548,32, pagamento em 15 dias); compensadas nas medições finais.", CONDICOES: "Fabricação/transporte em 110 dias corridos; início das entregas em 43 dias corridos após o contrato. Estoque, se necessário: R$ 1,95/m³/dia. Diária de carreta não descarregada na data: R$ 1.700,00. Neoprene não incluso. Acordos só por escrito. Validade: 30 dias.", OBS: "Cabeçalho do PDF original é AQUASOLIS; assinatura ARN. Conferir a empresa emissora.", CABECALHO: "AQUASOLIS Soluções Construtivas Ltda.\nMário Campos – MG", LOCAL_EMISSAO: "Mário Campos – MG" };
 const CM_CAMPOS = {
-  propostas: [["REF", "Referência *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["STATUS", "Situação", "status"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$), vazio = volume × m³", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início após contrato (dias)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação (interna, não sai na impressão)", "area"], ["CABECALHO", "Cabeçalho da emissora na impressão (uma linha por item: nome, endereço, CNPJ, telefone)", "area"], ["LOCAL_EMISSAO", "Local de emissão (ex.: Mário Campos – MG)"]],
+  propostas: [["REF", "Referência *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["STATUS", "Situação", "status"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$), vazio = volume × m³", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início após contrato (dias)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação (interna, não sai na impressão)", "area"], ["CABECALHO", "Cabeçalho da emissora na impressão (vazio = dados do cadastro da empresa; uma linha por item)", "area"], ["LOCAL_EMISSAO", "Local de emissão (ex.: Mário Campos – MG)"]],
   contatos: [["LADO", "Lado", "lado"], ["NOME", "Nome *"], ["FUNCAO", "Função"], ["TELEFONE", "Telefone"], ["EMAIL", "E-mail", "cheio"]],
   eventos: [["DATA", "Data", "data"], ["TIPO", "Tipo", "evento"], ["DESCRICAO", "Descrição *", "cheio"], ["PROXIMO_PRAZO", "Próximo retorno", "data"], ["RESPONSAVEL", "Responsável"]],
   documentos: [["TIPO", "Tipo", "doc"], ["NUMERO", "Número"], ["DATA", "Data", "data"], ["VALOR", "Valor (R$)", "num"], ["STATUS", "Situação", "docstatus"], ["LINK", "Link ou arquivo", "cheio"], ["OBS", "Observação", "cheio"]],
@@ -6312,29 +6336,30 @@ const cmTabelaHtml = s => "<table><tr>" + s.c.map(c => "<th>" + cmEsc(c) + "</th
 function cmHtmlProposta(p) {
   const contatos = p.ID ? cmDoProposta("contatos", p.ID) : [];
   const cliente = contatos.find(c => c.LADO === "CLIENTE"), nosso = contatos.find(c => c.LADO === "NOSSO");
-  const cab = cmLinhasDe(p.CABECALHO || p.EMPRESA);
+  const eg = egDe(p.EMPRESA), logo = eg && enLogos[eg.ID], cab = cmLinhasDe(p.CABECALHO || (eg ? egLinhas(eg).join("\n") : p.EMPRESA));
   const corpo = cmSecoesDe(p).map((s, i) => cmSecaoHtml(i + 1, s)).join("");
   const local = [p.LOCAL_EMISSAO, p.DATA_EMISSAO ? br(p.DATA_EMISSAO) : ""].filter(Boolean).join(", ");
   const destinatario = "<p><b>" + cmEsc(p.CLIENTE || "—") + "</b>" + (cliente ? "<br>A/C: " + cmEsc(cliente.NOME) + (cliente.FUNCAO ? " (" + cmEsc(cliente.FUNCAO) + ")" : "") + [cliente.TELEFONE && "Fone: " + cmEsc(cliente.TELEFONE), cliente.EMAIL && "E-mail: " + cmEsc(cliente.EMAIL)].filter(Boolean).map(x => "<br>" + x).join("") : "") + "</p>";
   const obra = "<p><b>Obra:</b> " + cmEsc(p.OBRA || "—") + "</p>";
-  const assinaturaNossa = "<div class=\"assina\"><div><b>" + cmEsc(p.EMPRESA || "") + "</b><br>" + cmEsc(p.RESPONSAVEL || "") + (nosso ? "<br>" + [nosso.TELEFONE, nosso.EMAIL].filter(Boolean).map(cmEsc).join(" · ") : "") + "</div>"
+  const assinaturaNossa = "<div class=\"assina\"><div><b>" + cmEsc(p.EMPRESA || "") + "</b><br>" + cmEsc(p.RESPONSAVEL || eg?.RESP_LEGAL || "") + (eg?.RESP_TECNICO ? "<br>Responsável técnico: " + cmEsc([eg.RESP_TECNICO, eg.CREA && "CREA " + eg.CREA.replace(/^CREA\s*/i, "")].filter(Boolean).join(" · ")) : "") + (nosso ? "<br>" + [nosso.TELEFONE, nosso.EMAIL].filter(Boolean).map(cmEsc).join(" · ") : "") + "</div>"
     + "<div><b>De acordo: " + cmEsc(p.CLIENTE || "") + "</b><br>Nome:<br>Cargo:<br>Data:</div></div>";
   return "<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><title>" + cmEsc(p.REF) + " REV " + cmEsc(p.REV) + "</title><style>"
     + "@page{size:A4;margin:16mm 18mm 20mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#111;line-height:1.45;margin:0}"
-    + ".cab{border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:14px}.cab b{font-size:13pt}"
+    + ".cab{border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:14px}.cab b{font-size:13pt}.cab img{float:right;height:52px;max-width:180px;object-fit:contain}.cab::after{content:\"\";display:block;clear:both}"
     + ".ref{display:flex;justify-content:space-between;margin:10px 0 14px}"
     + "h2{font-size:11pt;margin:14px 0 4px;border-bottom:1px solid #bbb;padding-bottom:2px}"
     + "ol,ul{margin:4px 0 4px 18px;padding:0}table{border-collapse:collapse;width:100%;margin:4px 0}td,th{border:1px solid #999;padding:4px 6px;text-align:left}"
     + ".assina{display:flex;gap:40px;margin-top:36px}.assina div{flex:1;border-top:1px solid #222;padding-top:4px;min-height:70px}"
     + ".rodape{position:fixed;bottom:0;left:0;right:0;font-size:8pt;color:#555;border-top:1px solid #bbb;padding-top:3px}"
     + "@media screen{body{max-width:190mm;margin:16px auto;padding:0 6px;box-sizing:border-box}.rodape{position:static;margin-top:24px}}</style></head><body>"
-    + "<div class=\"cab\">" + cab.map((l, i) => (i === 0 ? "<b>" + cmEsc(l) + "</b>" : "<div>" + cmEsc(l) + "</div>")).join("") + "</div>"
+    + "<div class=\"cab\">" + (logo ? "<img src=\"" + cmEsc(logo) + "\" alt=\"\">" : "") + cab.map((l, i) => (i === 0 ? "<b>" + cmEsc(l) + "</b>" : "<div>" + cmEsc(l) + "</div>")).join("") + "</div>"
     + "<div class=\"ref\"><span><b>Ref.:</b> " + cmEsc(p.REF || "—") + " · REV " + cmEsc(p.REV || "—") + "</span><span>" + cmEsc(local) + "</span></div>"
     + destinatario + obra + corpo + assinaturaNossa
     + "<div class=\"rodape\">" + cmEsc(p.EMPRESA || "") + " · Ref. " + cmEsc(p.REF || "") + " · REV " + cmEsc(p.REV || "") + "</div></body></html>";
 }
 // Visualização dentro do app (quadro com a folha A4); a impressão sai daqui, sem janela extra
-function cmVisualizar(p) {
+async function cmVisualizar(p) {
+  if (!Object.keys(enLogos).length) enLogos = await api("getEmpresaLogos").catch(() => ({})); // sem a logo a proposta sai igual
   $("#cmvisframe").srcdoc = cmHtmlProposta(p);
   $("#cmvis").showModal();
 }
@@ -6768,7 +6793,7 @@ async function enExcluir(ab) {
 function enEditar(o) {
   o = o || {}; enOrig = String(o["ABREVIAÇÃO"] || "");
   const set = (id, x) => { $(id).value = x == null ? "" : x; };
-  set("#enab", o["ABREVIAÇÃO"]); set("#ennome", o.NOME); set("#enlocal", o.LOCAL); set("#encod", o["CÓDIGO"]); set("#enetapas", o.ETAPAS); set("#enobs", o["OBSERVAÇÃO"]); set("#enconte", o.CONTRATANTE); set("#enfinal", o.CLIENTE_FINAL); enPreencherClientes();
+  set("#enab", o["ABREVIAÇÃO"]); set("#ennome", o.NOME); set("#enlocal", o.LOCAL); set("#encod", o["CÓDIGO"]); set("#enetapas", o.ETAPAS); set("#enobs", o["OBSERVAÇÃO"]); set("#enconte", o.CONTRATANTE); set("#enfinal", o.CLIENTE_FINAL); enPreencherClientes(); egSugerirCodigos(enObras.map(x => x["CÓDIGO"]));
   set("#entipo", o.TIPO || "CLIENTE"); $("#enab").readOnly = !!enOrig; // a abreviação é a chave dos apontamentos: não muda
   $("#enmontagem").checked = !!o.TEM_MONTAGEM;
   $("#entitulo").textContent = enOrig ? "Editar " + enOrig : "Nova obra"; $("#enerro").textContent = "";
@@ -6819,17 +6844,17 @@ function lerLogo(arquivo) {
 function empPreverLogo(src) { const img = $("#empprev"); img.src = src || ""; img.classList.toggle("vazia", !src); }
 function empMostrarLista() { $("#empLista").hidden = false; $("#empform").hidden = true; }
 function empDesenhar() {
-  const ordem = [...(enEmpresas || [])].sort((a, b) => String(a.NOME).localeCompare(String(b.NOME), "pt-BR"));
+  const ordem = (enEmpresas || []).filter(e => e.TIPO === "CLIENTE").sort((a, b) => String(a.NOME).localeCompare(String(b.NOME), "pt-BR"));
   $("#emplista").replaceChildren(...ordem.map(e => h("div", { className: "lgcard encard" + (e.TIPO === "CLIENTE" ? " cli" : "") + (e.ATIVA === "NÃO" ? " fin" : "") },
     h("div", { className: "encab" }, enLogoPorId(e.ID), h("b", { className: "entit" }, e.NOME)),
-    h("small", {}, h("span", { className: "entipo" }, e.TIPO === "GRUPO" ? "Nossa empresa" : "Cliente"), e.ATIVA === "NÃO" ? " · inativa" : "", e["OBSERVAÇÃO"] ? " · " + e["OBSERVAÇÃO"] : ""),
+    h("small", {}, h("span", { className: "entipo" }, "Cliente"), e.ATIVA === "NÃO" ? " · inativa" : "", e["OBSERVAÇÃO"] ? " · " + e["OBSERVAÇÃO"] : ""),
     h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => empEditar(e) }, "Editar")))));
 }
 function empEditar(e) {
   e = e || {}; empOrig = String(e.ID || ""); empLogoNova = undefined;
-  $("#empnome").value = e.NOME || ""; $("#emptipo").value = e.TIPO || "CLIENTE"; $("#empobs").value = e["OBSERVAÇÃO"] || ""; $("#empativa").checked = e.ATIVA !== "NÃO";
+  $("#empnome").value = e.NOME || ""; $("#empobs").value = e["OBSERVAÇÃO"] || ""; $("#empativa").checked = e.ATIVA !== "NÃO";
   $("#emparq").value = ""; empPreverLogo(empOrig ? enLogos[empOrig] : "");
-  $("#emperro").textContent = ""; $("#emptitulo").textContent = empOrig ? "Editar " + e.NOME : "Nova empresa";
+  $("#emperro").textContent = ""; $("#emptitulo").textContent = empOrig ? "Editar " + e.NOME : "Novo cliente";
   $("#empLista").hidden = true; $("#empform").hidden = false; $("#empnome").focus();
 }
 $("#enempresas").onclick = async () => { if (!enEmpresas) await enCarregarEmpresas(); empMostrarLista(); empDesenhar(); $("#empdlg").showModal(); };
@@ -6845,12 +6870,12 @@ $("#emparq").onchange = async () => {
 };
 $("#empform").onsubmit = async e => {
   e.preventDefault(); $("#emperro").textContent = "";
-  const dados = { NOME: $("#empnome").value.trim(), TIPO: $("#emptipo").value, "OBSERVAÇÃO": $("#empobs").value.trim(), ATIVA: $("#empativa").checked ? "SIM" : "NÃO" };
+  const dados = { NOME: $("#empnome").value.trim(), TIPO: "CLIENTE", "OBSERVAÇÃO": $("#empobs").value.trim(), ATIVA: $("#empativa").checked ? "SIM" : "NÃO" };
   if (empLogoNova !== undefined) dados.LOGO = empLogoNova;
   try {
     enEmpresas = (await api("salvarEmpresa", dados, empOrig)).linhas;
     await enCarregarEmpresas(); // logos de novo, com a alteração
-    empDesenhar(); empMostrarLista(); enDesenhar(); aviso("Empresa salva.");
+    empDesenhar(); empMostrarLista(); enDesenhar(); aviso("Cliente salvo.");
   } catch (x) { lgErro("#emperro", x); }
 };
 ["#enfiltro", "#enbusca"].forEach(i => { $(i).oninput = () => enObras && enDesenhar(); });
@@ -7039,7 +7064,7 @@ function mtRdoDesenhar() {
   $("#mt_pecas_dl").replaceChildren(...cat.map(p => h("option", { value: p.nomePeca }, [p.etapa, `Prod: ${p.qtdProd || p.qtdPlan || 0}`, `Saldo: ${p.saldo}`, `${fmtM3(p.volUnit, 2)} m³`].filter(Boolean).join(" · "))));
 
   const cab = h("div", { className: "lgrelsec" }, h("h3", {}, `Cabeçalho do RDO de Montagem · ${r.obra}`), h("div", { className: "lgcampos" },
-    h("label", {}, "Empresa / Contratante", inp(r, "empresa", { maxLength: 80 })),
+    h("label", {}, "Empresa / Contratante", egComNomes(inp(r, "empresa", { maxLength: 80 }))),
     h("label", {}, "Frente / Local", inp(r, "frente", { maxLength: 120, placeholder: "Ex.: Galpão B · Eixos 1 a 6" })),
     h("label", {}, "Responsável / Encarregado", inp(r, "responsavel", { maxLength: 120 })),
     h("label", {}, "Horário padrão do turno", inp(r, "horarioPadrao", { maxLength: 40, placeholder: "07:00 - 17:00" })),
@@ -7243,7 +7268,7 @@ function htmlMontagemRDO(d, cor) {
   <div class="meta" style="grid-template-columns:1fr 1fr 1fr">
     <div><b>Obra:</b> ${_rfE(d.obra)}</div><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Turno padrão:</b> ${_rfE(d.horarioPadrao)}</div>
     <div><b>Empresa:</b> ${_rfE(d.empresa)}</div><div><b>Frente:</b> ${_rfE(d.frente)}</div><div><b>Clima (M/T):</b> ${_rfE([d.climaManha, d.climaTarde].filter(Boolean).join(" / "))}</div>
-    <div class="full"><b>Responsável pela Montagem:</b> ${_rfE(d.responsavel)}</div>
+    <div class="full"><b>Responsável pela Montagem:</b> ${_rfE(d.responsavel)}</div>${egLinhaRelatorio(d.empresa)}
   </div>
   ${S(1, "EQUIPE EM CAMPO E HORA EXTRA", tab(["Colaborador", "Função", "Turno", "Horário", "H.E.", "Atividade"], [22, 16, 10, 13, 13, 0], pes, "Nenhum colaborador vinculado."))}
   ${S(2, "PEÇAS MONTADAS NO DIA", tab(["Peça / Elemento", "Etapa / Eixo", "Qtd", "Vol. unit.", "Vol. total", "Status"], [0, 18, 7, 11, 11, 16], pec, "Nenhuma peça montada."))}
@@ -7532,9 +7557,10 @@ async function empAbrir() {
   $("#empcorpo").replaceChildren(h("tr", {}, h("td", { colSpan: 3 }, "Carregando…")));
   const [l, p, r] = await Promise.all([api("getTabela", "Listas"), api("getTabela", "Pessoas"), api("getEmpresasRH")]);
   empDados = { listas: l.linhas, lcab: l.cabecalho, pessoas: p.linhas, pcab: p.cabecalho, rh: Object.fromEntries(r.linhas.map(x => [x.NOME, x])), faltaTabela: r.faltaTabela };
+  await egAbrir();
   $("#empaviso").hidden = !r.faltaTabela;
   $("#empaviso").textContent = "CNPJ, endereço e demais dados ainda não estão ativados no servidor: rode supabase/rh_empresas.sql no Supabase. Os nomes já funcionam.";
-  const nomes = empNomes();
+  const nomes = empNomes().filter(n => !egLista.some(e => e.PESSOAS === n)); // as do grupo ficam nos cartões de cima
   $("#empcorpo").replaceChildren(...(nomes.length ? nomes.map(e => {
     const d = empDados.rh[e] || {};
     return h("tr", {}, h("td", {}, h("b", {}, e), d.RAZAO_SOCIAL ? h("div", { className: "dica" }, d.RAZAO_SOCIAL) : ""),
@@ -7543,9 +7569,10 @@ async function empAbrir() {
       h("td", {}, h("button", { type: "button", className: "sec", disabled: empDados.faltaTabela, onclick: () => rhEmpEditar(e) }, "Dados"), " ",
         h("button", { type: "button", className: "sec", onclick: () => empRenomear(e) }, "Renomear"), " ",
         h("button", { type: "button", className: "sec", onclick: () => empExcluir(e) }, "Excluir")));
-  }) : [h("tr", {}, h("td", { colSpan: 7 }, "Nenhuma empresa cadastrada. Adicione a primeira acima."))]));
+  }) : [h("tr", {}, h("td", { colSpan: 7 }, "Nenhuma outra empresa cadastrada."))]));
 }
 let empAtual = "";
+$("#egnova").onclick = () => egEditar(null);
 function rhEmpEditar(e) {
   empAtual = e; const d = empDados.rh[e] || {}, set = (id, x) => { $(id).value = x || ""; };
   $("#rhemptitulo").textContent = e;
@@ -7769,7 +7796,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.111226-1";
 const NOVIDADES = [
-  ["v2.111226-1", "11/12/2026", ["Apontamento: a barra de rolagem horizontal fica sempre visível no pé da tela.", "Bandeira de atenção: no computador, clique com o botão direito em cima da pessoa; no celular, toque na bandeirinha ao lado do nome. Escreva o motivo. Aparece no Apontamento e nos cartões de Equipes.", "Quem está preso, afastado, de férias ou de baixada aparece com a etiqueta no Apontamento e nos cartões de Equipes, com a data da última situação lançada.", "Engenharia › Empresas: a janela voltou a abrir (a tela travava sem mostrar nada).", "Telas revistas em 10 tamanhos, do celular pequeno ao monitor grande: tabelas largas rolam dentro da caixa no tablet, cabeçalho menor no celular deitado, boletins legíveis no celular, Kick-off alinhado e nomes inteiros em Cadastros.", "Administração: nova aba FÉRIAS E BAIXADA. Mostra o que fazer primeiro, até quando cada pessoa precisa sair de férias, o calendário de quem estará fora e confere as regras da CLT na hora de marcar. Comece respondendo quais férias antigas já foram tiradas e qual é a regra da baixada.", "Cadastros › Pessoas e Administração: quem não está ativo aparece em outra cor, levemente apagado.", "Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
+  ["v2.111226-1", "11/12/2026", ["Administração › Cadastro: novo cadastro único das empresas do grupo (CNPJ, endereço, logotipo, responsáveis e regra da baixada). Ele alimenta pessoas, obras, propostas, relatórios e férias.", "Engenharia: o botão Empresas virou Clientes, e a obra nova já sugere o próximo código de cada empresa.", "Apontamento: a barra de rolagem horizontal fica sempre visível no pé da tela.", "Bandeira de atenção: no computador, clique com o botão direito em cima da pessoa; no celular, toque na bandeirinha ao lado do nome. Escreva o motivo. Aparece no Apontamento e nos cartões de Equipes.", "Quem está preso, afastado, de férias ou de baixada aparece com a etiqueta no Apontamento e nos cartões de Equipes, com a data da última situação lançada.", "Engenharia › Empresas: a janela voltou a abrir (a tela travava sem mostrar nada).", "Telas revistas em 10 tamanhos, do celular pequeno ao monitor grande: tabelas largas rolam dentro da caixa no tablet, cabeçalho menor no celular deitado, boletins legíveis no celular, Kick-off alinhado e nomes inteiros em Cadastros.", "Administração: nova aba FÉRIAS E BAIXADA. Mostra o que fazer primeiro, até quando cada pessoa precisa sair de férias, o calendário de quem estará fora e confere as regras da CLT na hora de marcar. Comece respondendo quais férias antigas já foram tiradas e qual é a regra da baixada.", "Cadastros › Pessoas e Administração: quem não está ativo aparece em outra cor, levemente apagado.", "Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
   ["v2.101226-1", "10/12/2026", ["Administração: nova aba CAIXA para controlar o dinheiro físico. Cada saída registra para quem foi, a obra, a categoria e quem lançou; o saldo é calculado sozinho e há totais por pessoa e por obra.", "Caixa: foto ou PDF do comprovante, compactado e guardado no Google Drive da empresa ou no computador de quem lança, à escolha da pessoa.", "Caixa: o ADMIN escolhe quais usuários podem acessar.", "Celular: tela de Apontamento reorganizada, com cabeçalho de uma linha, ações do dia no botão Ações e Salvar fixo embaixo quando há alteração.", "Celular: o modo escuro automático do aparelho não muda mais as cores do app.", "Computador: a página usa a largura toda da tela; diminuindo o zoom do navegador aparecem mais colunas, como na versão 1.0.", "Logística, Mapa: a lista abaixo do mapa mostra, sob cada placa, os centros de custo do veículo naquele dia.", "Avisos: contratação, desligamento e preso (Engenharia, Coordenador e Apontador); veículo novo, vendido, com defeito ou na oficina (Engenharia, Coordenador e quem acessa o módulo Administração). O ADMIN recebe todos. O sino no topo guarda os últimos 30 dias.", "Administração: a lista mostrava alguns salários multiplicados por 10 ou por 100; os valores gravados estavam certos.", "Caixa: botão Tipos de pagamento, para cadastrar antes as categorias que aparecem na hora de dar ou colocar dinheiro."]],
   ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar).", "Mapa da frota em ilustração vetorial: carros com vidros escuros, rodas, faróis e sombra; vagas demarcadas e ruas com faixa. Cada veículo mostra o modelo e a placa. A área interna (pátio, oficina e obras da RB) fica separada das obras externas por uma avenida.", "Mapa em três áreas: RB, empresas do grupo (Pátio, Aquasolis, Campo Belo, RGR e Abel Ribeiro) e obras externas; o nome de cada local fica dentro do próprio lote.", "Mapa da frota em 3D de verdade (Three.js, modelos 3D gratuitos da Kenney): carros, picapes, vans e caminhões na cor do cadastro, galpões, contêineres, pórticos e guindastes, com sombras. Arraste para andar, use a rodinha ou dois dedos para aproximar e girar; o 3D só carrega ao abrir a aba MAPA.", "Mapa 3D: veículos com o dobro do tamanho e lotes mais compactos, para ler melhor no celular.", "Apontamento Frota: nova Situação do veículo hoje com três botões (Funcionando, Com defeito, Na oficina). Com defeito o veículo continua trabalhando e ganha uma bandeira de cruz vermelha no mapa; na oficina ele fica indisponível e vai para a oficina do mapa."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],

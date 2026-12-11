@@ -1489,6 +1489,26 @@
       return true;
     }
 
+    // --- Empresas do grupo (Administração › Cadastro): supabase/empresas_grupo.sql; nome, logo e situação ficam em empresas ---
+    if (acao === "getEmpresasGrupo") {
+      const [emp, det] = await Promise.all([sb.from("empresas").select("id,nome,ativa").eq("tipo", "GRUPO").order("nome").then(chk), sb.from("empresas_grupo").select("*")]);
+      const falta = semTabelaEmp(det.error), por = falta ? {} : Object.fromEntries(chk(det).map(r => [r.empresa_id, r]));
+      return { faltaTabela: !!falta, linhas: emp.map(e => {
+        const r = por[e.id] || {};
+        return { ID: e.id, NOME: e.nome || "", ATIVA: e.ativa === false ? "NÃO" : "SIM", SIGLA: r.sigla || "", CNPJ: r.cnpj || "", RAZAO_SOCIAL: r.razao_social || "", IE: r.ie || "", IM: r.im || "", ENDERECO: r.endereco || "",
+          CIDADE_UF: r.cidade_uf || "", TELEFONE: r.telefone || "", EMAIL: r.email || "", RESP_LEGAL: r.resp_legal || "", RESP_TECNICO: r.resp_tecnico || "", CREA: r.crea || "", SINDICATO: r.sindicato || "",
+          CONVENCAO_ATE: iso(r.convencao_ate) || "", BAIXADA_CADA: r.baixada_cada || "", BAIXADA_DIAS: r.baixada_dias || "", PESSOAS: r.nome_pessoas || "" };
+      }) };
+    }
+    if (acao === "salvarEmpresaGrupo") {
+      const [d] = args, p = Object.fromEntries(Object.entries(d).map(([k, v]) => [k.toLowerCase(), v]));
+      const res = await sb.rpc("salvar_empresa_grupo", { p });
+      if (res.error && ["PGRST202", "42883"].includes(res.error.code)) throw err("Empresas do grupo ainda não ativadas no servidor: rode supabase/empresas_grupo.sql no Supabase.");
+      const id = chk(res);
+      await registrarLog("Administração", "salvarEmpresaGrupo", `salvou a empresa do grupo ${d.NOME}`);
+      return id;
+    }
+
     // --- Férias e baixada (Administração): supabase/ferias.sql ---
     const semFerias = e => e && ["PGRST205", "PGRST202", "42P01"].includes(e.code);
     const chkFerias = res => { if (semFerias(res.error)) throw err("Férias e baixada ainda não ativadas no servidor: rode supabase/ferias.sql no Supabase."); return chk(res); };
@@ -1500,12 +1520,12 @@
       const tudo = async q => { const r = []; for (let off = 0; ; off += 1000) { const l = chkFerias(await q().range(off, off + 999)); r.push(...l); if (l.length < 1000) return r; } };
       const [regra, extras, registros, pessoas, rh, primeiro, dias] = await Promise.all([
         sb.from("ferias_regra").select("*").then(chkFerias), sb.from("ferias_pessoas").select("*").then(chkFerias), tudo(() => sb.from("ferias_registros").select("*").order("id")),
-        sb.from("pessoas").select("nome,equipe,funcao,tc,ativo").order("nome").then(chk), sb.from("rh_pessoas").select("nome,data_admissao").then(chk),
+        sb.from("pessoas").select("nome,equipe,funcao,empresa,tc,ativo").order("nome").then(chk), sb.from("rh_pessoas").select("nome,data_admissao").then(chk),
         sb.from("apontamentos").select("data").order("data").limit(1).then(chk),
         situacoes.length ? tudo(() => sb.from("apontamentos").select("nome,data,manha,tarde").or("manha.in." + lista + ",tarde.in." + lista).order("data").order("nome")) : [],
       ]);
       return { regra: { cada: regra[0]?.baixada_cada || null, dias: regra[0]?.baixada_dias || null }, extras: Object.fromEntries(extras.map(r => [r.nome, mapFeriasPessoa(r)])), registros: registros.map(mapFerias),
-        pessoas: pessoas.map(p => ({ nome: p.nome, equipe: p.equipe || "", funcao: p.funcao || "", tc: p.tc || "", ativo: p.ativo !== false })),
+        pessoas: pessoas.map(p => ({ nome: p.nome, equipe: p.equipe || "", funcao: p.funcao || "", empresa: p.empresa || "", tc: p.tc || "", ativo: p.ativo !== false })),
         admissao: Object.fromEntries(rh.map(r => [r.nome, iso(r.data_admissao) || ""])), apontaDesde: primeiro[0] ? iso(primeiro[0].data) : "", dias: dias.map(d => ({ ...d, data: iso(d.data) })) };
     }
     // nos registros de atividade não vai o nome da pessoa: outros perfis leem essa lista

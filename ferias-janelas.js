@@ -143,7 +143,7 @@ function fbRegraBaixada() {
   const itens = fbGente.map(p => ({ p, c: h("input", { type: "checkbox", checked: p.baixada.tem || (!r.cada && usou(p)) }) })); // na primeira vez, sugere quem já teve baixada lançada
   const els = itens.map(i => h("label", {}, i.c, h("span", {}, i.p.nome, ...(usou(i.p) ? [h("small", {}, "já teve baixada")] : []))));
   const busca = h("input", { type: "search", placeholder: "Buscar nome", ariaLabel: "Buscar nome", autocomplete: "off" }); busca.oninput = () => els.forEach((e, i) => { e.hidden = !semAcento(itens[i].p.nome).includes(semAcento(busca.value.trim())); });
-  const f = h("form", {}, h("p", { className: "dica" }, "Copie da convenção coletiva ou do acordo da empresa. Quem tem um combinado diferente pode ser ajustado na ficha."), h("div", { className: "lgcampos" }, h("label", {}, "A cada quantos dias ", cada), h("label", {}, "Quantos dias em casa ", dias)),
+  const f = h("form", {}, h("p", { className: "dica" }, "Copie da convenção coletiva ou do acordo da empresa. Se a empresa tem regra própria em Cadastro › Empresas do grupo, vale a dela. Quem tem um combinado diferente pode ser ajustado na ficha."), h("div", { className: "lgcampos" }, h("label", {}, "A cada quantos dias ", cada), h("label", {}, "Quantos dias em casa ", dias)),
     h("b", {}, "Quem tem direito"), busca, h("div", { className: "fbquem" }, ...els), erro, h("div", { className: "barra fim" }, salvar, fbBotao("Cancelar", () => fechar())));
   f.onsubmit = e => {
     e.preventDefault(); const mudou = itens.filter(i => i.c.checked !== i.p.baixada.tem).map(i => fbExtra(i.p, { baixada: i.c.checked }));
@@ -152,7 +152,7 @@ function fbRegraBaixada() {
   const fechar = fbJanela("Regra da baixada", f);
 }
 function fbDireitoBaixada(p) {
-  const x = fbExtra(p, {}), r = fbDados.regra, erro = fbErro(), salvar = h("button", {}, "Salvar"), tem = h("input", { type: "checkbox", checked: true });
+  const x = fbExtra(p, {}), r = egRegraBaixada(p.empresa, fbDados.regra), erro = fbErro(), salvar = h("button", {}, "Salvar"), tem = h("input", { type: "checkbox", checked: true });
   const cada = h("input", { type: "number", min: 7, max: 365, value: x.baixadaCada || "", placeholder: r.cada ? "geral: " + r.cada : "" }), dias = h("input", { type: "number", min: 1, max: 60, value: x.baixadaDias || "", placeholder: r.dias ? "geral: " + r.dias : "" });
   const f = h("form", {}, h("div", { className: "lgcampos" }, h("label", { className: "chk cheio" }, tem, "Tem direito a baixada"), h("label", {}, "A cada quantos dias ", cada), h("label", {}, "Quantos dias em casa ", dias)), h("p", { className: "dica" }, "Deixe os números em branco para seguir a regra geral."), erro, h("div", { className: "barra" }, salvar, fbBotao("Cancelar", () => fechar())));
   f.onsubmit = e => { e.preventDefault(); fbGravar(erro, salvar, () => api("salvarFeriasPessoas", [{ ...x, baixada: tem.checked, baixadaCada: Number(cada.value) || null, baixadaDias: Number(dias.value) || null }]), "Direito a baixada salvo.", fechar); };
