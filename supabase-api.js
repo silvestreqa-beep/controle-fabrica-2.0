@@ -1475,7 +1475,7 @@
 
     // --- RH: dados das empresas e empreiteiros (tabela rh_empresas, chave = nome da empresa em listas) ---
     const mapEmpRH = r => ({ NOME: r.nome, TIPO: r.tipo || "EMPRESA", DOCUMENTO: r.documento || "", RAZAO_SOCIAL: r.razao_social || "", ENDERECO: r.endereco || "",
-      CIDADE_UF: r.cidade_uf || "", TELEFONE: r.telefone || "", CONTATO: r.contato || "", EMAIL: r.email || "", OBS: r.observacao || "" });
+      CIDADE_UF: r.cidade_uf || "", TELEFONE: r.telefone || "", CONTATO: r.contato || "", EMAIL: r.email || "", OBS: r.observacao || "", LOGO: r.logo || "" });
     const semTabelaEmp = e => e && (e.code === "PGRST205" || e.code === "42P01");
     if (acao === "getEmpresasRH") {
       const res = await sb.from("rh_empresas").select("*");
@@ -1486,10 +1486,11 @@
       const [nome, d] = args;
       const row = { nome: txt(nome), tipo: d.TIPO === "EMPREITEIRO" ? "EMPREITEIRO" : "EMPRESA", documento: txt(String(d.DOCUMENTO || "").replace(/\D/g, "")),
         razao_social: txt(d.RAZAO_SOCIAL), endereco: txt(d.ENDERECO), cidade_uf: txt(d.CIDADE_UF), telefone: txt(d.TELEFONE), contato: txt(d.CONTATO),
-        email: txt(d.EMAIL), observacao: txt(d.OBS), atualizado_em: new Date().toISOString() };
+        email: txt(d.EMAIL), observacao: txt(d.OBS), atualizado_em: new Date().toISOString(), ...(d.LOGO === undefined ? {} : { logo: d.LOGO || null }) };
       if (!row.nome) throw err("Informe a empresa.");
       const res = await sb.from("rh_empresas").upsert(row, { onConflict: "nome" }).select().single();
       if (semTabelaEmp(res.error)) throw err("Dados de empresa ainda não ativados no servidor: rode supabase/rh_empresas.sql no Supabase.");
+      if (res.error?.code === "PGRST204") throw err("Logomarca ainda não ativada no servidor: rode supabase/administrativo.sql no Supabase.");
       await registrarLog("Administração", "salvarEmpresaRH", `atualizou os dados da empresa ${row.nome}`);
       return mapEmpRH(chk(res));
     }

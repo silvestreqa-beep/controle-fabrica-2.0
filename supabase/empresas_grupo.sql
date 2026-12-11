@@ -68,6 +68,10 @@ begin
   update empresas set nome = v_nome, ativa = coalesce((p->>'ativa')::boolean, true),
     logo = case when p ? 'logo' then nullif(p->>'logo', '') else logo end where id = v_id;
 
+  if v_pessoas is null then -- já estava em Empreiteiros ou Outros: mantém esse nome, para ninguém perder a empresa
+    select trim(empresa) into v_pessoas from listas where trim(empresa) = trim(p->>'nome_pessoas') limit 1;
+    if exists (select 1 from empresas_grupo where nome_pessoas = v_pessoas) then raise exception '% já está em outra empresa do grupo.', v_pessoas; end if;
+  end if;
   if v_pessoas is null then -- primeira vez: aproveita o nome que já existe na lista de Pessoas (igual ao nome ou à sigla)
     select trim(empresa) into v_pessoas from listas where lower(trim(empresa)) in (lower(v_nome), lower(coalesce(v_antigo, v_nome)), lower(v_sigla))
       order by lower(trim(empresa)) = lower(v_nome) desc, lower(trim(empresa)) = lower(v_sigla) limit 1;

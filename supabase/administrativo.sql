@@ -55,6 +55,7 @@ begin
 end $$;
 
 -- 4) editar a Administração: dados pessoais, empresas de fora do grupo, férias e caixa
+alter table public.rh_empresas add column if not exists logo text; -- imagem pequena em texto, como em empresas.logo
 drop policy if exists administrativo_editar on public.rh_pessoas;
 create policy administrativo_editar on public.rh_pessoas for all to authenticated using ((select public.adm_pode())) with check ((select public.adm_pode()));
 drop policy if exists administrativo_editar on public.rh_empresas;

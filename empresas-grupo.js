@@ -76,11 +76,12 @@ function egCartao(e) {
     ...(e.CNPJ && falta.length ? [h("small", {}, "Ainda falta: " + falta.join(", ") + ".")] : []),
     h("div", { className: "barra" }, h("button", { type: "button", className: "sec", disabled: egFaltaSql, onclick: () => egEditar(e) }, e.CNPJ ? "Editar" : "Completar")));
 }
-function egEditar(e) {
-  const antes = e || {}, velho = !antes.CNPJ && empDados ? empDados.rh[antes.NOME] || {} : {}; // aproveita o que já estava em Empresas e empreiteiros
-  const ini = { ...antes, RAZAO_SOCIAL: antes.RAZAO_SOCIAL || velho.RAZAO_SOCIAL, CNPJ: egCnpjMasc(antes.CNPJ || velho.DOCUMENTO), ENDERECO: antes.ENDERECO || velho.ENDERECO, CIDADE_UF: antes.CIDADE_UF || velho.CIDADE_UF, TELEFONE: antes.TELEFONE || velho.TELEFONE, EMAIL: antes.EMAIL || velho.EMAIL };
+// de e dados: empresa que já estava em Empreiteiros ou Outros e agora é do grupo; mantém o nome usado em Pessoas
+function egEditar(e, de, dados) {
+  const antes = { ...e, ...(de ? { PESSOAS: de } : {}) }, velho = !antes.CNPJ && empDados ? dados || empDados.rh[antes.NOME] || {} : {}; // aproveita o que já estava em Empresas e empreiteiros
+  const ini = { ...antes, NOME: antes.NOME || de, SIGLA: antes.SIGLA || (/^[A-Z0-9]{2,6}$/.test(de) ? de : ""), LOGO: antes.LOGO || velho.LOGO, RAZAO_SOCIAL: antes.RAZAO_SOCIAL || velho.RAZAO_SOCIAL, CNPJ: egCnpjMasc(antes.CNPJ || (egCnpjValido(velho.DOCUMENTO) ? velho.DOCUMENTO : "")), ENDERECO: antes.ENDERECO || velho.ENDERECO, CIDADE_UF: antes.CIDADE_UF || velho.CIDADE_UF, TELEFONE: antes.TELEFONE || velho.TELEFONE, EMAIL: antes.EMAIL || velho.EMAIL };
   const el = {}, erro = h("div", { className: "lgerro", id: "egerro" }), salvar = h("button", {}, "Salvar empresa"), nomes = [...new Set(empNomes())];
-  erro.setAttribute("role", "alert"); let logo; // undefined = não mexeu
+  erro.setAttribute("role", "alert"); let logo = antes.LOGO ? undefined : velho.LOGO || undefined; // undefined = não mexeu
   const campo = ([k, rotulo, ob, props]) => { el[k] = h("input", { autocomplete: "off", ...props, value: ini[k] || "" }); if (ob) el[k].setAttribute("aria-required", "true"); return h("label", {}, h("span", {}, rotulo, ob ? h("span", { className: "egob" }, " *") : ""), el[k]); };
   const prev = h("img", { className: "enlogo" + (ini.LOGO ? "" : " vazia"), src: ini.LOGO || "", alt: "Logotipo escolhido" }), arq = h("input", { type: "file", accept: "image/png,image/jpeg" });
   const verLogo = v => { logo = v; prev.src = v; prev.classList.toggle("vazia", !v); tirar.hidden = !v; };
@@ -105,9 +106,9 @@ function egEditar(e) {
     if (ruim) { erro.textContent = ruim[1]; el[ruim[0]].focus(); return; }
     salvar.disabled = true; erro.textContent = "";
     try {
-      await api("salvarEmpresaGrupo", { ...d, ID: antes.ID || "", ATIVA: ativa.checked, ...(logo === undefined ? {} : { LOGO: logo }) });
+      await api("salvarEmpresaGrupo", { ...d, ID: antes.ID || "", ATIVA: ativa.checked, ...(de ? { NOME_PESSOAS: de } : {}), ...(logo === undefined ? {} : { LOGO: logo }) });
     } catch (x) { salvar.disabled = false; return lgErro("#egerro", x); }
-    dlg.close(); aviso(d.NOME + " salva."); enEmpresas = null; enLogos = {};
+    dlg.close(); aviso(d.NOME + " salva."); empVista = "GRUPO"; enEmpresas = null; enLogos = {};
     if (!tab.sujo) tab.nome = "";
     cad = await api("getCadastros"); preencher(); await empAbrir();
   };
