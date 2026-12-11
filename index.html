@@ -86,6 +86,22 @@
   .etapas input { width: 9em; min-width: 0; }
   .et { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--borda); border-radius: 12px; padding-left: 8px; background: #e8edf2; }
   .et button { min-height: 28px; padding: 0 8px; border: 0; background: none; }
+  /* sinais da pessoa: situação (férias, afastado...) e bandeirinha de atenção */
+  .pssit { display: inline-block; padding: 1px 8px; border-radius: 10px; border: 1px solid #0003; background: #e8edf2; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .fn .psnome { margin-right: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+  .psband { min-width: 32px; min-height: 32px; padding: 0 6px; border: 1px solid transparent; border-radius: 6px; background: none; color: #64748b; font-size: 18px; line-height: 1; flex: none; }
+  .psband.on { background: #b91c1c; color: #fff; }
+  .eqtopo { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+  .psmot { margin: 2px 0; color: #b91c1c; font-weight: 600; overflow-wrap: anywhere; }
+  .psdlg { width: min(420px, 92vw); } .psdlg label { display: block; margin-top: 10px; }
+  /* barra de rolagem horizontal sempre à vista */
+  #barrah { display: none; position: fixed; bottom: 0; z-index: 15; height: 18px; overflow-x: scroll; overflow-y: hidden; background: #e8edf2; border-top: 1px solid var(--borda); }
+  #barrah.on { display: block; } #barrah > div { height: 1px; }
+  body.combarrah #flutuante { bottom: 30px; }
+  @media print { #barrah { display: none !important; } }
+  :is(#barrah, #eqquadro, #apontamento .rolagem, #cadastros .rolagem, #historico .rolagem)::-webkit-scrollbar { width: 14px; height: 16px; }
+  :is(#barrah, #eqquadro, #apontamento .rolagem, #cadastros .rolagem, #historico .rolagem)::-webkit-scrollbar-track { background: #e8edf2; }
+  :is(#barrah, #eqquadro, #apontamento .rolagem, #cadastros .rolagem, #historico .rolagem)::-webkit-scrollbar-thumb { background: #7b8794; border: 3px solid #e8edf2; border-radius: 8px; }
   .legenda { display: flex; gap: 4px; overflow-x: auto; white-space: nowrap; margin-bottom: 8px; }
   .legenda:empty { display: none; }
   .legenda span { padding: 2px 8px; border-radius: 10px; font-size: 12px; border: 1px solid #0003; }
@@ -654,6 +670,8 @@ header #bavisos { position: relative; display: inline-grid; place-items: center;
     #grade tbody tr.aberto td:nth-child(1) .fn::before { content: "▾"; }
     #grade tbody .fn { justify-content: flex-start; gap: 4px; }
     #grade tbody .fn .salvarlinha { margin-left: auto; }
+    #grade tbody .fn { flex-wrap: wrap; } #grade tbody .psnome { flex: 1 1 5.5em; min-width: 0; overflow-wrap: anywhere; }
+    #grade tbody .pssit { white-space: normal; padding: 1px 6px; } #grade tbody .psband { min-width: 30px; padding: 0 4px; }
     #grade tbody td:nth-child(2) { display: block; grid-area: 2 / 1; font-size: 12px; color: #52606d; }
     #grade tbody td:nth-child(5), #grade #gcab th:nth-child(5) { display: block; grid-area: 1 / 2 / 3 / 3; }
     #grade tbody td:nth-child(8), #grade #gcab th:nth-child(8) { display: block; grid-area: 1 / 3 / 3 / 4; }
@@ -2018,7 +2036,8 @@ dialog::backdrop { background: #0f172a73; }
 <script src="avisos.js?v=v2.101226-1"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.091226-1"></script>
-<script src="supabase-api.js?v=v2.101226-1"></script>
+<script src="pessoas-sinais.js?v=v2.111226-1"></script>
+<script src="supabase-api.js?v=v2.111226-1"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -2554,6 +2573,7 @@ function sync(r) {
   });
   const eq = r._el.EQUIPE, ve = r.EQUIPE || "";
   if (eq) { if (![...eq.options].some(o => o.value === ve)) eq.append(h("option", { value: ve }, ve)); eq.value = ve; }
+  psLinha(r);
   r._tr.classList.toggle("alt", snap(r) !== r._orig);
   r._btn.hidden = snap(r) === r._orig || r._salvando;
   const n = alteradas().length;
@@ -2568,7 +2588,7 @@ function criarLinha(r) {
       r._btn = h("button", { type: "button", className: "salvarlinha", title: "Salvar só esta pessoa", onclick: () => salvarLinha(r) }, "Salvar");
       // na lista do celular, tocar no nome abre/fecha os detalhes (no PC a classe não muda nada)
       return h("td", { onclick: e => { if (!e.target.closest("button")) r._tr.classList.toggle("aberto"); } },
-        h("span", { className: "fn" }, r.NOME || "", r._btn));
+        h("span", { className: "fn" }, r._band = h("span", {}), h("span", { className: "psnome" }, r.NOME || "", r._situ = h("span", {})), r._btn));
     }
     const roAp = visitante() || coordOuEnc();
     if (c === "EQUIPE") {
@@ -2650,7 +2670,8 @@ async function carregar() {
   const data = $("#data").value;
   if (!data) return aviso("Escolha a data.", true);
   aviso("Carregando...");
-  const dia = await api("getDia", data);
+  const [dia, ultimas] = await Promise.all([api("getDia", data), psCarregar(data, false)]);
+  psDoDia = ultimas;
   const porNome = Object.fromEntries(dia.map(l => [l.NOME, l]));
   // quem não está ativo só aparece (e conta) nos dias em que tem apontamento lançado (regra do usuário, 03/12/2026)
   const ativos = cad.pessoas.filter(p => p.ATIVO !== "NÃO");
@@ -2744,6 +2765,7 @@ async function salvar() {
 }
 
 $("#bcarregar").onclick = carregar;
+psLigarBarra();
 $("#bant").onclick = copiarAnterior;
 $("#bmt").onclick = manhaTarde;
 $("#bpres").onclick = marcarPresente;
@@ -3354,7 +3376,8 @@ const eqLista = l => { const n = eqNome(l.EQUIPE); return n in eqs.lmap ? eqs.lm
 
 async function abrirEquipes() {
   if (!eqPend()) { // com pendências (voltou de outra aba sem descartar) mantém o que está na tela
-    const [p, l] = await Promise.all([api("getTabela", "Pessoas"), api("getTabela", "Listas")]);
+    const [p, l, ultimas] = await Promise.all([api("getTabela", "Pessoas"), api("getTabela", "Listas"), psCarregar(hoje, true)]);
+    psDeHoje = ultimas;
     eqs = { pessoas: p.linhas, pcab: p.cabecalho, listas: l.linhas, lcab: l.cabecalho, novas: [], mov: {}, lmap: {} };
   }
   desenharEquipes();
@@ -3424,13 +3447,13 @@ function eqArrastar(ev, i, card, alca) {
 }
 
 function eqCartao(i, cols, q) {
-  const p = eqs.pessoas[i];
+  const p = eqs.pessoas[i], sit = psSituacao("", "", psDeHoje[p.NOME], cad?.situacoes);
   const alca = h("span", { className: "eqalca", title: "Arrastar para outra equipe", textContent: "⠿" });
   const sel = h("select", { title: "Mover para…", "aria-label": "Mover " + (p.NOME || "") + " para…" }, h("option", { value: "" }, "Mover para…"),
     ...cols.map((e, k) => h("option", { value: String(k) }, e || "Sem equipe")));
   sel.onchange = () => { if (sel.value !== "") eqMover(i, cols[sel.value]); };
   const card = h("div", { className: "eqcard" + (i in eqs.mov ? " alt" : ""), hidden: !!q && !eqNome(p.NOME).toLowerCase().includes(q) },
-    alca, h("div", { className: "eqinfo" }, h("b", {}, p.NOME || ""), h("div", {}, p["FUNÇÃO"] || "", " ", ...(p.TC ? [h("span", { className: "eqtc" }, p.TC)] : [])), sel));
+    alca, h("div", { className: "eqinfo" }, h("div", { className: "eqtopo" }, h("b", {}, p.NOME || ""), psBandeira(p.NOME)), ...(sit ? [psEtiqueta(sit)] : []), ...psMotivo(p.NOME), h("div", {}, p["FUNÇÃO"] || "", " ", ...(p.TC ? [h("span", { className: "eqtc" }, p.TC)] : [])), sel));
   alca.onpointerdown = e => eqArrastar(e, i, card, alca);
   return card;
 }
@@ -7663,9 +7686,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v2.101226-2";
+const VERSAO = "v2.111226-1";
 const NOVIDADES = [
-  ["v2.101226-2", "10/12/2026", ["Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
+  ["v2.111226-1", "11/12/2026", ["Apontamento: a barra de rolagem horizontal fica sempre visível no pé da tela.", "Bandeira de atenção: toque na bandeirinha ao lado do nome e escreva o motivo. Aparece no Apontamento e nos cartões de Equipes.", "Quem está preso, afastado, de férias ou de baixada aparece com a etiqueta no Apontamento e nos cartões de Equipes, com a data da última situação lançada.", "Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
   ["v2.101226-1", "10/12/2026", ["Administração: nova aba CAIXA para controlar o dinheiro físico. Cada saída registra para quem foi, a obra, a categoria e quem lançou; o saldo é calculado sozinho e há totais por pessoa e por obra.", "Caixa: foto ou PDF do comprovante, compactado e guardado no Google Drive da empresa ou no computador de quem lança, à escolha da pessoa.", "Caixa: o ADMIN escolhe quais usuários podem acessar.", "Celular: tela de Apontamento reorganizada, com cabeçalho de uma linha, ações do dia no botão Ações e Salvar fixo embaixo quando há alteração.", "Celular: o modo escuro automático do aparelho não muda mais as cores do app.", "Computador: a página usa a largura toda da tela; diminuindo o zoom do navegador aparecem mais colunas, como na versão 1.0.", "Logística, Mapa: a lista abaixo do mapa mostra, sob cada placa, os centros de custo do veículo naquele dia.", "Avisos: contratação, desligamento e preso (Engenharia, Coordenador e Apontador); veículo novo, vendido, com defeito ou na oficina (Engenharia, Coordenador e quem acessa o módulo Administração). O ADMIN recebe todos. O sino no topo guarda os últimos 30 dias.", "Administração: a lista mostrava alguns salários multiplicados por 10 ou por 100; os valores gravados estavam certos.", "Caixa: botão Tipos de pagamento, para cadastrar antes as categorias que aparecem na hora de dar ou colocar dinheiro."]],
   ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar).", "Mapa da frota em ilustração vetorial: carros com vidros escuros, rodas, faróis e sombra; vagas demarcadas e ruas com faixa. Cada veículo mostra o modelo e a placa. A área interna (pátio, oficina e obras da RB) fica separada das obras externas por uma avenida.", "Mapa em três áreas: RB, empresas do grupo (Pátio, Aquasolis, Campo Belo, RGR e Abel Ribeiro) e obras externas; o nome de cada local fica dentro do próprio lote.", "Mapa da frota em 3D de verdade (Three.js, modelos 3D gratuitos da Kenney): carros, picapes, vans e caminhões na cor do cadastro, galpões, contêineres, pórticos e guindastes, com sombras. Arraste para andar, use a rodinha ou dois dedos para aproximar e girar; o 3D só carrega ao abrir a aba MAPA.", "Mapa 3D: veículos com o dobro do tamanho e lotes mais compactos, para ler melhor no celular.", "Apontamento Frota: nova Situação do veículo hoje com três botões (Funcionando, Com defeito, Na oficina). Com defeito o veículo continua trabalhando e ganha uma bandeira de cruz vermelha no mapa; na oficina ele fica indisponível e vai para a oficina do mapa."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],

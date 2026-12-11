@@ -97,6 +97,7 @@
     ATIVO: r.ativo === false ? "NÃO" : "SIM",
     "DESLIGADO EM": iso(r.desligado_em),
   });
+  const mapAtencaoOut = a => ({ motivo: a.motivo, por: a.criado_por, em: a.criado_em });
   const mapPessoaIn = r => ({
     nome: String(r.NOME || "").trim(),
     equipe: txt(r.EQUIPE),
@@ -730,6 +731,40 @@
         if (rem.length) chk(await sb.from("atividades").delete().in("atividade", rem));
       }
       await registrarLog("Cadastros", "salvarTabela", `atualizou cadastro de ${nome}`);
+      return true;
+    }
+
+    // --- Sinais das pessoas (última situação e bandeira de atenção) ---
+    if (acao === "getSinaisPessoas") {
+      const [ate, dias] = args, d = new Date(ate + "T12:00:00");
+      d.setDate(d.getDate() - dias);
+      const de = d.toLocaleDateString("sv-SE");
+      const ultimas = async () => {
+        const todas = [];
+        for (let off = 0; ; off += 1000) {
+          const lote = chk(await sb.from("apontamentos").select("nome,data,manha,tarde").gte("data", de).lte("data", ate).order("data", { ascending: false }).order("nome").range(off, off + 999));
+          todas.push(...lote);
+          if (lote.length < 1000) return todas.map(l => ({ ...l, data: iso(l.data) }));
+        }
+      };
+      const bandeiras = async () => {
+        const pode = await sb.rpc("atencao_pode");
+        if (pode.error && ["PGRST202", "42883"].includes(pode.error.code)) return null; // SQL ainda não rodado: sem bandeiras
+        if (!chk(pode)) return null;
+        return Object.fromEntries(chk(await sb.from("pessoas_atencao").select("*")).map(a => [a.nome, mapAtencaoOut(a)]));
+      };
+      const [linhas, atencao] = await Promise.all([ultimas(), bandeiras()]);
+      return { linhas, atencao };
+    }
+    if (acao === "salvarAtencao") {
+      const [nome, motivo] = args;
+      const r = chk(await sb.from("pessoas_atencao").upsert({ nome, motivo }, { onConflict: "nome" }).select().single());
+      await registrarLog("Apontamento", "salvarAtencao", "colocou ou alterou uma bandeira de atenção"); // sem nome nem motivo: outros perfis leem as atividades
+      return mapAtencaoOut(r);
+    }
+    if (acao === "excluirAtencao") {
+      chk(await sb.from("pessoas_atencao").delete().eq("nome", args[0]));
+      await registrarLog("Apontamento", "excluirAtencao", "tirou uma bandeira de atenção");
       return true;
     }
 
