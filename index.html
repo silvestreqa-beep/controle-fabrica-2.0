@@ -8095,7 +8095,7 @@ const NOVIDADES = [
 ];
 function abrirNovidades() {
   const fechar = h("button", { type: "button" }, "Fechar");
-  const d = h("dialog", { className: "pergunta novidades" }, h("h3", {}, "Novidades"),
+  const d = h("dialog", { className: "pergunta novidades" }, h("h3", { tabIndex: -1, autofocus: true, style: "outline: none" }, "Novidades"), // foco no título: no Fechar, a janela abria rolada no fim
     ...NOVIDADES.map(([v, dt, itens]) => h("div", {}, h("b", {}, v + " — " + dt), h("ul", {}, ...itens.map(t => h("li", {}, t))))),
     h("div", { className: "barra" }, fechar));
   fechar.onclick = () => { d.close(); d.remove(); };
