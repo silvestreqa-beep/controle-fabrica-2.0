@@ -473,6 +473,37 @@
 #cxarqinfo:empty, #cxondebox[hidden] { display: none; }
 .cxlocal small { display: block; color: #52606d; overflow-wrap: anywhere; white-space: normal; }
 .lgcond { margin: 6px 0 2px; }
+/* Férias e baixada: --c = cor forte, --f = fundo claro de cada situação */
+.ruim { --c: #b91c1c; --f: #fdeaea; } .atento { --c: #9a4d00; --f: #fff3df; } .bom { --c: #136c34; --f: #e4f6ea; } .azul { --c: #1d4ed8; --f: #e6edfd; } .neutro { --c: #52606d; --f: #eceff3; }
+.fbnums { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+button.fbnum { display: grid; gap: 1px; justify-items: start; text-align: left; padding: 8px 12px; border: 1px solid var(--borda); border-left: 5px solid var(--c); border-radius: 10px; background: #fff; color: #1f2933; white-space: normal; font-weight: 600; }
+.fbnum b { font-size: 26px; line-height: 1.1; color: var(--c); } .fbnum small { color: #52606d; font-weight: 400; } .fbnum.zero b { color: #7b8794; } .fbnum.zero { border-left-color: var(--borda); } .fbnum.on { background: var(--f); border-color: var(--c); }
+.fbselo { display: inline-block; padding: 1px 9px; border-radius: 999px; background: var(--f); color: var(--c); font-size: 12px; font-weight: 700; white-space: nowrap; } .fbselos { display: flex; flex-wrap: wrap; gap: 4px; }
+.fbpasso { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 0 0 10px; padding: 12px 14px; border: 1px solid #b9ccf5; border-radius: 12px; background: #eef3fe; } .fbpasso > div { flex: 1 1 280px; } .fbpasso p { margin: 2px 0 0; max-width: 75ch; }
+.fbgrupo { margin: 16px 0 6px; color: var(--c); } .fblista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap: 8px; }
+.fblista li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 12px; background: #fff; border: 1px solid var(--borda); border-left: 5px solid var(--c); border-radius: 10px; } .fblista li > div { display: grid; gap: 1px; min-width: 0; } .fblista li > button { flex: none; } .fblista p { margin: 0; } .fblista small { color: #52606d; }
+button.fbnome { all: unset; cursor: pointer; font-weight: 700; color: #1d4ed8; overflow-wrap: anywhere; } button.fbnome:hover { text-decoration: underline; } button.fbnome:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.fbvazio { padding: 22px; text-align: center; color: #52606d; background: #fff; border: 1px dashed var(--borda); border-radius: 12px; }
+.fbgrade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+button.fbcartao { display: grid; gap: 4px; align-content: start; justify-items: start; text-align: left; white-space: normal; font-weight: 400; padding: 10px 12px; background: #fff; color: #1f2933; border: 1px solid var(--borda); border-left: 5px solid var(--c); border-radius: 12px; } .fbcartao:hover { border-color: var(--c); } .fbcartao small { color: #52606d; } .fbbx { padding-top: 4px; border-top: 1px solid var(--borda); width: 100%; }
+.fbcal { padding: 0 0 6px; } .fblin { display: grid; grid-template-columns: 220px minmax(640px, 1fr); border-bottom: 1px solid #e5eaf0; min-width: max-content; } .fbcal .fbnome { position: sticky; left: 0; z-index: 3; box-sizing: border-box; padding: 6px 10px; background: #fff; border-right: 1px solid var(--borda); white-space: normal; width: 220px; font-size: 13px; } .fbcal .fbnome small { display: block; color: #52606d; font-weight: 400; }
+.fbtrilho { position: relative; min-height: 34px; } .fbcab .fbtrilho span { position: absolute; top: 8px; padding-left: 6px; font-weight: 700; text-transform: capitalize; } .fbcab, .fbcab .fbnome { background: #eef2f6; } .fbcont .fbnome { color: #52606d; font-weight: 600; }
+.fbbarra { position: absolute; top: 7px; height: 20px; box-sizing: border-box; border-radius: 5px; font-size: 12px; line-height: 20px; font-weight: 700; text-align: center; color: #fff; overflow: hidden; } .fbbarra.sem { border-radius: 0; color: #1f2933; }
+.fer { background: #0f766e; } .bax { background: #b45309; } .fbbarra.vista, .fblegenda .vista { background-image: repeating-linear-gradient(45deg, #fff5 0 4px, transparent 4px 8px); } .fblegenda .vista { background-color: #52606d; }
+.fbtrilho i { position: absolute; top: 0; bottom: 0; width: 0; } .fbmes { border-left: 1px solid #e1e7ee; } .fbhoje { border-left: 2px solid #1d4ed8; z-index: 2; } .fblimite { border-left: 3px dashed #b91c1c; }
+.fblegenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-size: 13px; } .fblegenda span { display: flex; align-items: center; gap: 6px; } .fblegenda i { width: 18px; height: 12px; border-radius: 3px; } .fblegenda .lim { width: 0; height: 16px; border-radius: 0; border-left: 3px dashed #b91c1c; }
+.fbetapas { display: grid; grid-template-columns: 1fr 1fr .7fr; gap: 4px; margin: 8px 0 12px; } .fbetapas div { padding: 10px 14px; display: grid; gap: 2px; align-content: start; } .fbetapas .a { background: #dbe7f3; border-radius: 10px 0 0 10px; } .fbetapas .b { background: #cdeedd; } .fbetapas .c { background: #fbd5d5; border-radius: 0 10px 10px 0; }
+.fbregra { background: #fff; border: 1px solid var(--borda); border-radius: 10px; margin-bottom: 6px; padding: 0 14px; max-width: 900px; } .fbregra summary { padding: 11px 0; font-weight: 700; cursor: pointer; } .fbregra p { margin: 0 0 10px; max-width: 75ch; } .fbregra table { width: auto; margin-bottom: 12px; } #fbcorpo > p { max-width: 80ch; }
+.fbdlg { box-sizing: border-box; width: min(620px, 96vw); max-width: 96vw; max-height: 92dvh; overflow-y: auto; } .fbdlg .fbtit { display: block; font-size: 18px; } .fbdlg select, .fbdlg input[type=search] { width: 100%; margin: 4px 0; box-sizing: border-box; } .fbdlg button.cxlink { min-height: 34px; padding: 0 4px; border: 0; background: none; color: #1d4ed8; text-decoration: underline; text-align: left; white-space: normal; }
+.fbfrase { padding: 8px 10px; border-radius: 8px; background: var(--f); margin: 4px 0 10px; } .fbper { border: 1px solid var(--borda); border-left: 5px solid var(--c); border-radius: 10px; padding: 8px 12px !important; margin: 10px 0 !important; } .fbper p { margin: 4px 0; } .fbpertit { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; align-items: center; }
+.fbprog { display: flex; align-items: center; gap: 10px; } .fbprog div { flex: 1; height: 10px; border-radius: 5px; background: #e1e7ee; overflow: hidden; } .fbprog i { display: block; height: 100%; background: #0f766e; }
+.fbpartes, .fbconf { list-style: none; margin: 6px 0; padding: 0; } .fbpartes li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #e5eaf0; } .fbpartes small, .fbconf small { display: block; color: #52606d; }
+.fbconf li { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid #e5eaf0; }
+.fbatalhos { display: flex; flex-wrap: wrap; gap: 6px; } .fbres { margin: 10px 0; padding: 8px 12px; border-radius: 10px; background: #f4f6f8; } .fbres dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 0 0 6px; } .fbres dt { color: #52606d; } .fbres dd { margin: 0; font-weight: 700; } .fbres p { margin: 4px 0; } .fbres p:is(.ruim, .atento, .bom) { color: var(--c); }
+.fbquem { max-height: 34dvh; overflow-y: auto; border: 1px solid var(--borda); border-radius: 8px; margin: 6px 0; } .fbquem label { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 10px; margin: 0; border-bottom: 1px solid #eef2f6; } .fbquem input { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; } .fbquem small { display: block; color: #9a4d00; }
+.fbdlg .barra.fim { position: sticky; bottom: -16px; background: #fff; margin: 0; padding: 8px 0; }
+@media (max-width: 1100px) { .fbnums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .fbnums { grid-template-columns: 1fr 1fr; } .fblin { grid-template-columns: 130px minmax(560px, 1fr); } .fbcal .fbnome { width: 130px; font-size: 12px; } .fblista li { flex-direction: column; align-items: stretch; } .fbetapas { grid-template-columns: 1fr; } .fbetapas div { border-radius: 8px !important; } .fbconf li { grid-template-columns: 1fr; } }
 /* AVISOS */
 header #bavisos { position: relative; display: inline-grid; place-items: center; width: 40px; min-height: 36px; padding: 0; }
 #bavisos[hidden] { display: none; }
@@ -885,6 +916,9 @@ dialog::backdrop { background: #0f172a73; }
 #titulo:not(:empty)::before { content: "· "; }
 #apsalvar { display: inline-flex; gap: 10px; align-items: center; }
 
+/* pessoa não ativa: fundo acinzentado e conteúdo levemente translúcido */
+:is(#ctabela, #admtabela) tr.inativo td { background: #e6dfe6; }
+#admtabela tr.inativo td { color: #1f293399; } #ctabela tr.inativo :is(input, select) { opacity: .6; background: #f3eef3; } #ctabela tr.inativo :is(input, select):focus { opacity: 1; }
 #ctabela td:first-child input { min-width: 17em; } #ctabela td select { min-width: 11em; }
 #xdlg .barra select { flex: 1 1 40%; min-width: 0; } #xdlg input[type=date] { width: 100%; min-width: 0; }
 #qlilista { display: block; overflow-x: auto; }
@@ -893,6 +927,7 @@ dialog::backdrop { background: #0f172a73; }
 @media (pointer: coarse) { /* alvo confortável para o dedo */
   :is(.eqacoes, .lgcard) button.sec, button.lgpbtn, .cxtab button.cxlink { min-height: 34px; }
   #rodape .link { min-height: 34px; padding: 0 8px; }
+  .fblista button.fbnome { padding: 4px 0; }
 }
 @media (max-width: 700px) {
   .lgdatabar input { max-width: none; }
@@ -999,6 +1034,7 @@ dialog::backdrop { background: #0f172a73; }
     <button data-aba="cmpropostas" data-mod="comercial">PROPOSTAS</button>
     <button data-aba="cmkickoff" data-mod="comercial">KICK-OFF</button>
     <button data-aba="administracao" data-admin data-mod="administracao">ADMINISTRAÇÃO</button>
+    <button data-aba="admferias" data-admin data-mod="administracao">FÉRIAS E BAIXADA</button>
     <button data-aba="admcadastro" data-admin data-mod="administracao">CADASTRO</button>
     <button data-aba="admcaixa" data-mod="administracao">CAIXA</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
@@ -1772,6 +1808,17 @@ dialog::backdrop { background: #0f172a73; }
     </form>
   </dialog>
 </section>
+<section id="admferias" hidden>
+  <p class="dica" id="fbaviso" role="alert" hidden></p>
+  <div class="fbnums" id="fbnums"></div>
+  <div class="barra" id="fbabas">
+    <button type="button" data-v="fazer">O que fazer</button>
+    <button type="button" class="sec" data-v="calendario">Calendário</button>
+    <button type="button" class="sec" data-v="pessoas">Pessoas</button>
+    <button type="button" class="sec" data-v="regras">Entenda as regras</button>
+  </div>
+  <div id="fbcorpo"></div>
+</section>
 <section id="admcaixa" hidden>
   <div class="barra">
     <button type="button" id="cxsaida">− Dar dinheiro</button>
@@ -2060,6 +2107,9 @@ dialog::backdrop { background: #0f172a73; }
 <script src="frota.js"></script>
 <script src="frota-mapa.js?v=v2.091226-2"></script>
 <script src="caixa.js?v=v2.101226-1"></script>
+<script src="ferias.js?v=v2.111226-1"></script>
+<script src="ferias-tela.js?v=v2.111226-1"></script>
+<script src="ferias-janelas.js?v=v2.111226-1"></script>
 <script src="avisos.js?v=v2.101226-1"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.091226-1"></script>
@@ -2431,6 +2481,7 @@ function mostrar(id) {
   if (id === "administracao") admAbrir();
   if (id === "admcadastro") empAbrir();
   if (id === "admcaixa") cxAbrir();
+  if (id === "admferias") fbAbrir();
   if (id === "planejamento") plAbrir();
   if (id === "cmpropostas" || id === "cmkickoff") cmAbrir(id);
   if (id === "dashboard" && !dUlt) dashboard();
@@ -3324,6 +3375,7 @@ function ordenarCad() {
   tab.cab.forEach((c, i) => $("#ccab").children[i].textContent = c + seta(tab.ord, c));
 }
 
+const marcarInativo = l => l._tr.classList.toggle("inativo", tab.nome === "Pessoas" && l.ATIVO === "NÃO");
 function desenharTabela() {
   $("#ccab").replaceChildren(...tab.cab.map(c => h("th", {}, c)), h("th", {}));
   $("#cfil").replaceChildren(...tab.cab.map(c => {
@@ -3343,7 +3395,7 @@ function desenharTabela() {
     const e = o ? h("select", {}, ...["", ...o()].map(x => h("option", { value: x }, x))) : h("input", { type: "text" });
     if (o && ![...e.options].some(x => x.value === (l[c] || ""))) e.append(h("option", { value: l[c] }, l[c]));
     e.value = l[c] || "";
-    e.oninput = () => { l[c] = e.value; tab.sujo = true; };
+    e.oninput = () => { l[c] = e.value; tab.sujo = true; if (c === "ATIVO") marcarInativo(l); };
     if (tab.nome === "Obras" && c === "CÓDIGO") { // só uma dica: quem valida é o servidor
       e.placeholder = "000-EMP-AAAA";
       const dica = () => { const v = e.value.trim(); e.title = e.style.outline = ""; if (v && !/^\d{3}-[A-Z]{2,6}-\d{4}$/.test(v)) { e.style.outline = "2px solid #d97706"; e.title = "Formato esperado: 000-EMP-AAAA"; } };
@@ -3361,6 +3413,7 @@ function desenharTabela() {
       if (await confirmar(msg)) { tab.linhas.splice(tab.linhas.indexOf(l), 1); tab.sujo = true; desenharTabela(); aviso(tab.nome === "Pessoas" && !l._novo ? "Clique em Salvar para confirmar a exclusão." : ""); }
     },
   })))));
+  tab.linhas.forEach(marcarInativo);
   ordenarCad();
   filtrarTabela();
 }
@@ -7592,7 +7645,7 @@ function admDesenhar() {
     return h("th", {}, s);
   }));
   $("#admcorpo").replaceChildren(...admTab.linhas.map(l => {
-    const tr = h("tr", { tabIndex: 0, style: "cursor:pointer", onclick: () => admEditar(l._p) },
+    const tr = h("tr", { tabIndex: 0, className: admDeslig(l._p) ? "inativo" : "", style: "cursor:pointer", onclick: () => admEditar(l._p) },
       ...ADM_COLS.map(c => h("td", {}, l[c])));
     tr.onkeydown = e => { if (e.key === "Enter") admEditar(l._p); };
     return (l._tr = tr);
@@ -7716,7 +7769,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.111226-1";
 const NOVIDADES = [
-  ["v2.111226-1", "11/12/2026", ["Apontamento: a barra de rolagem horizontal fica sempre visível no pé da tela.", "Bandeira de atenção: no computador, clique com o botão direito em cima da pessoa; no celular, toque na bandeirinha ao lado do nome. Escreva o motivo. Aparece no Apontamento e nos cartões de Equipes.", "Quem está preso, afastado, de férias ou de baixada aparece com a etiqueta no Apontamento e nos cartões de Equipes, com a data da última situação lançada.", "Engenharia › Empresas: a janela voltou a abrir (a tela travava sem mostrar nada).", "Telas revistas em 10 tamanhos, do celular pequeno ao monitor grande: tabelas largas rolam dentro da caixa no tablet, cabeçalho menor no celular deitado, boletins legíveis no celular, Kick-off alinhado e nomes inteiros em Cadastros.", "Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
+  ["v2.111226-1", "11/12/2026", ["Apontamento: a barra de rolagem horizontal fica sempre visível no pé da tela.", "Bandeira de atenção: no computador, clique com o botão direito em cima da pessoa; no celular, toque na bandeirinha ao lado do nome. Escreva o motivo. Aparece no Apontamento e nos cartões de Equipes.", "Quem está preso, afastado, de férias ou de baixada aparece com a etiqueta no Apontamento e nos cartões de Equipes, com a data da última situação lançada.", "Engenharia › Empresas: a janela voltou a abrir (a tela travava sem mostrar nada).", "Telas revistas em 10 tamanhos, do celular pequeno ao monitor grande: tabelas largas rolam dentro da caixa no tablet, cabeçalho menor no celular deitado, boletins legíveis no celular, Kick-off alinhado e nomes inteiros em Cadastros.", "Administração: nova aba FÉRIAS E BAIXADA. Mostra o que fazer primeiro, até quando cada pessoa precisa sair de férias, o calendário de quem estará fora e confere as regras da CLT na hora de marcar. Comece respondendo quais férias antigas já foram tiradas e qual é a regra da baixada.", "Cadastros › Pessoas e Administração: quem não está ativo aparece em outra cor, levemente apagado.", "Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
   ["v2.101226-1", "10/12/2026", ["Administração: nova aba CAIXA para controlar o dinheiro físico. Cada saída registra para quem foi, a obra, a categoria e quem lançou; o saldo é calculado sozinho e há totais por pessoa e por obra.", "Caixa: foto ou PDF do comprovante, compactado e guardado no Google Drive da empresa ou no computador de quem lança, à escolha da pessoa.", "Caixa: o ADMIN escolhe quais usuários podem acessar.", "Celular: tela de Apontamento reorganizada, com cabeçalho de uma linha, ações do dia no botão Ações e Salvar fixo embaixo quando há alteração.", "Celular: o modo escuro automático do aparelho não muda mais as cores do app.", "Computador: a página usa a largura toda da tela; diminuindo o zoom do navegador aparecem mais colunas, como na versão 1.0.", "Logística, Mapa: a lista abaixo do mapa mostra, sob cada placa, os centros de custo do veículo naquele dia.", "Avisos: contratação, desligamento e preso (Engenharia, Coordenador e Apontador); veículo novo, vendido, com defeito ou na oficina (Engenharia, Coordenador e quem acessa o módulo Administração). O ADMIN recebe todos. O sino no topo guarda os últimos 30 dias.", "Administração: a lista mostrava alguns salários multiplicados por 10 ou por 100; os valores gravados estavam certos.", "Caixa: botão Tipos de pagamento, para cadastrar antes as categorias que aparecem na hora de dar ou colocar dinheiro."]],
   ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar).", "Mapa da frota em ilustração vetorial: carros com vidros escuros, rodas, faróis e sombra; vagas demarcadas e ruas com faixa. Cada veículo mostra o modelo e a placa. A área interna (pátio, oficina e obras da RB) fica separada das obras externas por uma avenida.", "Mapa em três áreas: RB, empresas do grupo (Pátio, Aquasolis, Campo Belo, RGR e Abel Ribeiro) e obras externas; o nome de cada local fica dentro do próprio lote.", "Mapa da frota em 3D de verdade (Three.js, modelos 3D gratuitos da Kenney): carros, picapes, vans e caminhões na cor do cadastro, galpões, contêineres, pórticos e guindastes, com sombras. Arraste para andar, use a rodinha ou dois dedos para aproximar e girar; o 3D só carrega ao abrir a aba MAPA.", "Mapa 3D: veículos com o dobro do tamanho e lotes mais compactos, para ler melhor no celular.", "Apontamento Frota: nova Situação do veículo hoje com três botões (Funcionando, Com defeito, Na oficina). Com defeito o veículo continua trabalhando e ganha uma bandeira de cruz vermelha no mapa; na oficina ele fica indisponível e vai para a oficina do mapa."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],

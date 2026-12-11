@@ -1489,6 +1489,56 @@
       return true;
     }
 
+    // --- Férias e baixada (Administração): supabase/ferias.sql ---
+    const semFerias = e => e && ["PGRST205", "PGRST202", "42P01"].includes(e.code);
+    const chkFerias = res => { if (semFerias(res.error)) throw err("Férias e baixada ainda não ativadas no servidor: rode supabase/ferias.sql no Supabase."); return chk(res); };
+    const mapFerias = r => ({ id: r.id, nome: r.nome, tipo: r.tipo, inicio: iso(r.inicio), dias: r.dias, abono: r.abono || 0, periodo: iso(r.periodo) || "", avisoEm: iso(r.aviso_em) || "", pagoEm: iso(r.pago_em) || "", por: r.criado_por || "" });
+    const mapFeriasPessoa = r => ({ contarDesde: iso(r.contar_desde) || "", faltas: r.faltas || {}, baixada: !!r.baixada, baixadaCada: r.baixada_cada || null, baixadaDias: r.baixada_dias || null });
+    if (acao === "getFerias") {
+      const [situacoes] = args; // nomes das situações do Apontamento que interessam (férias, baixada e falta)
+      const lista = "(" + situacoes.map(s => '"' + s.replace(/["\\]/g, "\\$&") + '"').join(",") + ")";
+      const tudo = async q => { const r = []; for (let off = 0; ; off += 1000) { const l = chkFerias(await q().range(off, off + 999)); r.push(...l); if (l.length < 1000) return r; } };
+      const [regra, extras, registros, pessoas, rh, primeiro, dias] = await Promise.all([
+        sb.from("ferias_regra").select("*").then(chkFerias), sb.from("ferias_pessoas").select("*").then(chkFerias), tudo(() => sb.from("ferias_registros").select("*").order("id")),
+        sb.from("pessoas").select("nome,equipe,funcao,tc,ativo").order("nome").then(chk), sb.from("rh_pessoas").select("nome,data_admissao").then(chk),
+        sb.from("apontamentos").select("data").order("data").limit(1).then(chk),
+        situacoes.length ? tudo(() => sb.from("apontamentos").select("nome,data,manha,tarde").or("manha.in." + lista + ",tarde.in." + lista).order("data").order("nome")) : [],
+      ]);
+      return { regra: { cada: regra[0]?.baixada_cada || null, dias: regra[0]?.baixada_dias || null }, extras: Object.fromEntries(extras.map(r => [r.nome, mapFeriasPessoa(r)])), registros: registros.map(mapFerias),
+        pessoas: pessoas.map(p => ({ nome: p.nome, equipe: p.equipe || "", funcao: p.funcao || "", tc: p.tc || "", ativo: p.ativo !== false })),
+        admissao: Object.fromEntries(rh.map(r => [r.nome, iso(r.data_admissao) || ""])), apontaDesde: primeiro[0] ? iso(primeiro[0].data) : "", dias: dias.map(d => ({ ...d, data: iso(d.data) })) };
+    }
+    // nos registros de atividade não vai o nome da pessoa: outros perfis leem essa lista
+    if (acao === "salvarFeriasRegra") {
+      const [cada, dias] = args;
+      chkFerias(await sb.from("ferias_regra").upsert({ id: 1, baixada_cada: cada, baixada_dias: dias }, { onConflict: "id" }));
+      await registrarLog("Administração", acao, "alterou a regra da baixada"); return true;
+    }
+    if (acao === "salvarFeriasPessoas") { // [{ nome, ...extra }]
+      const linhas = args[0].map(p => ({ nome: p.nome, contar_desde: p.contarDesde || null, faltas: p.faltas || {}, baixada: !!p.baixada, baixada_cada: p.baixadaCada || null, baixada_dias: p.baixadaDias || null }));
+      chkFerias(await sb.from("ferias_pessoas").upsert(linhas, { onConflict: "nome" }));
+      await registrarLog("Administração", acao, `atualizou o controle de férias de ${linhas.length} pessoa(s)`); return true;
+    }
+    if (acao === "registrarAusencia") {
+      const a = args[0], ferias = a.tipo === "FERIAS";
+      const r = chkFerias(await sb.from("ferias_registros").insert({ nome: a.nome, tipo: a.tipo, inicio: a.inicio, dias: a.dias, abono: ferias ? a.abono || 0 : 0, periodo: ferias ? a.periodo : null }).select().single());
+      await registrarLog("Administração", acao, ferias ? "registrou férias" : "registrou uma baixada"); return mapFerias(r);
+    }
+    if (acao === "marcarFerias") { // [id, "aviso_em" | "pago_em", data ou ""]
+      const [id, campo, data] = args; if (!["aviso_em", "pago_em"].includes(campo)) throw err("Campo inválido.");
+      chkFerias(await sb.from("ferias_registros").update({ [campo]: data || null }).eq("id", id));
+      await registrarLog("Administração", acao, campo === "aviso_em" ? "marcou o aviso de férias" : "marcou o pagamento de férias"); return true;
+    }
+    if (acao === "excluirAusencia") {
+      chkFerias(await sb.from("ferias_registros").delete().eq("id", args[0]));
+      await registrarLog("Administração", acao, "excluiu um registro de férias ou baixada"); return true;
+    }
+    if (acao === "passarFerias") { // histórico que ficou com o nome antigo de alguém renomeado no cadastro
+      const [de, para] = args;
+      chkFerias(await sb.from("ferias_registros").update({ nome: para }).eq("nome", de));
+      await registrarLog("Administração", acao, "passou um histórico de férias para o nome atual"); return true;
+    }
+
     // --- Caixa físico (Administração › Caixa): supabase/caixa.sql; comprovantes no Google Drive pela função caixa-drive ---
     const semCaixa = e => e && ["PGRST205", "PGRST202", "42P01", "42883"].includes(e.code);
     const chkCaixa = res => { if (semCaixa(res.error)) throw err("Caixa ainda não ativado no servidor: rode supabase/caixa.sql no Supabase."); return chk(res); };
