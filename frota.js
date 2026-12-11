@@ -1,7 +1,10 @@
 // Módulo Logística (frota): regras puras (aluguel imputado, rateio do mês, abas do Excel). Roda no navegador e no Node.
 const SEM_APONTAMENTO = "SEM APONTAMENTO", PATIO = "PÁTIO / PARADO", CUSTO_POS_VENDA = "CUSTO APÓS A VENDA";
 const TIPOS_CUSTO = ["Combustível", "Manutenção", "Pneus", "Seguro", "IPVA/Licenciamento", "Outros"];
-const CATEGORIAS_FROTA = ["Cavalo mecânico", "Carreta", "Caminhão", "Caminhão munck", "Guindaste", "Empilhadeira", "Retroescavadeira", "Veículo leve", "Outro"];
+const CATEGORIAS_FROTA = ["Cavalo mecânico", "Carreta", "Caminhão", "Caminhão munck", "Caminhão betoneira", "Guindaste", "Empilhadeira", "Retroescavadeira", "Veículo leve", "Outro"];
+// texto digitado -> categoria da lista, sem diferenciar maiúsculas nem acentos; "Betoneira", "Munck" e "Cavalo" sozinhos também valem. Fora da lista: undefined
+const _semAc = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
+const categoriaFrota = cat => { const t = _semAc(cat); return CATEGORIAS_FROTA.find(c => _semAc(c) === t) || (/betoneira/.test(t) ? "Caminhão betoneira" : /munck/.test(t) ? "Caminhão munck" : /^cavalo/.test(t) ? "Cavalo mecânico" : /^caminh/.test(t) ? "Caminhão" : undefined); };
 
 // Campos específicos por tipo de equipamento (guardados em DADOS, JSON {chave: valor}): chave -> [rótulo, tipo, opções].
 // Tipos: t texto, s lista (texto), n número >= 0, d data (yyyy-mm-dd). O servidor (FROTA_DADOS em Code.gs) tem as mesmas chaves e tipos: um teste compara.
@@ -25,20 +28,20 @@ const CAMPOS_VENDA = ["dataVenda", "valorVenda", "comprador"];
 const _VEIC = ["chassi", "renavam", "marca", "modelo", "anoModelo", "cor", "combustivel", "kmAtual", "vencLicenciamento", "seguradora", "vencSeguro", "rastreador"];
 const _MAQ = ["numSerie", "horimetro", "capacidade", "combustivelMaq", "validadeLaudo"], _ICAMBO = ["numSerie", "validadeLaudo", "ultimaInspecao"];
 const CAMPOS_POR_CATEGORIA = {
-  "Veículo leve": _VEIC, "Caminhão": _VEIC, "Outro": _VEIC,
+  "Veículo leve": _VEIC, "Caminhão": _VEIC, "Caminhão betoneira": _VEIC, "Outro": _VEIC,
   "Cavalo mecânico": [..._VEIC, "tracao", "cmt"],
   "Carreta": ["chassi", "renavam", "marca", "modelo", "anoModelo", "vencLicenciamento", "seguradora", "vencSeguro", "rastreador", "tipoCarreta", "eixos", "capacidadeCarga", "comprimento"],
   "Caminhão munck": [..._VEIC, "capacidadeTm", "alcanceLanca", ..._ICAMBO], "Guindaste": [..._VEIC, "capacidadeTm", "alcanceLanca", ..._ICAMBO],
   "Empilhadeira": [..._MAQ, "alturaElevacao"], "Retroescavadeira": _MAQ,
 };
 // chaves visíveis para a categoria (sem diferenciar caixa); categoria fora da lista não tem campos
-const camposDaCategoria = cat => CAMPOS_POR_CATEGORIA[CATEGORIAS_FROTA.find(c => c.toLowerCase() === String(cat || "").trim().toLowerCase())] || [];
+const camposDaCategoria = cat => CAMPOS_POR_CATEGORIA[categoriaFrota(cat)] || [];
 // DADOS (texto JSON da planilha) -> objeto; qualquer coisa inválida vira {}
 const dadosDe = v => { try { const o = JSON.parse(v && v.DADOS); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
 // Revisões: lista em DADOS.revisoes [{item, data, uso}] (uso = km, ou horas nas máquinas). Carreta não tem.
 // Cadastro antigo (proxRevisaoData/Km/Horas, uma revisão só) vira a primeira linha ao abrir; ao salvar fica só a lista.
 const _SEM_REVISAO = ["Carreta"];
-const temRevisoes = cat => { const c = CATEGORIAS_FROTA.find(x => x.toLowerCase() === String(cat || "").trim().toLowerCase()); return !!c && !_SEM_REVISAO.includes(c); };
+const temRevisoes = cat => { const c = categoriaFrota(cat); return !!c && !_SEM_REVISAO.includes(c); };
 const unidadeRevisao = cat => (camposDaCategoria(cat).includes("horimetro") ? "h" : "km");
 function revisoesDe(d) {
   if (Array.isArray(d.revisoes)) return d.revisoes.filter(r => r && typeof r === "object").map(r => ({ item: String(r.item || ""), data: String(r.data || ""), uso: r.uso == null ? "" : String(r.uso) }));
@@ -72,14 +75,14 @@ const _ITENS = {
 const _BASE = ["FOTO", "DESCRIÇÃO", "CATEGORIA", "EMPRESA", "IDENT", "ANO", "ALUGUEL MENSAL"];
 const _RODOVIARIO = ["PLACA", "PREÇO FIPE", "AQUISICAO", "d:chassi", "d:renavam", "d:marca", "d:modelo", "d:vencLicenciamento"], _MAQUINA = ["AQUISICAO", "d:numSerie", "d:horimetro"];
 const _CHECK = {
-  "Veículo leve": _RODOVIARIO, "Caminhão": _RODOVIARIO, "Cavalo mecânico": [..._RODOVIARIO, "d:tracao"], "Caminhão munck": [..._RODOVIARIO, "d:capacidadeTm", "d:validadeLaudo"],
+  "Veículo leve": _RODOVIARIO, "Caminhão": _RODOVIARIO, "Caminhão betoneira": _RODOVIARIO, "Cavalo mecânico": [..._RODOVIARIO, "d:tracao"], "Caminhão munck": [..._RODOVIARIO, "d:capacidadeTm", "d:validadeLaudo"],
   "Carreta": ["PLACA", "PREÇO FIPE", "AQUISICAO", "d:chassi", "d:renavam", "d:tipoCarreta", "d:eixos"], // sem marca/modelo
   "Guindaste": ["AQUISICAO", "d:numSerie", "d:capacidadeTm", "d:validadeLaudo"], // não é rodoviário: sem placa/FIPE/renavam/licenciamento
   "Empilhadeira": [..._MAQUINA, "d:validadeLaudo"], "Retroescavadeira": _MAQUINA, "Outro": [],
 };
 function pendenciasVeiculo(v) {
   if (!v || v.ATIVO === "NÃO" || v.ATIVO === "VENDIDO") return null;
-  const cat = CATEGORIAS_FROTA.find(c => c.toLowerCase() === String(v.CATEGORIA || "").trim().toLowerCase()) || "Outro", d = dadosDe(v);
+  const cat = categoriaFrota(v.CATEGORIA) || "Outro", d = dadosDe(v);
   const chaves = [..._BASE.filter(k => k !== "IDENT" || !_CHECK[cat].includes("PLACA")), ..._CHECK[cat]]; // veículo rodoviário já exige a placa: sem "Código ou placa" repetido
   const itens = chaves.map(k => { const [rot, ok] = k.startsWith("d:") ? [CAMPOS_FROTA[k.slice(2)][0], () => _tem(d[k.slice(2)])] : _ITENS[k]; return { chave: k, rotulo: rot, ok: ok(v) }; }).filter(i => i.ok !== null);
   const faltando = itens.filter(i => !i.ok).map(({ chave, rotulo }) => ({ chave, rotulo })), feitos = itens.length - faltando.length;
@@ -314,9 +317,9 @@ function atividadesAbertas(dataISO, apontamentos, veiculos) {
 
 // ---- Resumo da frota no dia (aba RESUMO): onde está cada veículo, em Pesados / Equipamentos / Leves ----
 const ST_OPER = "EM OPERAÇÃO", ST_PARADO = "PARADO", ST_MANUT = "MANUTENÇÃO";
-const _GRUPO = { "cavalo mecânico": "PESADOS", "carreta": "PESADOS", "caminhão": "PESADOS", "caminhão munck": "PESADOS", "veículo leve": "LEVES" };
-const grupoFrota = cat => _GRUPO[String(cat || "").trim().toLowerCase()] || "EQUIPAMENTOS"; // Carreta só aparece sozinha (sem cavalo) em PESADOS
-// Tipo de motorista: pesados (cavalo, carreta, caminhão, munck) pedem PROFISSIONAL; o resto, LEVE. Tipo vazio ou desconhecido conta como LEVE.
+const _GRUPO = { "Cavalo mecânico": "PESADOS", "Carreta": "PESADOS", "Caminhão": "PESADOS", "Caminhão munck": "PESADOS", "Caminhão betoneira": "PESADOS", "Veículo leve": "LEVES" };
+const grupoFrota = cat => _GRUPO[categoriaFrota(cat)] || "EQUIPAMENTOS"; // Carreta só aparece sozinha (sem cavalo) em PESADOS
+// Tipo de motorista: pesados (cavalo, carreta, caminhão, munck, betoneira) pedem PROFISSIONAL; o resto, LEVE. Tipo vazio ou desconhecido conta como LEVE.
 const tipoMotoristaPara = cat => (grupoFrota(cat) === "PESADOS" ? "PROFISSIONAL" : "LEVE");
 const tipoMotorista = m => (m && m.TIPO === "PROFISSIONAL" ? "PROFISSIONAL" : "LEVE");
 // Dois grupos [{tipo, motoristas}] com o tipo preferido primeiro; a ordem dentro de cada grupo é a da lista recebida.
@@ -689,4 +692,4 @@ function derivarColunas(ativ) {
     INICIO: inicio, FIM: topo ? topo.fim : "", FIM_DIA_SEGUINTE: topo && topo.fimDiaSeguinte ? "SIM" : "", STATUS: A.length ? A[A.length - 1].status : "" };
 }
 
-if (typeof module !== "undefined") module.exports = { carretasDoDia, comCarretas, revisoesDe, temRevisoes, unidadeRevisao, atividadesDaLinha, derivarColunas, pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, MAX_MOTORISTAS, listaMotoristas, rotuloMotoristas, opcoesMotorista, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, atividadesAbertas, DIAS_ABERTA, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };
+if (typeof module !== "undefined") module.exports = { categoriaFrota, carretasDoDia, comCarretas, revisoesDe, temRevisoes, unidadeRevisao, atividadesDaLinha, derivarColunas, pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, MAX_MOTORISTAS, listaMotoristas, rotuloMotoristas, opcoesMotorista, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, atividadesAbertas, DIAS_ABERTA, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };

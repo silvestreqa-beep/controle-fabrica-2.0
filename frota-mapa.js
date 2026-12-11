@@ -40,7 +40,7 @@
     if (/guindaste/.test(c)) return "guindaste";
     if (/empilhadeira/.test(c)) return "empilhadeira";
     if (/retro/.test(c)) return "retro";
-    if (/caminh/.test(c)) return "caminhao";
+    if (/caminh|betoneira/.test(c)) return "caminhao";
     const m = MODELOS.find(([, re]) => re.test(t));
     return m ? m[0] : "compacto";
   };

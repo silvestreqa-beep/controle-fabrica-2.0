@@ -650,6 +650,18 @@
       return chk(await sb.from("apontamentos").select("*").eq("data", dataISO).order("nome")).map(mapApontOut);
     }
 
+    // equipes numa data passada: a equipe fica gravada em cada apontamento
+    if (acao === "getEquipesDia") {
+      const [ate, dias] = args, d = new Date(ate + "T12:00:00");
+      d.setDate(d.getDate() - dias);
+      const de = d.toLocaleDateString("sv-SE"), todas = [];
+      for (let off = 0; ; off += 1000) {
+        const lote = chk(await sb.from("apontamentos").select("*").gte("data", de).lte("data", ate).order("data", { ascending: false }).order("nome").range(off, off + 999));
+        todas.push(...lote);
+        if (lote.length < 1000) return todas.map(mapApontOut);
+      }
+    }
+
     if (acao === "salvarDia") {
       const [dataISO, lista] = args;
       const apagar = [], gravar = [], desligados = [];
@@ -1481,11 +1493,13 @@
       await registrarLog("Administração", "salvarEmpresaRH", `atualizou os dados da empresa ${row.nome}`);
       return mapEmpRH(chk(res));
     }
-    if (acao === "renomearEmpresaRH" || acao === "excluirEmpresaRH") {
-      const [nome, novo] = args;
-      const q = acao === "renomearEmpresaRH" ? sb.from("rh_empresas").update({ nome: txt(novo) }) : sb.from("rh_empresas").delete();
-      const res = await q.eq("nome", txt(nome));
-      if (!semTabelaEmp(res.error)) chk(res); // sem a tabela não há dados extras a acompanhar
+    // incluir (de vazio), renomear ou excluir (para vazio) um nome da coluna Empresa de Pessoas, tudo de uma vez no servidor: supabase/administrativo.sql
+    if (acao === "salvarNomeEmpresa") {
+      const [de, para, tipo] = args;
+      const res = await sb.rpc("salvar_nome_empresa", { p_de: txt(de), p_para: txt(para), p_tipo: tipo || null });
+      if (res.error && ["PGRST202", "42883"].includes(res.error.code)) throw err("Cadastro de empresas ainda não atualizado no servidor: rode supabase/administrativo.sql no Supabase.");
+      chk(res);
+      await registrarLog("Administração", "salvarNomeEmpresa", !de ? `incluiu a empresa ${para}` : !para ? `excluiu a empresa ${de}` : `renomeou a empresa ${de} para ${para}`);
       return true;
     }
 

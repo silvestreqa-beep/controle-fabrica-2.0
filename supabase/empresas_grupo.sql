@@ -43,8 +43,8 @@ declare
   v_antigo text;
   v_pessoas text;
 begin
-  if not exists (select 1 from perfis where user_id = auth.uid() and perfil = 'ADMIN' and ativo) then
-    raise exception 'Só o ADMIN cadastra empresas do grupo.' using errcode = '42501';
+  if not exists (select 1 from perfis where user_id = auth.uid() and perfil in ('ADMIN', 'ADMINISTRATIVO') and ativo) then
+    raise exception 'Só o ADMIN e o ADMINISTRATIVO cadastram empresas do grupo.' using errcode = '42501';
   end if;
   if v_nome is null then raise exception 'Informe o nome curto da empresa.'; end if;
   if exists (select 1 from empresas where lower(trim(nome)) = lower(v_nome) and id is distinct from v_id) then

@@ -998,6 +998,7 @@ dialog::backdrop { background: #0f172a73; }
   #apontamento:has(#apsalvar.pendente) { padding-bottom: 90px; }
   body:has(#apontamento:not([hidden]) #apsalvar.pendente) #flutuante { bottom: 84px; }
 }
+  body.sover .svfora { display: none !important; } /* perfil Administrativo: some o que grava (so-leitura.js) */
 </style>
 </head>
 <body>
@@ -1050,9 +1051,9 @@ dialog::backdrop { background: #0f172a73; }
     <button data-aba="planejamento" data-mod="planejamento">PLANEJAMENTO</button>
     <button data-aba="cmpropostas" data-mod="comercial">PROPOSTAS</button>
     <button data-aba="cmkickoff" data-mod="comercial">KICK-OFF</button>
-    <button data-aba="administracao" data-admin data-mod="administracao">ADMINISTRAÇÃO</button>
-    <button data-aba="admferias" data-admin data-mod="administracao">FÉRIAS E BAIXADA</button>
-    <button data-aba="admcadastro" data-admin data-mod="administracao">CADASTRO</button>
+    <button data-aba="administracao" data-gestor data-mod="administracao">ADMINISTRAÇÃO</button>
+    <button data-aba="admferias" data-gestor data-mod="administracao">FÉRIAS E BAIXADA</button>
+    <button data-aba="admcadastro" data-gestor data-mod="administracao">CADASTRO</button>
     <button data-aba="admcaixa" data-mod="administracao">CAIXA</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
   </nav>
@@ -1250,8 +1251,10 @@ dialog::backdrop { background: #0f172a73; }
 </section>
 
 <section id="equipes" hidden>
-  <p class="dica">A equipe nova vale para os próximos apontamentos; dias já lançados mantêm a equipe da época.</p>
+  <p class="dica" id="eqdica" aria-live="polite"></p>
   <div class="barra">
+    <label>Equipes em <input type="date" id="eqdata"></label>
+    <button class="sec" id="eqhoje" hidden>Voltar para hoje</button>
     <input type="search" id="eqbusca" placeholder="Buscar nome">
     <button class="sec" id="eqnova">+ Nova equipe</button>
     <button class="sec" id="eqdesfazer">Desfazer alterações</button>
@@ -1301,7 +1304,7 @@ dialog::backdrop { background: #0f172a73; }
   <form class="barra" id="fnovo">
     <input id="unome" placeholder="Novo usuário" autocomplete="off" autocapitalize="none" required>
     <input id="usenha" type="password" placeholder="Senha inicial" autocomplete="new-password" required>
-    <select id="uperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option></select>
+    <select id="uperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option></select>
     <input id="ufoto" type="file" accept="image/*" hidden>
     <div id="ufotoprev" class="avatar-prev" style="width:32px;height:32px;font-size:15px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#e2e8f0" hidden>👤</div>
     <button type="button" class="sec" id="ufotobtn">Foto (opcional)</button>
@@ -1314,7 +1317,7 @@ dialog::backdrop { background: #0f172a73; }
   </table></div>
   <h3>Convidar</h3>
   <div class="barra">
-    <select id="ivperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option></select>
+    <select id="ivperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option></select>
     <button id="ivgerar">Gerar link de convite</button>
   </div>
   <div class="barra" id="ivcaixa" hidden>
@@ -1531,8 +1534,9 @@ dialog::backdrop { background: #0f172a73; }
         <label>Código <input id="lgvcod" maxlength="30" autocomplete="off" placeholder="opcional se tiver placa"></label>
         <label>Placa <input id="lgvplaca" maxlength="12" autocomplete="off" style="text-transform: uppercase"></label>
         <label class="cheio">Descrição <input id="lgvdesc" maxlength="120" autocomplete="off"></label>
-        <label>Categoria <input id="lgvcat2" list="lgcats" maxlength="60" autocomplete="off"></label>
+        <label>Categoria <input id="lgvcat2" list="lgcats" maxlength="60" autocomplete="off" aria-describedby="lgvgrupo"></label>
         <label>Empresa <input id="lgvemp2" list="lgemps" maxlength="60" autocomplete="off"></label>
+        <small class="dica cheio" id="lgvgrupo"></small>
         <label>Ano <input type="number" id="lgvano" min="1900" max="2100" step="1" inputmode="numeric"></label>
         <label>Preço FIPE (R$) <input type="number" id="lgvfipe" min="0" max="999999999" step="0.01" inputmode="decimal"></label>
         <label>Valor de aquisição (R$) <input type="number" id="lgvvalor" min="0" max="999999999" step="0.01" inputmode="decimal"></label>
@@ -1798,24 +1802,31 @@ dialog::backdrop { background: #0f172a73; }
   </dialog>
 </section>
 <section id="admcadastro" hidden>
-  <h2>Empresas do grupo</h2>
+  <div class="barra" id="empabas" role="group" aria-label="Tipo de empresa">
+    <button type="button" data-v="GRUPO"></button>
+    <button type="button" data-v="EMPREITEIRO"></button>
+    <button type="button" data-v="EMPRESA"></button>
+  </div>
+  <div id="empgrupo">
   <p class="dica">As nossas empresas. Cadastre uma vez só: a empresa aparece em pessoas, obras, propostas, relatórios e férias.</p>
   <p class="dica egfalta" id="egaviso" role="alert" hidden>O cadastro de empresas do grupo ainda não foi ativado no servidor: rode supabase/empresas_grupo.sql no Supabase.</p>
   <div class="barra"><button type="button" id="egnova">+ Nova empresa do grupo</button></div>
   <div class="enlista-emp" id="eglista"></div>
-  <h2>Outras empresas e empreiteiros</h2>
-  <p class="dica">Aparecem na coluna Empresa do cadastro de Pessoas. Use para quem fornece ou paga cada pessoa e não é do grupo (ex.: o empreiteiro dos diaristas).</p>
+  </div>
+  <div id="empfora" hidden>
+  <p class="dica" id="empdica"></p>
   <form class="barra" id="rhempform">
-    <input id="rhempnome" style="min-width: min(22em, 100%)" maxlength="60" autocomplete="off" placeholder="Nome da empresa ou empreiteiro" aria-label="Nome da empresa ou empreiteiro">
+    <input id="rhempnome" style="min-width: min(22em, 100%)" maxlength="60" autocomplete="off" aria-label="Nome">
     <button>Adicionar</button>
   </form>
   <p class="dica" id="empaviso" hidden></p>
-  <div class="rolagem"><table><thead><tr><th>EMPRESA</th><th>TIPO</th><th>CNPJ / CPF</th><th>CIDADE</th><th>TELEFONE</th><th>PESSOAS ATIVAS</th><th></th></tr></thead><tbody id="empcorpo"></tbody></table></div>
+  <div class="rolagem"><table><thead><tr><th>NOME</th><th>CLASSIFICAÇÃO</th><th>CNPJ / CPF</th><th>CIDADE</th><th>TELEFONE</th><th>PESSOAS ATIVAS</th><th></th></tr></thead><tbody id="empcorpo"></tbody></table></div>
+  </div>
   <dialog id="rhempdlg" class="pergunta">
     <form id="empdform">
       <b id="rhemptitulo">Empresa</b>
       <div class="lgcampos">
-        <label>Tipo <select id="rhemptipo"><option value="EMPRESA">Empresa</option><option value="EMPREITEIRO">Empreiteiro</option></select></label>
+        <label>Classificação <select id="rhemptipo"><option value="EMPREITEIRO">Empreiteiro</option><option value="EMPRESA">Outros</option></select></label>
         <label>CNPJ ou CPF <input id="empdoc" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="00.000.000/0000-00"></label>
         <label class="cheio">Razão social <input id="emprazao" maxlength="120" autocomplete="off"></label>
         <label class="cheio">Endereço <input id="empend" maxlength="160" autocomplete="off" placeholder="Rua, número, bairro"></label>
@@ -2133,6 +2144,8 @@ dialog::backdrop { background: #0f172a73; }
 <script src="ferias-tela.js?v=v2.111226-1"></script>
 <script src="empresas-grupo.js?v=v2.111226-1"></script>
 <script src="equipes-a2.js?v=v2.111226-1"></script>
+<script src="equipes-dia.js?v=v2.111226-1"></script>
+<script src="so-leitura.js?v=v2.111226-1"></script>
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
 <script src="avisos.js?v=v2.101226-1"></script>
 <script src="qualidade.js"></script>
@@ -2231,6 +2244,7 @@ async function temNome() {
   return nomeCompleto(eu.nome) || pedirNome();
 }
 async function api(acao, ...args) {
+  if (svRecusa(acao)) { const e = new Error("O perfil Administrativo edita só o módulo Administração. Aqui é só para ver: nada foi salvo."); aviso(e.message, true); throw e; }
   const btnSalvar = ultimoBtn; // a janela do nome troca o último botão clicado
   if (ACAO_GRAVA.test(acao) && !(await temNome())) {
     const e = new Error("Nada foi salvo. Informe seu nome e sobrenome e salve de novo: o que você digitou continua na tela."); aviso(e.message, true); throw e;
@@ -2328,17 +2342,17 @@ async function mostrarApp() {
   document.querySelectorAll("[data-admin]").forEach(e => e.hidden = !admin());
   if (admin()) contarUsuarios();
   document.querySelectorAll("[data-escrita]").forEach(e => e.hidden = visitante());
-  $("#apontamento .barra[data-escrita]").hidden = visitante() || coordOuEnc();
+  $("#apontamento .barra[data-escrita]").hidden = visitante() || coordOuEnc() || administrativo();
   // apontador: em Cadastros só Pessoas (o servidor também barra as outras)
-  [...$("#ctab").options].forEach(o => o.hidden = o.disabled = !admin() && o.value !== "Pessoas");
-  if (!admin() && $("#ctab").value !== "Pessoas") { $("#ctab").value = "Pessoas"; tab.nome = ""; }
+  [...$("#ctab").options].forEach(o => o.hidden = o.disabled = !gestorAdm() && o.value !== "Pessoas");
+  if (!gestorAdm() && $("#ctab").value !== "Pessoas") { $("#ctab").value = "Pessoas"; tab.nome = ""; }
   $("#ola").textContent = "Olá, " + (visitante() ? "visitante" : eu.usuario);
   // ADMIN vê todos os módulos; FROTAS só Logística; QUALIDADE só Qualidade; ENGENHARIA só Engenharia; os demais, Apontamento e Concreto
   document.querySelectorAll(".modcard").forEach(b => b.hidden = !moduloPermitido(b.dataset.modulo));
-  montarDock();
+  montarDock(); svEntrar();
   avisoNome();
   trocarModulo("inicio"); // ao abrir, sempre a tela inicial com os cartões dos módulos
-  if (!admin() && !visitante()) { // usuário liberado no caixa ganha o módulo Administração, só com a aba CAIXA
+  if (!gestorAdm() && !visitante()) { // usuário liberado no caixa ganha o módulo Administração, só com a aba CAIXA
     const dono = eu;
     window.sbApi("possoCaixa").then(pode => { if (eu !== dono) return; eu.caixa = pode; document.querySelector('.modcard[data-modulo="administracao"]').hidden = !pode; montarDock(); }).catch(() => {});
   }
@@ -2528,13 +2542,13 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 let modAtual = "inicio";
 // cor de cada módulo = cor do seu ícone: [destaque escuro (texto branco >= 4,5:1), tom claro]
 const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"], montagem: ["#5b21b6", "#f3e8ff"], administracao: ["#4b5563", "#e5e7eb"] };
-const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? (admin() ? "administracao" : "admcaixa") : modAtual === "planejamento" ? "planejamento" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
+const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? (gestorAdm() ? "administracao" : "admcaixa") : modAtual === "planejamento" ? "planejamento" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
 // quem entra em qual módulo: APONTADOR só Apontamento Diário, FROTAS só Logística, QUALIDADE só Qualidade, MONTAGEM só Montagem, ADMIN em todos, VISITANTE (chefes) leitura
-const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "administracao" ? admin() || !!(eu && eu.caixa) : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
+const moduloPermitido = m => administrativo() || (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "administracao" ? admin() || !!(eu && eu.caixa) : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
 function trocarModulo(m) {
   if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "montagem", "planejamento", "comercial", "administracao"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
-  modAtual = m;
+  modAtual = m; svAplicar();
   const [cor, corClaro] = MODCOR[m];
   document.documentElement.style.setProperty("--cor", cor); document.documentElement.style.setProperty("--cor-claro", corClaro);
   document.querySelector('meta[name="theme-color"]').content = cor;
@@ -2551,7 +2565,7 @@ function trocarModulo(m) {
   if (ini) return mostrar("inicio");
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod || "apontamento";
-    b.hidden = (mod !== "*" && mod !== m) || (b.hasAttribute("data-admin") && !admin()) || ((b.hasAttribute("data-escrita") || b.hasAttribute("data-semvisitante")) && visitante()) || (b.hasAttribute("data-apont-escrita") && coordOuEnc());
+    b.hidden = (mod !== "*" && mod !== m) || (b.hasAttribute("data-admin") && !admin()) || (b.hasAttribute("data-gestor") && !gestorAdm()) || ((b.hasAttribute("data-escrita") || b.hasAttribute("data-semvisitante")) && visitante()) || (b.hasAttribute("data-apont-escrita") && coordOuEnc());
   });
   mostrar(abaDoModulo());
   if (m === "apontamento") {
@@ -2693,7 +2707,7 @@ function criarLinha(r) {
       return h("td", { onclick: e => { if (!e.target.closest("button")) r._tr.classList.toggle("aberto"); } },
         h("span", { className: "fn" }, r._band = h("span", {}), h("span", { className: "psnome" }, r.NOME || "", r._situ = h("span", {})), r._btn));
     }
-    const roAp = visitante() || coordOuEnc();
+    const roAp = soVer() || coordOuEnc();
     if (c === "EQUIPE") {
       const e = h("select", { title: "Equipe neste dia (não muda o cadastro)", "aria-label": "Equipe de " + (r.NOME || "") + " neste dia" },
         h("option", { value: "" }, "Sem equipe"), ...equipesDoCadastro().map(x => h("option", { value: x }, x)));
@@ -3480,6 +3494,7 @@ const eqEquipe = i => i in eqs.mov ? eqs.mov[i] : eqNome(eqs.pessoas[i].EQUIPE);
 const eqLista = l => { const n = eqNome(l.EQUIPE); return n in eqs.lmap ? eqs.lmap[n] : n; };
 
 async function abrirEquipes() {
+  edHoje();
   if (!eqPend()) { // com pendências (voltou de outra aba sem descartar) mantém o que está na tela
     const [p, l, ultimas] = await Promise.all([api("getTabela", "Pessoas"), api("getTabela", "Listas"), psCarregar(hoje, true)]);
     psDeHoje = ultimas;
@@ -3565,6 +3580,7 @@ function eqCartao(i, cols, q) {
 }
 
 function desenharEquipes() {
+  if (edPassado()) return edDesenhar();
   const q = $("#eqbusca").value.trim().toLowerCase();
   const nomes = eqTodas().sort((a, b) => a.localeCompare(b, "pt-BR"));
 
@@ -3602,6 +3618,8 @@ async function eqSalvar() {
 }
 
 $("#eqbusca").oninput = desenharEquipes;
+$("#eqdata").onchange = () => edMudar($("#eqdata").value);
+$("#eqhoje").onclick = () => edMudar(hoje);
 $("#eqdesfazer").onclick = () => { eqZerar(); desenharEquipes(); };
 $("#eqsalvar").onclick = eqSalvar;
 $("#eqnova").onclick = async () => {
@@ -3692,21 +3710,23 @@ $("#cpng").onclick = () => {
 };
 // Equipes: pessoas ativas com a equipe que está na tela (inclui mudanças ainda não salvas)
 function equipesTabela() {
+  if (edPassado()) return edTabela();
   const cabecalho = [...eqs.pcab.filter(c => c !== "EQUIPE"), "EQUIPE"];
   return { cabecalho, linhas: eqs.pessoas.map((p, i) => ({ ...p, EQUIPE: eqEquipe(i) })).filter(p => p.ATIVO !== "NÃO") };
 }
-const equipesPronto = () => (eqs.pessoas.length ? true : (aviso("Abra as equipes antes de exportar.", true), false));
-$("#eqxlsx").onclick = () => { if (equipesPronto()) baixarXlsx([tabelaXlsx("Equipes", equipesTabela())], `Equipes_${arquivoHoje()}.xlsx`); };
+const equipesPronto = () => ((edPassado() ? edLinhas : eqs.pessoas).length ? true : (aviso("Abra as equipes antes de exportar.", true), false));
+const arquivoEquipes = () => (edDia || hoje).replace(/-/g, "");
+$("#eqxlsx").onclick = () => { if (equipesPronto()) baixarXlsx([tabelaXlsx("Equipes", equipesTabela())], `Equipes_${arquivoEquipes()}.xlsx`); };
 $("#eqpng").onclick = async () => { // folha A2 para imprimir, com o quadro inteiro (a busca não esconde ninguém)
   if (!equipesPronto()) return;
   const pessoas = equipesTabela().linhas.map(p => ({ nome: eqNome(p.NOME), funcao: eqNome(p["FUNÇÃO"]), tc: eqNome(p.TC), equipe: p.EQUIPE })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  const equipes = [...eqTodas(), ""].map(nome => ({ nome, pessoas: pessoas.filter(p => p.equipe === nome) })).filter(e => e.nome || e.pessoas.length);
+  const equipes = [...(edPassado() ? new Set(pessoas.map(p => p.equipe).filter(Boolean)) : eqTodas()), ""].map(nome => ({ nome, pessoas: pessoas.filter(p => p.equipe === nome) })).filter(e => e.nome || e.pessoas.length);
   if (!equipes.length) return aviso("Nenhuma pessoa ativa para imprimir.", true);
   $("#eqpng").disabled = true; aviso("Montando a folha A2…");
   await new Promise(r => setTimeout(r, 50)); // deixa o aviso aparecer antes do desenho, que ocupa a tela por um instante
   try {
-    const url = URL.createObjectURL(await eaGerar(equipes, await LOGO.decode().then(() => LOGO, () => null), br(hoje)));
-    baixarPng(`Equipes_A2_${arquivoHoje()}.png`, url); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    const url = URL.createObjectURL(await eaGerar(equipes, await LOGO.decode().then(() => LOGO, () => null), br(edDia || hoje)));
+    baixarPng(`Equipes_A2_${arquivoEquipes()}.png`, url); setTimeout(() => URL.revokeObjectURL(url), 60000);
     aviso("Folha A2 baixada. Para imprimir: papel A2, paisagem, tamanho real.");
   } catch (x) { aviso(x.message, true); }
   finally { $("#eqpng").disabled = false; }
@@ -3984,7 +4004,7 @@ function lgDesenhar() {
   // sugestões de Local / destino: os já usados nos meses carregados e no dia em edição
   $("#lglocais").replaceChildren(...[...new Set([...Object.values(lgMeses).flat().map(a => a.LOCAL), ...Object.values(lgLinhas).map(l => l.local)].map(x => String(x || "").trim()).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, "pt-BR")).map(x => h("option", { value: x })));
-  $("#lglista").replaceChildren(...(vs.length ? lgPorGrupo(vs, visitante() ? lgCartaoLeitura : lgCartao) : [h("p", { className: "dica" }, "Nenhum veículo ativo. Cadastre em CADASTRO.")]));
+  $("#lglista").replaceChildren(...(vs.length ? lgPorGrupo(vs, soVer() ? lgCartaoLeitura : lgCartao) : [h("p", { className: "dica" }, "Nenhum veículo ativo. Cadastre em CADASTRO.")]));
   lgResumoDia();
 }
 function lgResumoDia() {
@@ -4241,7 +4261,7 @@ const lgMarca = (e, a, id) => (e.setAttribute(a, id), e);
 const lgCorCad = p => (p.pct < 50 ? "#dc2626" : p.pct < 100 ? "#d97706" : "#16a34a");
 const lgTxtPend = i => "sem " + (i.chave === "ALUGUEL MENSAL" ? "aluguel" : i.chave === "AQUISICAO" ? "aquisição" : i.rotulo.replace(/\s*\(.*\)/, "").toLowerCase()).replace("preço fipe", "FIPE");
 function lgBanners() {
-  if (visitante()) return; // cadastro incompleto é assunto de quem edita
+  if (soVer()) return; // cadastro incompleto é assunto de quem edita
   const r = resumoPendencias(lgDados.veiculos);
   ["#lgban1", "#lgban2"].forEach(id => {
     const el = $(id); clearTimeout(el._t);
@@ -4450,7 +4470,7 @@ function lgQuitadosAviso(mes) {
     h("ul", {}, ...qs.map(v => h("li", {}, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : "") + " · " + (mesQuitacao(v) === mes ? "último mês de cobrança: " + brMes(mes) : "quitado em " + brMes(mesQuitacao(v))))))] : [];
 }
 ["#lgvvalor", "#lgvalug", "#lgvdata"].forEach(i => { $(i).oninput = lgDerivados; });
-$("#lgvcat2").oninput = () => { $("#lgvdica").style.fontWeight = /carreta/i.test($("#lgvcat2").value) ? "700" : ""; lgDadosForm(); };
+$("#lgvcat2").oninput = () => { const c = $("#lgvcat2").value.trim(); $("#lgvgrupo").textContent = c ? "Vai aparecer em: " + LG_GRUPOS.find(([g]) => g === grupoFrota(c))[1] : "Escolha na lista: ela define se entra como Pesado, Equipamento ou Leve."; $("#lgvdica").style.fontWeight = /carreta/i.test($("#lgvcat2").value) ? "700" : ""; lgDadosForm(); };
 function lgEditarVeic(v) {
   v = v || {};
   lgVId = v.ID || ""; lgFotoAtual = v.FOTO || ""; lgDadosVeic = { ...dadosPeca(v) }; lgDadosVeic.revisoes = revisoesDe(lgDadosVeic);
@@ -4848,12 +4868,12 @@ async function lgRdaCarregar(d) {
     manual = await api("getRDA", d);
   }
   if (req !== lgRdaReq) return;
-  lgRdaD = montarRDA(d, { veiculos: lgDados.veiculos, linhasDia: rows, anteriores: ant, usuario: visitante() ? "" : (eu && eu.usuario) || "", manual });
+  lgRdaD = montarRDA(d, { veiculos: lgDados.veiculos, linhasDia: rows, anteriores: ant, usuario: soVer() ? "" : (eu && eu.usuario) || "", manual });
   lgRdaD.fotosOcorrencias = manual.fotosOcorrencias || {}; // { idDaOcorrência: [{ id, foto }] }, gravadas na hora (não dependem do Salvar RDA)
   lgRdaD.salvas = new Set(lgRdaD.ocorrencias.map(o => o.id).filter(Boolean)); // só ocorrência já salva no servidor aceita foto
   lgRdaD.ocorrencias.forEach(o => { o.id = o.id || lgOcId(); }); // ocorrências antigas ainda sem id
   lgRdaDia = d; lgRdaSujo = false; lgRdaDesenhar();
-  $("#lgrda_info").textContent = (manual.existe ? "RDA salvo em " + br(d) + ". Partes automáticas recalculadas dos apontamentos." : "Preenchido automaticamente com os apontamentos de " + br(d) + (visitante() ? "." : ". Complete as seções 3 a 5 e salve.")) + " (" + rows.length + " apontamentos)";
+  $("#lgrda_info").textContent = (manual.existe ? "RDA salvo em " + br(d) + ". Partes automáticas recalculadas dos apontamentos." : "Preenchido automaticamente com os apontamentos de " + br(d) + (soVer() ? "." : ". Complete as seções 3 a 5 e salve.")) + " (" + rows.length + " apontamentos)";
 }
 // -- fotos das ocorrências (até 3 cada; gravadas na hora no servidor, sem mexer no que está digitado no relatório) --
 const lgOcId = () => "oc_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -4945,7 +4965,7 @@ function lgCampoVeic(it, sujo) {
 }
 function lgRdaDesenhar() {
   const r = lgRdaD; if (!r) return;
-  const ro = visitante(); // chefes: só leitura, texto no lugar dos campos
+  const ro = soVer(); // chefes: só leitura, texto no lugar dos campos
   const sujo = () => { lgRdaSujo = true; };
   const txt = (v, tipo) => h("span", {}, tipo === "date" && v ? br(v) : v || "");
   const inp = (o, k, props = {}) => { if (ro) return txt(o[k], props.type); const e = h("input", { value: o[k] || "", maxLength: 200, ...props }); e.oninput = () => { o[k] = e.value; sujo(); }; return e; };
@@ -5050,7 +5070,7 @@ async function rdfCarregar(d) {
   const req = ++rdfReq;
   const r = await api("getRDF", d);
   if (req !== rdfReq) return;
-  r.responsavel = r.responsavel || (visitante() ? "" : (eu && (eu.nome || eu.usuario)) || "");
+  r.responsavel = r.responsavel || (soVer() ? "" : (eu && (eu.nome || eu.usuario)) || "");
   r.cargo = r.cargo || (coordenador() ? "Coordenador da Fábrica" : encarregado() ? "Encarregado Geral" : "");
   r.fotos = r.fotos || { enviados: false, naoSeAplica: false, pendentes: false };
   r.fotosOcorrencias = r.fotosOcorrencias || {};
@@ -5058,7 +5078,7 @@ async function rdfCarregar(d) {
   (r.ocorrencias || []).forEach(o => { o.id = o.id || lgOcId(); });
   rdfD = r; rdfDia = d; rdfSujo = false; rdfDesenhar();
   const a = r.auto || {}, ef = a.efetivo || {}, cn = a.concreto || {}, pc = a.pecas || {};
-  $("#rdf_info").textContent = (r.existe ? "RDF salvo em " + br(d) + ". Efetivo, concreto e peças atualizados automaticamente." : "Novo RDF de " + br(d) + (visitante() ? "." : ". Preencha as seções da fábrica e salve."))
+  $("#rdf_info").textContent = (r.existe ? "RDF salvo em " + br(d) + ". Efetivo, concreto e peças atualizados automaticamente." : "Novo RDF de " + br(d) + (soVer() ? "." : ". Preencha as seções da fábrica e salve."))
     + ` (${ef.presM || 0}/${ef.prevM || 0} pres. M · ${fmtM3(cn.volume || 0, 2)} m³ · ${pc.total || 0} peças)`;
 }
 async function rdfMudarDia(d) {
@@ -5079,7 +5099,7 @@ function rdfResumo(r) {
 }
 function rdfDesenhar() {
   const r = rdfD; if (!r) return;
-  const ro = visitante();
+  const ro = soVer();
   const sujo = () => { rdfSujo = true; };
   const txt = (v, tipo) => h("span", {}, tipo === "date" && v ? br(v) : v || "");
   const inp = (o, k, props = {}) => { if (ro) return txt(o[k], props.type); const e = h("input", { value: o[k] || "", maxLength: 200, ...props }); e.oninput = () => { o[k] = e.value; sujo(); }; return e; };
@@ -5864,7 +5884,7 @@ async function acaoUsuario(usuario, perfil, ativo, senha, ok, foto) {
 async function listarUsuarios() {
   const l = await api("listarUsuarios");
   $("#ucorpo").replaceChildren(...l.map(u => {
-    const p = h("select", {}, ...["APONTADOR", "COORDENADOR", "ENCARREGADO", "MONTAGEM", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA", "PLANEJAMENTO"].map(x => h("option", { value: x }, x)));
+    const p = h("select", {}, ...["APONTADOR", "COORDENADOR", "ENCARREGADO", "MONTAGEM", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA", "PLANEJAMENTO", "ADMINISTRATIVO"].map(x => h("option", { value: x }, x)));
     p.value = u.perfil;
     p.onchange = () => acaoUsuario(u.usuario, p.value, u.ativo, "", "Perfil de " + u.usuario + " alterado.");
     const alterna = h("button", { className: "sec", onclick: () => acaoUsuario(u.usuario, u.perfil, !u.ativo, "", u.usuario + (u.ativo ? " desativado." : " ativado.")) }, u.ativo ? "Desativar" : "Ativar");
@@ -6970,7 +6990,7 @@ async function mtRdoCarregar(d, obra) {
   const req = ++mtRdoReq;
   const r = await api("getMontagemRDO", d, obra);
   if (req !== mtRdoReq) return;
-  r.responsavel = r.responsavel || (visitante() ? "" : (eu && (eu.nome || eu.usuario)) || "");
+  r.responsavel = r.responsavel || (soVer() ? "" : (eu && (eu.nome || eu.usuario)) || "");
   r.fotos = r.fotos || { enviados: false, naoSeAplica: false, pendentes: false };
   r.fotosOcorrencias = r.fotosOcorrencias || {};
   r.salvas = new Set((r.ocorrencias || []).map(o => o.id).filter(Boolean));
@@ -7050,7 +7070,7 @@ function mtImportarFrota(r) {
 }
 function mtRdoDesenhar() {
   const r = mtRdoD; if (!r) return;
-  const ro = visitante();
+  const ro = soVer();
   const sujo = () => { mtRdoSujo = true; mtRdoAtualizaResumo(); };
   const txt = (v, tipo) => h("span", {}, tipo === "date" && v ? br(v) : v == null ? "" : String(v));
   const inp = (o, k, props = {}, onExtra = null) => {
@@ -7440,7 +7460,7 @@ $("#mthe_png").onclick = () => {
 // -- 4. OBRAS MONTAGEM --
 function mtObrasDesenhar() {
   if (!mtCtx) return;
-  const f = $("#mto_filtro").value, q = $("#mto_busca").value.trim().toUpperCase(), ro = visitante();
+  const f = $("#mto_filtro").value, q = $("#mto_busca").value.trim().toUpperCase(), ro = soVer();
   const ls = mtCtx.obras.filter(o => (f === "todas" || o.TEM_MONTAGEM)
     && (!q || [o["ABREVIAÇÃO"], o.NOME, o.LOCAL, o.CONTRATANTE, o.CLIENTE_FINAL].some(x => String(x || "").toUpperCase().includes(q))));
   $("#mto_info").textContent = `${mtObrasHabilitadas().length} obra(s) com serviço de montagem ativo · ${ls.length} exibida(s).`;
@@ -7563,30 +7583,52 @@ const empMascDoc = v => {
 };
 const empNomes = () => [...new Set(empDados.listas.map(l => eqNome(l.EMPRESA)).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 const empUso = e => empDados.pessoas.filter(p => p.ATIVO !== "NÃO" && eqNome(p.EMPRESA) === e).length;
+const EMP_FORA = { // abas de quem não é do grupo: [rótulo, explicação, exemplo]
+  EMPREITEIRO: ["Empreiteiros", "Quem fornece mão de obra. Aparecem na coluna Empresa do cadastro de Pessoas.", "Nome do empreiteiro"],
+  EMPRESA: ["Outros", "Empresas que não são do grupo nem empreiteiros. Aparecem na coluna Empresa do cadastro de Pessoas.", "Nome da empresa"],
+};
+let empVista = "GRUPO";
+const empTipo = e => (empDados.rh[e]?.TIPO === "EMPREITEIRO" ? "EMPREITEIRO" : "EMPRESA");
+$("#empabas").onclick = ev => { const b = ev.target.closest("button"); if (b && empDados) { empVista = b.dataset.v; empDesenharLista(); } };
 async function empAbrir() {
-  $("#empcorpo").replaceChildren(h("tr", {}, h("td", { colSpan: 3 }, "Carregando…")));
+  $("#empcorpo").replaceChildren(h("tr", {}, h("td", { colSpan: 7 }, "Carregando…")));
   const [l, p, r] = await Promise.all([api("getTabela", "Listas"), api("getTabela", "Pessoas"), api("getEmpresasRH")]);
   empDados = { listas: l.linhas, lcab: l.cabecalho, pessoas: p.linhas, pcab: p.cabecalho, rh: Object.fromEntries(r.linhas.map(x => [x.NOME, x])), faltaTabela: r.faltaTabela };
   await egAbrir();
   $("#empaviso").hidden = !r.faltaTabela;
   $("#empaviso").textContent = "CNPJ, endereço e demais dados ainda não estão ativados no servidor: rode supabase/rh_empresas.sql no Supabase. Os nomes já funcionam.";
-  const nomes = empNomes().filter(n => !egLista.some(e => e.PESSOAS === n)); // as do grupo ficam nos cartões de cima
+  empDesenharLista();
+}
+async function empClassificar(e, tipo) {
+  try { empDados.rh = { ...empDados.rh, [e]: await api("salvarEmpresaRH", e, { ...empDados.rh[e], TIPO: tipo }) }; aviso(e + " agora está em " + EMP_FORA[tipo][0] + "."); } catch (x) { /* api() já avisou */ }
+  empDesenharLista();
+}
+function empDesenharLista() {
+  const fora = empNomes().filter(n => !egLista.some(e => e.PESSOAS === n)), nomes = fora.filter(n => empTipo(n) === empVista), grupo = empVista === "GRUPO"; // as do grupo têm cartões próprios
+  $("#empabas").querySelectorAll("button").forEach(b => {
+    const v = b.dataset.v, on = v === empVista;
+    b.textContent = v === "GRUPO" ? "Empresas do grupo (" + egLista.length + ")" : EMP_FORA[v][0] + " (" + fora.filter(n => empTipo(n) === v).length + ")";
+    b.className = on ? "" : "sec"; b.setAttribute("aria-pressed", String(on));
+  });
+  $("#empgrupo").hidden = !grupo; $("#empfora").hidden = grupo;
+  if (grupo) return;
+  $("#empdica").textContent = EMP_FORA[empVista][1]; $("#rhempnome").placeholder = $("#rhempnome").ariaLabel = EMP_FORA[empVista][2];
   $("#empcorpo").replaceChildren(...(nomes.length ? nomes.map(e => {
     const d = empDados.rh[e] || {};
     return h("tr", {}, h("td", {}, h("b", {}, e), d.RAZAO_SOCIAL ? h("div", { className: "dica" }, d.RAZAO_SOCIAL) : ""),
-      h("td", {}, d.TIPO === "EMPREITEIRO" ? "Empreiteiro" : d.TIPO ? "Empresa" : ""), h("td", {}, empMascDoc(d.DOCUMENTO)), h("td", {}, d.CIDADE_UF || ""), h("td", {}, d.TELEFONE || ""),
+      h("td", {}, h("select", { "aria-label": "Classificação de " + e, disabled: empDados.faltaTabela, onchange: ev => empClassificar(e, ev.target.value) }, h("option", { value: "EMPREITEIRO", selected: empVista === "EMPREITEIRO" }, "Empreiteiro"), h("option", { value: "EMPRESA", selected: empVista === "EMPRESA" }, "Outros"))), h("td", {}, empMascDoc(d.DOCUMENTO)), h("td", {}, d.CIDADE_UF || ""), h("td", {}, d.TELEFONE || ""),
       h("td", {}, String(empUso(e))),
       h("td", {}, h("button", { type: "button", className: "sec", disabled: empDados.faltaTabela, onclick: () => rhEmpEditar(e) }, "Dados"), " ",
         h("button", { type: "button", className: "sec", onclick: () => empRenomear(e) }, "Renomear"), " ",
         h("button", { type: "button", className: "sec", onclick: () => empExcluir(e) }, "Excluir")));
-  }) : [h("tr", {}, h("td", { colSpan: 7 }, "Nenhuma outra empresa cadastrada."))]));
+  }) : [h("tr", {}, h("td", { colSpan: 7 }, "Ninguém cadastrado aqui ainda."))]));
 }
 let empAtual = "";
 $("#egnova").onclick = () => egEditar(null);
 function rhEmpEditar(e) {
   empAtual = e; const d = empDados.rh[e] || {}, set = (id, x) => { $(id).value = x || ""; };
   $("#rhemptitulo").textContent = e;
-  $("#rhemptipo").value = d.TIPO === "EMPREITEIRO" ? "EMPREITEIRO" : "EMPRESA";
+  $("#rhemptipo").value = empTipo(e);
   set("#empdoc", empMascDoc(d.DOCUMENTO)); set("#emprazao", d.RAZAO_SOCIAL); set("#empend", d.ENDERECO); set("#empcid", d.CIDADE_UF);
   set("#emptel", d.TELEFONE); set("#empcont", d.CONTATO); set("#empmail", d.EMAIL); set("#rhempobs", d.OBS);
   $("#rhemperro").textContent = ""; $("#rhempdlg").showModal(); $("#empdoc").focus();
@@ -7606,11 +7648,10 @@ $("#empdform").onsubmit = async ev => {
     $("#rhempdlg").close(); await empAbrir(); aviso("Dados de " + empAtual + " salvos.");
   } catch (x) { lgErro("#rhemperro", x); }
 };
-// grava Listas (e Pessoas, ao renomear) e recarrega os cadastros do Apontamento
-async function empGravar(listas, pessoas) {
+// inclui (de vazio), renomeia ou exclui (para vazio) no servidor e recarrega os cadastros do Apontamento
+async function empGravar(de, para, tipo) {
   aviso("Salvando...");
-  await api("salvarTabela", "Listas", listas, empDados.lcab);
-  if (pessoas) await api("salvarTabela", "Pessoas", pessoas, empDados.pcab);
+  await api("salvarNomeEmpresa", de, para, tipo);
   if (!tab.sujo) tab.nome = "";
   cad = await api("getCadastros"); preencher();
   await empAbrir();
@@ -7620,13 +7661,10 @@ $("#rhempform").onsubmit = async ev => {
   ev.preventDefault();
   const n = eqNome($("#rhempnome").value);
   if (!n) return aviso("Digite o nome da empresa.", true);
-  if (empExiste(n)) return aviso("Essa empresa já está cadastrada.", true);
-  const ls = empDados.listas.map(l => ({ ...l }));
-  const vaga = ls.find(l => !eqNome(l.EMPRESA)); // 1ª célula vazia da coluna EMPRESA, senão linha nova
-  if (vaga) vaga.EMPRESA = n; else ls.push({ EMPRESA: n });
-  await empGravar(ls);
+  if (empExiste(n)) return aviso("Esse nome já está cadastrado" + (egLista.some(e => egIgual(e.PESSOAS, n)) ? " em Empresas do grupo." : " em " + EMP_FORA[empTipo(empNomes().find(x => egIgual(x, n)))][0] + "."), true);
+  await empGravar("", n, empVista);
   $("#rhempnome").value = "";
-  aviso(n + " adicionada.");
+  aviso(n + " entrou em " + EMP_FORA[empVista][0] + ".");
 };
 async function empRenomear(e) {
   const n = eqNome(await perguntar("Novo nome de " + e + ":", false, true));
@@ -7634,17 +7672,14 @@ async function empRenomear(e) {
   if (n.toLowerCase() !== e.toLowerCase() && empExiste(n)) return aviso("Essa empresa já está cadastrada.", true);
   const uso = empDados.pessoas.filter(p => eqNome(p.EMPRESA) === e).length;
   if (!(await confirmar("Renomear " + e + " para " + n + "?" + (uso ? " " + uso + " pessoa(s) do cadastro passam para o nome novo." : "") + " Os apontamentos já salvos não mudam."))) return;
-  if (empDados.rh[e]) await api("renomearEmpresaRH", e, n);
-  await empGravar(empDados.listas.map(l => eqNome(l.EMPRESA) === e ? { ...l, EMPRESA: n } : l),
-    uso ? empDados.pessoas.map(p => eqNome(p.EMPRESA) === e ? { ...p, EMPRESA: n } : p) : null);
+  await empGravar(e, n);
   aviso("Empresa renomeada.");
 }
 async function empExcluir(e) {
   const uso = empDados.pessoas.filter(p => eqNome(p.EMPRESA) === e).length;
   if (uso) return aviso(uso + " pessoa(s) do cadastro ainda estão em " + e + " (contando inativas). Troque a empresa delas em Cadastros › Pessoas antes de excluir.", true);
   if (!(await confirmar("Excluir a empresa " + e + "?" + (empDados.rh[e] ? " O CNPJ, endereço e demais dados dela também são apagados." : "")))) return;
-  if (empDados.rh[e]) await api("excluirEmpresaRH", e);
-  await empGravar(empDados.listas.map(l => eqNome(l.EMPRESA) === e ? { ...l, EMPRESA: "" } : l));
+  await empGravar(e, "");
   aviso(e + " excluída.");
 }
 
@@ -7806,7 +7841,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.111226-1";
 const NOVIDADES = [
-  ["v2.111226-1", "11/12/2026", ["Equipes: o botão Imagem agora gera uma folha A2 pronta para imprimir, com todas as equipes, função e tipo de contrato de cada pessoa.", "Administração › Cadastro: novo cadastro único das empresas do grupo (CNPJ, endereço, logotipo, responsáveis e regra da baixada). Ele alimenta pessoas, obras, propostas, relatórios e férias.", "Engenharia: o botão Empresas virou Clientes, e a obra nova já sugere o próximo código de cada empresa.", "Apontamento: a barra de rolagem horizontal fica sempre visível no pé da tela.", "Bandeira de atenção: no computador, clique com o botão direito em cima da pessoa; no celular, toque na bandeirinha ao lado do nome. Escreva o motivo. Aparece no Apontamento e nos cartões de Equipes.", "Quem está preso, afastado, de férias ou de baixada aparece com a etiqueta no Apontamento e nos cartões de Equipes, com a data da última situação lançada.", "Engenharia › Empresas: a janela voltou a abrir (a tela travava sem mostrar nada).", "Telas revistas em 10 tamanhos, do celular pequeno ao monitor grande: tabelas largas rolam dentro da caixa no tablet, cabeçalho menor no celular deitado, boletins legíveis no celular, Kick-off alinhado e nomes inteiros em Cadastros.", "Administração: nova aba FÉRIAS E BAIXADA. Mostra o que fazer primeiro, até quando cada pessoa precisa sair de férias, o calendário de quem estará fora e confere as regras da CLT na hora de marcar. Comece respondendo quais férias antigas já foram tiradas e qual é a regra da baixada.", "Cadastros › Pessoas e Administração: quem não está ativo aparece em outra cor, levemente apagado.", "Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
+  ["v2.111226-1", "11/12/2026", ["Novo perfil ADMINISTRATIVO: edita todo o módulo Administração e só visualiza os outros. O link sai em Usuários › Convidar.", "Administração › Cadastro: empresas do grupo, empreiteiros e outros em abas separadas.", "Equipes: escolha uma data passada para ver como eram as equipes naquele dia, com Excel e Imagem.", "Logística: nova categoria Caminhão betoneira, que entra em Pesados. Digitar só Betoneira também funciona.", "Equipes: o botão Imagem agora gera uma folha A2 pronta para imprimir, com todas as equipes, função e tipo de contrato de cada pessoa.", "Administração › Cadastro: novo cadastro único das empresas do grupo (CNPJ, endereço, logotipo, responsáveis e regra da baixada). Ele alimenta pessoas, obras, propostas, relatórios e férias.", "Engenharia: o botão Empresas virou Clientes, e a obra nova já sugere o próximo código de cada empresa.", "Apontamento: a barra de rolagem horizontal fica sempre visível no pé da tela.", "Bandeira de atenção: no computador, clique com o botão direito em cima da pessoa; no celular, toque na bandeirinha ao lado do nome. Escreva o motivo. Aparece no Apontamento e nos cartões de Equipes.", "Quem está preso, afastado, de férias ou de baixada aparece com a etiqueta no Apontamento e nos cartões de Equipes, com a data da última situação lançada.", "Engenharia › Empresas: a janela voltou a abrir (a tela travava sem mostrar nada).", "Telas revistas em 10 tamanhos, do celular pequeno ao monitor grande: tabelas largas rolam dentro da caixa no tablet, cabeçalho menor no celular deitado, boletins legíveis no celular, Kick-off alinhado e nomes inteiros em Cadastros.", "Administração: nova aba FÉRIAS E BAIXADA. Mostra o que fazer primeiro, até quando cada pessoa precisa sair de férias, o calendário de quem estará fora e confere as regras da CLT na hora de marcar. Comece respondendo quais férias antigas já foram tiradas e qual é a regra da baixada.", "Cadastros › Pessoas e Administração: quem não está ativo aparece em outra cor, levemente apagado.", "Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
   ["v2.101226-1", "10/12/2026", ["Administração: nova aba CAIXA para controlar o dinheiro físico. Cada saída registra para quem foi, a obra, a categoria e quem lançou; o saldo é calculado sozinho e há totais por pessoa e por obra.", "Caixa: foto ou PDF do comprovante, compactado e guardado no Google Drive da empresa ou no computador de quem lança, à escolha da pessoa.", "Caixa: o ADMIN escolhe quais usuários podem acessar.", "Celular: tela de Apontamento reorganizada, com cabeçalho de uma linha, ações do dia no botão Ações e Salvar fixo embaixo quando há alteração.", "Celular: o modo escuro automático do aparelho não muda mais as cores do app.", "Computador: a página usa a largura toda da tela; diminuindo o zoom do navegador aparecem mais colunas, como na versão 1.0.", "Logística, Mapa: a lista abaixo do mapa mostra, sob cada placa, os centros de custo do veículo naquele dia.", "Avisos: contratação, desligamento e preso (Engenharia, Coordenador e Apontador); veículo novo, vendido, com defeito ou na oficina (Engenharia, Coordenador e quem acessa o módulo Administração). O ADMIN recebe todos. O sino no topo guarda os últimos 30 dias.", "Administração: a lista mostrava alguns salários multiplicados por 10 ou por 100; os valores gravados estavam certos.", "Caixa: botão Tipos de pagamento, para cadastrar antes as categorias que aparecem na hora de dar ou colocar dinheiro."]],
   ["v2.091226-1", "09/12/2026", ["Login, preferências e cache offline separados da versão 1.0: usar as duas no mesmo aparelho não desloga mais uma pela outra. Será preciso entrar de novo uma vez.", "Usuários (só ADMIN): botão Excluir, que apaga o login de vez; pede o nome digitado para confirmar e os apontamentos já lançados continuam no histórico.", "Perfil APONTADOR: por enquanto acessa só o Apontamento Diário.", "Apontamento Diário: a coluna Equipe agora pode ser trocada em cada dia, sem mudar o cadastro; a aba Equipes continua sendo a formação padrão.", "Dashboard: mostra as equipes do dia (as que tiverem gente apontada), não mais só Elias, Willian e Adilson.", "Visual novo em todos os módulos: abas em formato de ficha, letra mais legível, tabelas que usam a altura da tela e linhas mais baixas no Apontamento (cabe quase o dobro de pessoas).", "Trocar a data já carrega o dia: Apontamento, Resumo, Dashboard e Histórico não precisam mais do botão (ele continua para recarregar).", "Administração: nova aba Cadastro para adicionar, renomear e excluir empresas e empreiteiros (aparecem na coluna Empresa das Pessoas), com CNPJ ou CPF, razão social, endereço, telefone, contato e e-mail.", "Barra de módulos no topo, ao centro: ícones dos módulos liberados para o seu usuário, para trocar de módulo sem voltar ao Início.", "Equipes: cada equipe ganhou Renomear e Excluir (quem estava nela vai para Sem equipe). Vale depois de Salvar; os apontamentos já lançados não mudam.", "Logística: veículo totalmente amortizado gera aviso na ficha e no Resumo do mês; depois da quitação ele não gera mais aluguel imputado para nenhum centro de custo.", "Logística: cada veículo pode ter várias próximas revisões (troca de óleo, pneus, freios...), cada uma com data e km (ou horímetro nas máquinas). Revisão com data passada aparece como alerta no cartão; a revisão única antiga vira \"Revisão geral\".", "Logística: nova aba MAPA com vista de cima em pixel art. Os veículos saem do pátio e vão até o local apontado no dia (ou o último apontado); indisponíveis vão para a oficina. Toque num veículo para ver local, obra e motorista. Por enquanto é só representativo.", "Mapa da frota em pixel art no estilo dos portáteis antigos: cada tipo tem seu desenho (BYD Mini, Gol, Polo, sedã, SUV, picape como Strada e Saveiro, van, cavalo com carreta engatada, caminhão, munck, guindaste, empilhadeira e retro), na cor do cadastro, com balão do modelo ao tocar.", "Mapa da frota em 16 bits, com prédios em 3/4 e um cenário para cada local: RB com galpão de shed, pórtico rolante e peças pré-moldadas; Aquasolis com torres de escoramento e formas metálicas; Vale Verde em campo aberto, com contêineres, pórtico em montagem e guindaste de esteira.", "Mapa da frota em vista isométrica leve, em 3D: placa à mostra em cada veículo, nome do local na esquina do lote, arrastar para andar pelo mapa e tocar no veículo ou na placa para ver os detalhes.", "Carreta do dia no apontamento: no cartão do cavalo, escolha qual carreta estava engatada naquele dia (começa com a do cadastro). Custos, rateio, exportação, RDA e mapa seguem a carreta do dia.", "Correção: ocorrência e ação tomada do apontamento agora são gravadas (antes se perdiam ao salvar).", "Mapa da frota em ilustração vetorial: carros com vidros escuros, rodas, faróis e sombra; vagas demarcadas e ruas com faixa. Cada veículo mostra o modelo e a placa. A área interna (pátio, oficina e obras da RB) fica separada das obras externas por uma avenida.", "Mapa em três áreas: RB, empresas do grupo (Pátio, Aquasolis, Campo Belo, RGR e Abel Ribeiro) e obras externas; o nome de cada local fica dentro do próprio lote.", "Mapa da frota em 3D de verdade (Three.js, modelos 3D gratuitos da Kenney): carros, picapes, vans e caminhões na cor do cadastro, galpões, contêineres, pórticos e guindastes, com sombras. Arraste para andar, use a rodinha ou dois dedos para aproximar e girar; o 3D só carrega ao abrir a aba MAPA.", "Mapa 3D: veículos com o dobro do tamanho e lotes mais compactos, para ler melhor no celular.", "Apontamento Frota: nova Situação do veículo hoje com três botões (Funcionando, Com defeito, Na oficina). Com defeito o veículo continua trabalhando e ganha uma bandeira de cruz vermelha no mapa; na oficina ele fica indisponível e vai para a oficina do mapa."]],
   ["v2.081226-2", "08/12/2026", ["Selo discreto \"2.0\" nos ícones do aplicativo para diferenciar da versão antiga e identificação própria do PWA."]],

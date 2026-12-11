@@ -120,7 +120,7 @@ function cxBuscar(texto) { $("#cxbusca").value = texto; cxDesenhar(); }
 const cxLink = (texto, fn, titulo) => h("button", { type: "button", className: "cxlink", title: titulo || "", onclick: fn }, texto);
 
 function cxLinha(l) {
-  const podeCancelar = !l.cancelado && (admin() || l.por === eu.usuario);
+  const podeCancelar = !l.cancelado && (gestorAdm() || l.por === eu.usuario);
   const anexar = texto => cxLink(texto, () => { cxAnexoId = l.id; $("#cxanexo").click(); });
   const local = l.local && h("div", { className: "cxlocal", title: l.local }, "No computador de " + l.localPor, h("small", {}, l.local));
   const comp = l.comprovante ? cxLink("Ver (" + l.comprovanteKb + " KB)", () => cxVer(l)) : l.cancelado ? local : local ? h("div", {}, local, anexar("Anexar de novo")) : h("span", {}, l.tipo === "SAIDA" ? h("span", { className: "cxfalta" }, "Falta ") : "", anexar("Anexar"));

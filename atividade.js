@@ -1,6 +1,6 @@
 // Painel "O que a equipe fez" (ADMIN e visitante): regras puras. Roda no navegador e no Node (teste/testar_atividade.js).
 // Cada item vem do servidor como {data "yyyy-MM-ddTHH:mm", usuario, perfil, modulo, acao, resumo}.
-const PERFIL_ATIV = { APONTADOR: ["👤", "Apontador"], FROTAS: ["🚛", "Frotas"], QUALIDADE: ["🛡️", "Qualidade"], ENGENHARIA: ["📐", "Engenharia"], MONTAGEM: ["🏗️", "Montagem"], COORDENADOR: ["🏭", "Coordenador"], ENCARREGADO: ["👷", "Encarregado"], ADMIN: ["⭐", "Admin"] };
+const PERFIL_ATIV = { APONTADOR: ["👤", "Apontador"], FROTAS: ["🚛", "Frotas"], QUALIDADE: ["🛡️", "Qualidade"], ENGENHARIA: ["📐", "Engenharia"], MONTAGEM: ["🏗️", "Montagem"], COORDENADOR: ["🏭", "Coordenador"], ENCARREGADO: ["👷", "Encarregado"], ADMIN: ["⭐", "Admin"], ADMINISTRATIVO: ["🗂️", "Administrativo"] };
 const perfilAtiv = p => PERFIL_ATIV[p] || ["👤", p || ""];
 const plAtiv = (n, s, p) => n + " " + (n === 1 ? s : p);
 const juntarAtiv = l => (l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l[0] || "");
