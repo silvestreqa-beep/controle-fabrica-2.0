@@ -1,7 +1,7 @@
 // ADMINISTRAÇÃO › ALOJAMENTOS: alojamentos e casas de locação, moradores, manutenção e itens obrigatórios. Banco: supabase/alojamentos.sql.
 // Contas puras no começo (testáveis sem tela), tela no fim. Não usa $ nem hoje ao carregar: este arquivo entra antes do script da página.
 
-const AL_TIPOS = { CASA_SUITE: ["🏠", "Casa suíte"], VAGA: ["🛏️", "Vaga individual"], KITNET: ["🏢", "Kitnet"], LOCACAO: ["🔑", "Casa de locação"], SITIO: ["🌳", "Local sítio"] };
+const AL_TIPOS = { CASA_SUITE: ["🏠", "Casa suíte"], VAGA: ["🛏️", "Vaga individual"], KITNET: ["🏢", "Kitnet"], CONTAINER: ["📦", "Container moradia"], LOCACAO: ["🔑", "Casa de locação"], SITIO: ["🌳", "Local sítio"] };
 const AL_SEM_TIPO = ["🏚️", "Tipo a definir"];
 // [ícone, nome, prazo em dias até a próxima conferência] — shortcut: prazos fixos, passar para o cadastro se cada casa precisar de um
 const AL_MANUT = { ELETRICA: ["⚡", "Elétrica", 90], HIDRAULICA: ["🚿", "Hidráulica", 90], LIMPEZA: ["🧹", "Limpeza", 7] };
@@ -10,6 +10,13 @@ const AL_ITENS = { ARMARIO: ["🗄️", "Armário", 1], CAMA: ["🛏️", "Cama"
 const AL_ESTADO = { OK: ["Em dia", "bom"], ATRASADA: ["Atrasada", "atento"], PROBLEMA: ["Com problema", "ruim"], NUNCA: ["Sem registro", "azul"] };
 
 const alTipo = t => AL_TIPOS[t] || AL_SEM_TIPO;
+// não existe emoji de container moradia: desenho próprio (texto fixo, sem dado do usuário); nos menus de texto fica o 📦
+const AL_SVG = { CONTAINER: '<svg viewBox="0 0 48 48" width="1em" height="1em" role="img" aria-label="Container moradia"><path d="M3 13 6 7h36l3 6z" fill="#3e4c59"/><rect x="3" y="13" width="42" height="27" rx="1.5" fill="#2f80c0"/>'
+  + [7, 11, 15, 19, 23, 27, 31, 35, 39].map(x => '<rect x="' + x + '" y="16" width="1.6" height="21" fill="#226399"/>').join("")
+  + '<rect x="3" y="13" width="42" height="3" fill="#1d5486"/><rect x="3" y="37" width="42" height="3" fill="#1d5486"/><rect x="8" y="20" width="12" height="9" rx="1" fill="#d8ecfb" stroke="#fff" stroke-width="1.2"/><path d="M14 20v9M8 24.5h12" stroke="#fff" stroke-width="1.2"/>'
+  + '<rect x="28" y="19" width="10" height="18" rx="1" fill="#f0b23e"/><circle cx="35.6" cy="28.5" r="1.1" fill="#7a4b00"/><rect x="2" y="40" width="44" height="2.5" rx="1" fill="#9aa5b1"/></svg>' };
+// ícone do tipo como elemento: desenho próprio quando houver, senão o emoji
+function alIcone(t, cls = "alico") { const s = h("span", { className: cls, "aria-hidden": "true" }); if (AL_SVG[t]) s.innerHTML = AL_SVG[t]; else s.textContent = alTipo(t)[0]; return s; }
 const alDias = (de, ate) => Math.round((Date.parse(ate) - Date.parse(de)) / 864e5);
 const alHaDias = (d, dia) => { const n = alDias(d, dia); return n <= 0 ? "hoje" : n === 1 ? "ontem" : "há " + n + " dias"; };
 // mora lá no dia: entrou até o dia e não saiu (no dia da saída a vaga já está livre)
@@ -69,7 +76,7 @@ function alDesenhar() {
     const b = h("button", { type: "button", className: `fbnum ${cor}${n ? "" : " zero"}${on ? " on" : ""}`, onclick: () => { alFiltro = on ? "" : id; alDesenhar(); } }, h("b", {}, String(n)), h("span", {}, titulo), h("small", {}, sub));
     b.setAttribute("aria-pressed", String(on)); return b;
   }));
-  const chip = (v, [ico, nome]) => { const on = alTipoVista === v, b = h("button", { type: "button", className: on ? "" : "sec", onclick: () => { alTipoVista = v; alDesenhar(); } }, ico + " " + nome); b.setAttribute("aria-pressed", String(on)); return b; };
+  const chip = (v, [ico, nome]) => { const on = alTipoVista === v, b = h("button", { type: "button", className: on ? "" : "sec", onclick: () => { alTipoVista = v; alDesenhar(); } }, AL_SVG[v] ? alIcone(v, "alico pq") : ico, " " + nome); b.setAttribute("aria-pressed", String(on)); return b; };
   $("#altipos").replaceChildren(chip("", ["🏘️", "Todos"]), ...Object.entries(AL_TIPOS).map(([k, v]) => chip(k, v)), ...(alDados.unidades.some(u => !u.tipo) ? [chip("SEM", AL_SEM_TIPO)] : []));
   const lista = todos.filter(alPassa).sort((a, b) => (b.u.ativa - a.u.ativa) || a.u.codigo.localeCompare(b.u.codigo, "pt-BR", { numeric: true }));
   $("#allista").replaceChildren(...(lista.length ? lista.map(alCartao) : [h("p", { className: "dica" }, alDados.unidades.length ? "Nenhuma unidade com esse filtro." : "Nenhuma unidade cadastrada. Toque em + Nova unidade.")]));
@@ -82,7 +89,7 @@ function alCartao(r) {
   const itens = r.falta.length ? "⚠️ Falta: " + r.falta.map(i => AL_ITENS[i.k][0] + " " + i.falta + " " + AL_ITENS[i.k][1].toLowerCase()).join(", ")
     : r.conferir.length ? "📋 Conferir: " + r.conferir.map(i => AL_ITENS[i.k][0]).join(" ") : "✅ Itens completos";
   return h("div", { className: "lgcard alcard " + r.cor + (u.ativa ? "" : " inativa"), onclick: abrir },
-    h("div", { className: "alcab" }, h("span", { className: "alico", "aria-hidden": "true" }, ico), h("div", {}, h("b", {}, u.codigo), h("small", {}, nome + (u.ativa ? "" : " · fora de uso")))),
+    h("div", { className: "alcab" }, alIcone(u.tipo), h("div", {}, h("b", {}, u.codigo), h("small", {}, nome + (u.ativa ? "" : " · fora de uso")))),
     u.endereco ? h("small", { className: "dica" }, "📍 " + u.endereco) : "",
     h("div", {}, h("small", {}, "👥 " + ocupa), h("div", { className: "alvagas", "aria-hidden": "true" }, h("i", { style: `width: ${u.capacidade ? Math.min(100, Math.round(mor.length / u.capacidade * 100)) : 0}%` })),
       h("small", {}, mor.length ? mor.map(m => m.nome).join(", ") : "Vazia")),
@@ -100,7 +107,7 @@ function alJanela(codigo, aba = "MORADORES") {
   const salvar = async (acao, ...a) => { erro.textContent = ""; try { await api(acao, ...a); } catch (x) { erro.textContent = x.message; return false; } alDados = await api("getAlojamentos"); alDesenhar(); desenhar(); return true; };
   function desenhar() {
     const u = alDados.unidades.find(x => x.codigo === cod) || { codigo: "", tipo: "", capacidade: null, ativa: true, itens: {} }, [ico, nome] = alTipo(u.tipo);
-    titulo.textContent = cod ? ico + " " + u.codigo + " · " + nome : "🏗️ Nova unidade";
+    titulo.replaceChildren(...(cod ? [alIcone(u.tipo, "alico pq"), " " + u.codigo + " · " + nome] : ["🏗️ Nova unidade"]));
     abas.replaceChildren(...AL_ABAS.filter(([v]) => cod || v === "DADOS").map(([v, t]) => { const b = h("button", { type: "button", className: v === vista ? "" : "sec", onclick: () => { vista = v; erro.textContent = ""; desenhar(); } }, t); b.setAttribute("aria-pressed", String(v === vista)); return b; }));
     corpo.replaceChildren(...{ MORADORES: alMoradoresTela, MANUT: alManutTela, ITENS: alItensTela, DADOS: alDadosTela }[vista](u, salvar, erro, novo => { cod = novo; vista = "MORADORES"; desenhar(); }, () => dlg.close()));
   }
