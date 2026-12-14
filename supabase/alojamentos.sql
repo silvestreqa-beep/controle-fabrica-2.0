@@ -45,7 +45,7 @@ create index if not exists aloj_manutencoes_codigo on public.aloj_manutencoes (c
 create or replace function public.aloj_autor() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  select usuario into new.criado_por from public.perfis where user_id = auth.uid();
+  new.criado_por := coalesce((select usuario from public.perfis where user_id = auth.uid()), 'sistema'); -- pelo painel do Supabase não há usuário
   new.criado_em := now();
   return new;
 end;
