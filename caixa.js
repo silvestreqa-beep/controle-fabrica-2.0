@@ -80,6 +80,8 @@ function cxLigar() {
   $("#cxtipos").onclick = cxTipos;
   $("#cxdrive").onclick = cxDrive;
   $("#cxacesso").onclick = cxAcessos;
+  $("#cxmenu").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { $("#cxmenu").open = false; }));
+  document.addEventListener("click", ev => { if (!ev.target.closest("#cxmenu")) $("#cxmenu").open = false; });
   const comListas = fn => async () => { if (!cxDados) return; if (!cxListas) cxListas = await api("getCaixaListas"); fn(); };
   $("#cxlote").onclick = comListas(cxLote);
   $("#cxcontar").onclick = () => cxContar();
@@ -121,7 +123,8 @@ function cxDesenhar() {
   const ct = cxDados.contagens[0], diasCt = ct ? Math.floor((Date.now() - Date.parse(ct.em)) / 864e5) : null;
   $("#cxnums").replaceChildren(num("Dinheiro em caixa agora", brl(cxDados.saldo), "saldo" + (cxDados.saldo < 0 ? " neg" : "")),
     num("Saídas na lista", brl(t.saidas)), num("Entradas na lista", brl(t.entradas)), num("Saídas sem comprovante", String(t.semComprovante)),
-    num("Última contagem", ct ? (diasCt ? "há " + diasCt + " dia(s)" : "hoje") : "nunca", ct && diasCt < 7 ? "" : "neg"));
+    h("button", { type: "button", className: "cxnumbt" + (ct && diasCt < 7 ? " ok" : ""), onclick: () => cxContar(), title: "Contar o dinheiro da gaveta" },
+      h("span", {}, "🧮 Última contagem"), h("b", {}, ct ? (diasCt ? "há " + diasCt + " dia" + (diasCt > 1 ? "s" : "") : "hoje") : "nunca"), h("small", {}, ct && diasCt < 7 ? "em dia" : "toque para contar agora")));
   $("#cxpend").replaceChildren(...cxPendencias());
   cxSaldo = cxSaldos(cxDados.linhas, cxDados.saldoAte);
   $("#cxcorpo").replaceChildren(...(ls.length ? ls.map(cxLinha) : [h("tr", {}, h("td", { colSpan: 10 }, cxDados.linhas.length ? "Nenhum lançamento com esse filtro." : "Nenhum lançamento neste período. Comece colocando no caixa o dinheiro que já existe."))]));
@@ -150,7 +153,7 @@ function cxLinha(l) {
 }
 function cxTabela(titulo, grupos) {
   if (!grupos.length) return null;
-  return h("div", {}, h("h3", {}, titulo), h("div", { className: "rolagem" }, h("table", { className: "cxtab" },
+  return h("div", {}, h("h3", {}, titulo), h("div", { className: "rolagem" }, h("table", { className: "cxtab cxresumo" },
     h("thead", {}, h("tr", {}, h("th", {}, { "Por obra": "OBRA", "Por centro de custo": "CENTRO", "Por veículo": "VEÍCULO" }[titulo] || "PESSOA"), ...["RECEBEU", "DEVOLVEU", "DIFERENÇA"].map(x => h("th", { className: "cxv" }, x)))),
     h("tbody", {}, ...grupos.map(g => h("tr", {}, h("td", {}, cxLink(g.nome, () => cxBuscar(g.nome))), h("td", { className: "cxv" }, brl(g.recebeu)), h("td", { className: "cxv" }, g.devolveu ? brl(g.devolveu) : ""), h("td", { className: "cxv" }, h("b", {}, brl(g.liquido)))))))));
 }

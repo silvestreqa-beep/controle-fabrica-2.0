@@ -84,8 +84,8 @@ function cxPagarAgenda(ids) {
   const total = h("b", {}); const somar = () => { total.textContent = "Total: " + brl(linhas.reduce((s, l) => s + (cxValor(l.v.value) || 0), 0)); };
   linhas.forEach(l => { l.v.oninput = somar; }); somar();
   const d = cxJanela("💵 Pagar " + itens.length + " item(ns) da agenda", [h("p", { className: "dica" }, "Confira o valor de cada um. O que se repete já fica agendado para a próxima data."),
-    h("div", { className: "rolagem" }, h("table", { className: "cxtab" }, h("thead", {}, h("tr", {}, ...["PARA QUEM", "VALOR", "DATA"].map(x => h("th", {}, x)))),
-      h("tbody", {}, ...linhas.map(l => h("tr", {}, h("td", {}, l.a.favorecido, h("div", { className: "dica" }, l.a.categoria)), h("td", {}, l.v), h("td", {}, l.d)))))), total],
+    ...linhas.map(l => h("div", { className: "cxgrupo cxpagar" }, h("b", {}, l.a.favorecido), h("small", { className: "dica" }, l.a.categoria + " · " + CX_REPETE[l.a.repete] + (l.a.descricao ? " · " + l.a.descricao : "")),
+      h("div", { className: "lgcampos" }, h("label", {}, "Valor (R$)", l.v), h("label", {}, "Data do pagamento", l.d)))), h("p", { className: "cxtotal" }, total)],
   erro => [h("button", { type: "button", onclick: async ev => {
     const p = linhas.map(l => ({ id: l.a.id, valor: cxValor(l.v.value), data: l.d.value }));
     const ruim = p.find(x => !x.valor || !x.data || x.data > hoje);
@@ -100,16 +100,16 @@ function cxLote() {
   if (!cxDados || !cxListas) return;
   const cat = h("select", { "aria-label": "Categoria" }, h("option", { value: "" }, "Escolha"), ...cxDoTipo("SAIDA").map(c => h("option", { value: c.nome }, c.nome)));
   const data = h("input", { type: "date", value: hoje, max: hoje }), desc = h("input", { maxLength: 200, autocomplete: "off", placeholder: "Ex.: Complemento de salário de dezembro" });
-  const centro = h("input", { list: "cxcentroslist", maxLength: 20, autocomplete: "off" }), corpo = h("tbody", {}), total = h("b", {});
+  const centro = h("input", { list: "cxcentroslist", maxLength: 20, autocomplete: "off" }), corpo = h("div", { className: "cxlinhas" }), total = h("b", {});
   cat.onchange = () => { if (!centro.value) centro.value = cxCentroDe(cat.value, cxDados.linhas); };
   const somar = () => { total.textContent = "Total: " + brl([...corpo.children].reduce((s, tr) => s + (cxValor(tr.querySelector(".v").value) || 0), 0)); };
-  const linha = () => { const tr = h("tr", {}, h("td", {}, h("input", { list: "cxpessoas", maxLength: 80, autocomplete: "off", className: "q", "aria-label": "Pessoa" })),
-    h("td", {}, h("input", { inputmode: "decimal", maxLength: 13, autocomplete: "off", placeholder: "0,00", className: "v", "aria-label": "Valor", oninput: somar })),
-    h("td", {}, h("button", { type: "button", className: "sec", "aria-label": "Tirar esta linha", onclick: () => { tr.remove(); somar(); } }, "✕"))); corpo.append(tr); return tr; };
+  const linha = () => { const tr = h("div", { className: "cxlinha" }, h("input", { list: "cxpessoas", maxLength: 80, autocomplete: "off", className: "q", placeholder: "Nome", "aria-label": "Pessoa" }),
+    h("input", { inputmode: "decimal", maxLength: 13, autocomplete: "off", placeholder: "0,00", className: "v", "aria-label": "Valor", oninput: somar }),
+    h("button", { type: "button", className: "sec", "aria-label": "Tirar esta linha", title: "Tirar esta linha", onclick: () => { tr.remove(); somar(); } }, "✕")); corpo.append(tr); return tr; };
   for (let i = 0; i < 5; i++) linha();
   const d = cxJanela("👥 Pagar várias pessoas", [h("div", { className: "lgcampos" }, h("label", {}, "Categoria *", cat), h("label", {}, "Data *", data), h("label", {}, "Centro de custo", centro), h("label", { className: "cheio" }, "Descrição (vale para todos)", desc)),
-    h("div", { className: "rolagem" }, h("table", { className: "cxtab" }, h("thead", {}, h("tr", {}, h("th", {}, "PESSOA"), h("th", {}, "VALOR"), h("th", {}))), corpo)),
-    h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => linha().querySelector("input").focus() }, "+ Linha"), total)],
+    h("div", { className: "cxgrupo" }, h("div", { className: "cxlinhas-cab" }, h("span", {}, "Pessoa"), h("span", {}, "Valor (R$)"), h("span", {})), corpo,
+      h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => linha().querySelector("input").focus() }, "➕ Mais uma pessoa"), total))],
   erro => [h("button", { type: "button", onclick: async ev => {
     const ls = [...corpo.children].map(tr => ({ q: tr.querySelector(".q").value.trim().replace(/\s+/g, " "), v: tr.querySelector(".v").value.trim() })).filter(x => x.q || x.v);
     if (!cat.value) { erro.textContent = "Escolha a categoria."; return cat.focus(); }
@@ -122,7 +122,7 @@ function cxLote() {
     ev.target.disabled = true;
     try { await api("salvarCaixaLote", lista); d.close(); await cxCarregar(); aviso(lista.length + " pagamento(s) lançado(s): " + brl(soma) + "."); } catch (x) { erro.textContent = x.message; } finally { ev.target.disabled = false; }
   } }, "Lançar todos")]);
-  d.querySelector("tbody input").focus();
+  d.querySelector(".cxlinhas input").focus();
 }
 
 // ---- acertar dinheiro a devolver ----
@@ -158,8 +158,9 @@ function cxContar() {
   qt.forEach(q => { q.i.oninput = () => { if (q.i.value) direto.value = ""; ver(); }; }); direto.oninput = () => { if (direto.value) qt.forEach(q => { q.i.value = ""; }); ver(); };
   const hist = cxDados.contagens.slice(0, 8).map(c => { const dif = Math.round((c.contado - c.saldo) * 100) / 100;
     return h("tr", {}, h("td", {}, new Date(c.em).toLocaleDateString("pt-BR")), h("td", { className: "cxv" }, brl(c.contado)), h("td", { className: "cxv" + (dif ? " sai" : "") }, dif ? (dif > 0 ? "+ " : "− ") + brl(Math.abs(dif)) : "ok"), h("td", {}, c.por + (c.ajuste ? " · acertou" : ""), c.obs ? h("div", { className: "dica" }, c.obs) : "")); });
-  const d = cxJanela("🧮 Contar o dinheiro do caixa", [h("p", { className: "dica" }, "Conte as notas e moedas da gaveta. Ou digite só o total."),
-    h("div", { className: "cxcedulas" }, ...qt.map(q => h("label", {}, brl(q.v), q.i))), h("div", { className: "lgcampos" }, h("label", {}, "Ou o total contado (R$)", direto)), res,
+  const grupo = (titulo, lista) => h("div", { className: "cxgrupo" }, h("b", {}, titulo), h("div", { className: "cxcedulas" }, ...lista.map(q => h("label", {}, (q.v >= 1 ? "R$ " + q.v : brl(q.v)) + " ×", q.i))));
+  const d = cxJanela("🧮 Contar o dinheiro do caixa", [h("p", { className: "dica" }, "Escreva quantas notas e moedas de cada valor há na gaveta. Ou digite só o total."),
+    grupo("💵 Notas", qt.filter(q => q.v >= 2)), grupo("🪙 Moedas", qt.filter(q => q.v < 2)), h("div", { className: "lgcampos" }, h("label", {}, "Ou o total contado (R$)", direto)), res,
     h("label", { className: "chk" }, ajustar, " Acertar o saldo do app com a contagem (lança a sobra ou a falta)"), h("label", { className: "cheio" }, "Observação", obs),
     ...(hist.length ? [h("h4", {}, "📜 Últimas contagens"), h("div", { className: "rolagem" }, h("table", { className: "cxtab" }, h("thead", {}, h("tr", {}, ...["DATA", "CONTADO", "DIFERENÇA", "QUEM"].map(x => h("th", {}, x)))), h("tbody", {}, ...hist)))] : [])],
   erro => [h("button", { type: "button", onclick: async ev => {
@@ -179,12 +180,12 @@ async function cxCentros() {
   const cod = h("input", { maxLength: 20, autocomplete: "off", placeholder: "Código", "aria-label": "Código novo" }), nome = h("input", { maxLength: 60, autocomplete: "off", placeholder: "Nome (opcional)", "aria-label": "Nome do código novo" });
   const salvar = async (c, n) => { await api("salvarCaixaCentro", c, n); cxListas = await api("getCaixaListas"); cxCentros(); };
   const linhas = cxListas.centros.map(c => { const n = h("input", { value: c.nome || "", maxLength: 60, autocomplete: "off", placeholder: "sem nome", "aria-label": "Nome do centro " + c.codigo });
-    return h("tr", {}, h("td", {}, h("b", {}, c.codigo)), h("td", {}, n), h("td", { className: "cxv" }, String(usados.get(c.codigo) || "")),
-      h("td", {}, h("span", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => salvar(c.codigo, n.value).then(() => aviso("Centro " + c.codigo + " salvo.")) }, "Salvar"),
-        h("button", { type: "button", className: "sec", onclick: async () => { if (await confirmar("Remover o centro " + c.codigo + " da lista? Os lançamentos continuam com o código.")) { await api("excluirCaixaCentro", c.codigo); cxListas = await api("getCaixaListas"); cxCentros(); } } }, "Remover")))); });
+    return h("div", { className: "cxcentro" }, h("b", {}, c.codigo, h("small", {}, usados.get(c.codigo) ? usados.get(c.codigo) + " uso(s) no período" : "")), n,
+      h("button", { type: "button", className: "sec", title: "Salvar o nome", "aria-label": "Salvar o nome do centro " + c.codigo, onclick: () => salvar(c.codigo, n.value).then(() => aviso("Centro " + c.codigo + " salvo.")) }, "💾"),
+      h("button", { type: "button", className: "sec", title: "Remover da lista", "aria-label": "Remover o centro " + c.codigo, onclick: async () => { if (await confirmar("Remover o centro " + c.codigo + " da lista? Os lançamentos continuam com o código.")) { await api("excluirCaixaCentro", c.codigo); cxListas = await api("getCaixaListas"); cxCentros(); } } }, "🗑️")); });
   cxJanela("🏷️ Centros de custo", [h("p", { className: "dica" }, "Códigos da contabilidade. Complete o nome quando souber; o código aparece como sugestão ao lançar."),
-    h("form", { className: "barra", onsubmit: ev => { ev.preventDefault(); const c = cod.value.trim().toUpperCase(); if (!/^[0-9A-Z.\-]{1,20}$/.test(c)) { cod.setCustomValidity("Use só números, letras, ponto ou hífen."); return cod.reportValidity(); } salvar(c, nome.value).then(() => aviso("Centro " + c + " cadastrado.")); } }, cod, nome, h("button", {}, "Adicionar")),
-    h("div", { className: "rolagem" }, h("table", { className: "cxtab" }, h("thead", {}, h("tr", {}, ...["CÓDIGO", "NOME", "USOS NO PERÍODO", ""].map(x => h("th", {}, x)))), h("tbody", {}, ...linhas)))], () => []);
+    h("form", { className: "barra cxcentronovo", onsubmit: ev => { ev.preventDefault(); const c = cod.value.trim().toUpperCase(); if (!/^[0-9A-Z.\-]{1,20}$/.test(c)) { cod.setCustomValidity("Use só números, letras, ponto ou hífen."); return cod.reportValidity(); } salvar(c, nome.value).then(() => aviso("Centro " + c + " cadastrado.")); } }, cod, nome, h("button", {}, "Adicionar")),
+    h("div", { className: "cxgrupo cxcentros" }, ...(linhas.length ? linhas : [h("p", { className: "dica" }, "Nenhum código cadastrado.")]))], () => []);
   cod.oninput = () => cod.setCustomValidity("");
 }
 
