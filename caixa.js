@@ -33,8 +33,8 @@ function cxAgrupar(linhas, campo) { // [{nome, recebeu, devolveu, liquido}], mai
 }
 function cxFiltrar(linhas, busca, filtro) {
   const b = cxChave(busca);
-  return linhas.filter(l => (filtro === "CANC" ? l.cancelado : filtro === "SEM" ? !l.cancelado && l.tipo === "SAIDA" && !cxTem(l) : !filtro || (l.tipo === filtro && !l.cancelado))
-    && (!b || cxChave([l.favorecido, l.obra, l.categoria, l.descricao, "#" + l.id].join(" ")).includes(b)));
+  return linhas.filter(l => (filtro === "CANC" ? l.cancelado : filtro === "DEV" ? !l.cancelado && l.devolver && !l.acertado : filtro === "SEM" ? !l.cancelado && l.tipo === "SAIDA" && !cxTem(l) : !filtro || (l.tipo === filtro && !l.cancelado))
+    && (!b || cxChave([l.favorecido, l.obra, l.categoria, l.descricao, l.centro, l.veiculo, "#" + l.id].join(" ")).includes(b)));
 }
 
 // Foto -> tons de cinza, no máximo 1400 px, WebP (JPEG onde o navegador não gera WebP). PDF segue como está.
@@ -62,7 +62,7 @@ async function cxCompactar(arq) {
 const cxTam = n => (n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1024 / 1024).toFixed(1).replace(".", ",") + " MB");
 
 // ---- tela ----
-let cxDados = null, cxListas = null, cxTipo = "SAIDA", cxPronto = null, cxAnexoId = 0, cxLigado = false, cxVerUrl = "", cxReq = 0, cxComDrive = false;
+let cxSaldo = new Map(), cxDados = null, cxListas = null, cxTipo = "SAIDA", cxPronto = null, cxAnexoId = 0, cxLigado = false, cxVerUrl = "", cxReq = 0, cxComDrive = false;
 
 function cxLigar() {
   if (cxLigado) return; cxLigado = true;
@@ -80,6 +80,13 @@ function cxLigar() {
   $("#cxtipos").onclick = cxTipos;
   $("#cxdrive").onclick = cxDrive;
   $("#cxacesso").onclick = cxAcessos;
+  const comListas = fn => async () => { if (!cxDados) return; if (!cxListas) cxListas = await api("getCaixaListas"); fn(); };
+  $("#cxlote").onclick = comListas(cxLote);
+  $("#cxcontar").onclick = () => cxContar();
+  $("#cxcentros").onclick = comListas(cxCentros);
+  $("#cxpedidos").onclick = () => pdAbrir();
+  $("#cxag").onchange = cxModoAgenda;
+  $("#cxcat").onchange = () => { if (!$("#cxcentro").value && cxDados) $("#cxcentro").value = cxCentroDe($("#cxcat").value, cxDados.linhas); };
   $("#cxcfgfechar").onclick = () => $("#cxcfg").close();
   $("#cxverfechar").onclick = () => $("#cxver").close();
   $("#cxver").onclose = () => { URL.revokeObjectURL(cxVerUrl); cxVerUrl = ""; $("#cxvercorpo").replaceChildren(); };
@@ -111,10 +118,14 @@ function cxDesenhar() {
   if (!cxDados) return;
   const ls = cxVisiveis(), t = cxTotais(ls);
   const num = (rot, v, cls = "") => h("div", { className: cls }, h("span", {}, rot), h("b", {}, v));
+  const ct = cxDados.contagens[0], diasCt = ct ? Math.floor((Date.now() - Date.parse(ct.em)) / 864e5) : null;
   $("#cxnums").replaceChildren(num("Dinheiro em caixa agora", brl(cxDados.saldo), "saldo" + (cxDados.saldo < 0 ? " neg" : "")),
-    num("Saídas na lista", brl(t.saidas)), num("Entradas na lista", brl(t.entradas)), num("Saídas sem comprovante", String(t.semComprovante)));
-  $("#cxcorpo").replaceChildren(...(ls.length ? ls.map(cxLinha) : [h("tr", {}, h("td", { colSpan: 9 }, cxDados.linhas.length ? "Nenhum lançamento com esse filtro." : "Nenhum lançamento neste período. Comece colocando no caixa o dinheiro que já existe."))]));
-  $("#cxrastro").replaceChildren(...(t.saidas ? [cxTabela("Por pessoa", cxAgrupar(ls, "favorecido")), cxTabela("Por obra", cxAgrupar(ls, "obra"))].filter(Boolean) : []));
+    num("Saídas na lista", brl(t.saidas)), num("Entradas na lista", brl(t.entradas)), num("Saídas sem comprovante", String(t.semComprovante)),
+    num("Última contagem", ct ? (diasCt ? "há " + diasCt + " dia(s)" : "hoje") : "nunca", ct && diasCt < 7 ? "" : "neg"));
+  $("#cxpend").replaceChildren(...cxPendencias());
+  cxSaldo = cxSaldos(cxDados.linhas, cxDados.saldoAte);
+  $("#cxcorpo").replaceChildren(...(ls.length ? ls.map(cxLinha) : [h("tr", {}, h("td", { colSpan: 10 }, cxDados.linhas.length ? "Nenhum lançamento com esse filtro." : "Nenhum lançamento neste período. Comece colocando no caixa o dinheiro que já existe."))]));
+  $("#cxrastro").replaceChildren(...(t.saidas ? [cxTabela("Por pessoa", cxAgrupar(ls, "favorecido")), cxTabela("Por obra", cxAgrupar(ls, "obra")), cxTabela("Por centro de custo", cxAgrupar(ls, "centro")), cxTabela("Por veículo", cxAgrupar(ls, "veiculo"))].filter(Boolean) : []));
 }
 function cxBuscar(texto) { $("#cxbusca").value = texto; cxDesenhar(); }
 const cxLink = (texto, fn, titulo) => h("button", { type: "button", className: "cxlink", title: titulo || "", onclick: fn }, texto);
@@ -126,33 +137,55 @@ function cxLinha(l) {
   const comp = l.comprovante ? cxLink("Ver (" + l.comprovanteKb + " KB)", () => cxVer(l)) : l.cancelado ? local : local ? h("div", {}, local, anexar("Anexar de novo")) : h("span", {}, l.tipo === "SAIDA" ? h("span", { className: "cxfalta" }, "Falta ") : "", anexar("Anexar"));
   return h("tr", { className: l.cancelado ? "canc" : "" },
     h("td", {}, br(l.data)), h("td", { className: "cxv " + (l.tipo === "SAIDA" ? "sai" : "ent") }, (l.tipo === "SAIDA" ? "− " : "+ ") + brl(l.valor)),
-    h("td", {}, cxLink(l.favorecido, () => cxBuscar(l.favorecido), "Ver só " + l.favorecido), l.funcionario ? "" : h("div", { className: "dica" }, "fora do cadastro")),
-    h("td", {}, l.obra ? cxLink(l.obra, () => cxBuscar(l.obra), "Ver só " + l.obra) : ""), h("td", {}, l.categoria),
-    h("td", { className: "cxdesc" }, l.descricao, l.cancelado ? h("div", {}, "Cancelado por " + l.canceladoPor + ": " + l.motivo) : ""),
+    h("td", { className: "cxv" + (cxSaldo.get(l.id) < 0 ? " sai" : "") }, l.cancelado ? "" : brl(cxSaldo.get(l.id))),
+    h("td", {}, cxLink(l.favorecido, () => cxBuscar(l.favorecido), "Ver só " + l.favorecido), l.funcionario ? "" : h("div", { className: "dica" }, "não é funcionário")),
+    h("td", {}, l.obra ? cxLink(l.obra, () => cxBuscar(l.obra), "Ver só " + l.obra) : ""), h("td", {}, l.categoria, l.centro ? h("span", { className: "cxinfo" }, "🏷️ " + l.centro) : "", l.veiculo ? h("span", { className: "cxinfo" }, "🚚 " + l.veiculo) : ""),
+    h("td", { className: "cxdesc" }, l.descricao,
+      l.devolver ? h("div", {}, h("span", { className: "cxdevtag" + (l.acertado ? " ok" : "") }, l.acertado ? "✔️ Acertado por " + l.acertadoPor + (l.acertoGasto != null ? ", gastou " + brl(l.acertoGasto) : "") : "↩️ A devolver")) : "",
+      l.acertoDe ? h("span", { className: "cxinfo" }, "Acerto do nº " + l.acertoDe) : "", l.pedidoId ? h("span", { className: "cxinfo" }, "💸 Pedido de reembolso nº " + l.pedidoId) : "", l.origem === "PLANILHA" ? h("span", { className: "cxinfo" }, "📄 Veio da planilha (item " + l.item + ")") : "", l.cancelado ? h("div", {}, "Cancelado por " + l.canceladoPor + ": " + l.motivo) : ""),
     h("td", {}, comp), h("td", { title: "Lançado em " + new Date(l.em).toLocaleString("pt-BR") }, l.por + " · nº " + l.id),
-    h("td", {}, podeCancelar ? h("button", { type: "button", className: "sec", onclick: () => cxCancelar(l) }, "Cancelar") : ""));
+    h("td", {}, h("span", { className: "barra" }, ...(l.tipo === "SAIDA" && !l.cancelado ? [h("button", { type: "button", className: "sec", title: "Recibo para a pessoa assinar", onclick: () => cxRecibo(l) }, "🧾 Recibo")] : []),
+      ...(l.devolver && !l.acertado && !l.cancelado ? [h("button", { type: "button", className: "sec", onclick: () => cxAcertar(l) }, "✔️ Acertar")] : []),
+      ...(podeCancelar ? [h("button", { type: "button", className: "sec", onclick: () => cxCancelar(l) }, "Cancelar")] : []))));
 }
 function cxTabela(titulo, grupos) {
   if (!grupos.length) return null;
   return h("div", {}, h("h3", {}, titulo), h("div", { className: "rolagem" }, h("table", { className: "cxtab" },
-    h("thead", {}, h("tr", {}, h("th", {}, titulo === "Por obra" ? "OBRA" : "PESSOA"), ...["RECEBEU", "DEVOLVEU", "DIFERENÇA"].map(x => h("th", { className: "cxv" }, x)))),
+    h("thead", {}, h("tr", {}, h("th", {}, { "Por obra": "OBRA", "Por centro de custo": "CENTRO", "Por veículo": "VEÍCULO" }[titulo] || "PESSOA"), ...["RECEBEU", "DEVOLVEU", "DIFERENÇA"].map(x => h("th", { className: "cxv" }, x)))),
     h("tbody", {}, ...grupos.map(g => h("tr", {}, h("td", {}, cxLink(g.nome, () => cxBuscar(g.nome))), h("td", { className: "cxv" }, brl(g.recebeu)), h("td", { className: "cxv" }, g.devolveu ? brl(g.devolveu) : ""), h("td", { className: "cxv" }, h("b", {}, brl(g.liquido)))))))));
 }
 
-async function cxNovo(tipo) {
+let cxAgenda = null; // item da agenda sendo alterado, ou {} para agendar um novo
+function cxModoAgenda() {
+  const ag = $("#cxag").checked;
+  $("#cxrepbox").hidden = !ag; $("#cxarqbox").hidden = ag; $("#cxdevbox").hidden = ag || cxTipo !== "SAIDA";
+  if (ag) { $("#cxondebox").hidden = true; $("#cxarq").value = ""; cxPronto = null; $("#cxarqinfo").textContent = ""; $("#cxdev").checked = false; }
+  $("#cxdata").max = ag ? "" : hoje; $("#cxdata").min = ag ? hoje : "";
+  if (ag && $("#cxdata").value < hoje) $("#cxdata").value = hoje;
+  $("#cxok").textContent = ag ? "Agendar" : "Salvar";
+}
+async function cxNovo(tipo, ag) {
   if (!cxDados) return;
   if (!cxListas) cxListas = await api("getCaixaListas");
-  cxTipo = tipo; cxPronto = null;
+  cxTipo = tipo; cxPronto = null; cxAgenda = ag ? { ...ag } : null;
   const saida = tipo === "SAIDA", l = cxListas;
   $("#cxform").reset(); $("#cxerro").textContent = ""; $("#cxarqinfo").textContent = "";
   $("#cxtitulo").textContent = saida ? "Dar dinheiro (saída)" : "Colocar dinheiro (entrada)";
   $("#cxquemrot").textContent = saida ? "Para quem *" : "De quem *";
   $("#cxquem").placeholder = saida ? "Funcionário ou outra pessoa" : "Ex.: Banco, ou quem devolveu o troco";
-  $("#cxpessoas").replaceChildren(...l.pessoas.map(p => h("option", { value: p })));
+  $("#cxpessoas").replaceChildren(...l.pessoas.map(p => h("option", { value: p })), ...(l.fornecedores || []).map(p => h("option", { value: p, label: "loja / fora do cadastro" })));
+  $("#cxcentroslist").replaceChildren(...(l.centros || []).map(c => h("option", { value: c.codigo, label: c.nome || "" })));
+  $("#cxveiclist").replaceChildren(...(l.veiculos || []).map(v => h("option", { value: v.id, label: v.nome })));
   $("#cxobra").replaceChildren(h("option", { value: "" }, "Nenhuma"), ...l.obras.map(o => h("option", { value: o.id }, o.nome && o.nome !== o.id ? o.id + " · " + o.nome : o.id)));
   $("#cxcat").replaceChildren(h("option", { value: "" }, "Escolha"), ...cxDoTipo(tipo).map(c => h("option", { value: c.nome }, c.nome)));
   cxOpcoesOnde(); $("#cxondebox").hidden = true;
   $("#cxdata").value = hoje; $("#cxdata").max = hoje;
+  $("#cxag").checked = !!ag; $("#cxagbox").hidden = !!(ag && ag.id); $("#cxrep").value = "NAO";
+  if (ag && ag.id) { // alterar um item da agenda
+    $("#cxtitulo").textContent = "Alterar pagamento agendado"; $("#cxvalor").value = ag.valor.toFixed(2).replace(".", ","); $("#cxquem").value = ag.favorecido;
+    $("#cxobra").value = ag.obra; $("#cxcat").value = ag.categoria; $("#cxcentro").value = ag.centro; $("#cxveic").value = ag.veiculo; $("#cxdesc").value = ag.descricao; $("#cxrep").value = ag.repete;
+  }
+  cxModoAgenda(); if (ag && ag.id) $("#cxdata").value = ag.proxima;
   $("#cxdlg").showModal(); $("#cxvalor").focus();
 }
 async function cxEscolherArquivo() {
@@ -169,11 +202,22 @@ async function cxSalvar(ev) {
   const valor = cxValor($("#cxvalor").value), digitado = $("#cxquem").value.trim().replace(/\s+/g, " ");
   if (!valor) return erro("Valor inválido. Escreva assim: 150,00", "#cxvalor");
   if (!digitado) return erro("Informe a pessoa.", "#cxquem");
-  if ($("#cxdata").value > hoje) return erro("A data não pode ser futura.", "#cxdata");
+  const agendar = $("#cxag").checked;
+  if (!$("#cxdata").value) return erro("Escolha a data.", "#cxdata");
+  if (!agendar && $("#cxdata").value > hoje) return erro("A data não pode ser futura. Para pagar depois, marque Agendar.", "#cxdata");
+  if (agendar && $("#cxdata").value < hoje && !(cxAgenda && cxAgenda.id)) return erro("A data do agendamento não pode ser passada.", "#cxdata");
+  const centro = $("#cxcentro").value.trim().toUpperCase();
+  if (centro && !/^[0-9A-Z.\-]{1,20}$/.test(centro)) return erro("Centro de custo: só números, letras, ponto ou hífen.", "#cxcentro");
   const cadastrado = ((cxListas && cxListas.pessoas) || []).find(p => cxChave(p) === cxChave(digitado)), arquivo = cxPronto, onde = $("#cxonde").value;
-  const l = { data: $("#cxdata").value, tipo: cxTipo, valor, favorecido: cadastrado || digitado, funcionario: !!cadastrado, obra: $("#cxobra").value, categoria: $("#cxcat").value, descricao: $("#cxdesc").value };
+  const l = { data: $("#cxdata").value, tipo: cxTipo, valor, favorecido: cadastrado || digitado, funcionario: !!cadastrado, obra: $("#cxobra").value, categoria: $("#cxcat").value, descricao: $("#cxdesc").value,
+    centro, veiculo: $("#cxveic").value.trim().toUpperCase(), devolver: cxTipo === "SAIDA" && !agendar && $("#cxdev").checked };
   $("#cxok").disabled = true;
   try {
+    if (agendar) {
+      await api("salvarCaixaAgenda", { ...l, id: cxAgenda && cxAgenda.id, proxima: l.data, repete: $("#cxrep").value });
+      $("#cxdlg").close(); await cxCarregar();
+      return aviso(cxAgenda && cxAgenda.id ? "Pagamento agendado alterado." : "Agendado para " + br(l.data) + ". Aparece em \"A pagar\" e no sino nesse dia.");
+    }
     if (cxTipo === "SAIDA" && valor > cxDados.saldo && !(await confirmar("O caixa tem " + brl(cxDados.saldo) + " e esta saída é de " + brl(valor) + ". O saldo vai ficar negativo. Lançar mesmo assim?"))) return;
     const novo = await api("salvarCaixa", l);
     $("#cxdlg").close();
@@ -229,9 +273,9 @@ function cxExcel() {
   if (!cxDados) return;
   const ls = cxVisiveis();
   if (!ls.length) return aviso("Não há lançamentos para exportar.", true);
-  const cab = ["Nº", "DATA", "TIPO", "VALOR", "PARA / DE QUEM", "FUNCIONÁRIO", "OBRA", "CATEGORIA", "DESCRIÇÃO", "COMPROVANTE", "LANÇADO POR", "CANCELADO", "MOTIVO"];
+  const cab = ["Nº", "DATA", "TIPO", "VALOR", "PARA / DE QUEM", "FUNCIONÁRIO", "OBRA", "CATEGORIA", "DESCRIÇÃO", "CENTRO DE CUSTO", "VEÍCULO", "A DEVOLVER", "SALDO DEPOIS", "COMPROVANTE", "LANÇADO POR", "CANCELADO", "MOTIVO"];
   const linhas = ls.map(l => ({ "Nº": l.id, DATA: br(l.data), TIPO: l.tipo === "SAIDA" ? "SAÍDA" : "ENTRADA", VALOR: l.tipo === "SAIDA" ? -l.valor : l.valor, "PARA / DE QUEM": l.favorecido, "FUNCIONÁRIO": l.funcionario ? "SIM" : "NÃO", OBRA: l.obra,
-    CATEGORIA: l.categoria, "DESCRIÇÃO": l.descricao, COMPROVANTE: l.comprovante ? "GOOGLE DRIVE" : l.local ? "COMPUTADOR DE " + l.localPor + ": " + l.local : "NÃO", "LANÇADO POR": l.por, CANCELADO: l.cancelado ? "SIM" : "", MOTIVO: l.motivo }));
+    CATEGORIA: l.categoria, "DESCRIÇÃO": l.descricao, "CENTRO DE CUSTO": l.centro, "VEÍCULO": l.veiculo, "A DEVOLVER": l.devolver ? (l.acertado ? "ACERTADO" : "SIM") : "", "SALDO DEPOIS": l.cancelado ? "" : cxSaldo.get(l.id), COMPROVANTE: l.comprovante ? "GOOGLE DRIVE" : l.local ? "COMPUTADOR DE " + l.localPor + ": " + l.local : "NÃO", "LANÇADO POR": l.por, CANCELADO: l.cancelado ? "SIM" : "", MOTIVO: l.motivo }));
   baixarXlsx([tabelaXlsx("Caixa", { cabecalho: cab, linhas })], `Caixa_${$("#cxde").value}_a_${$("#cxate").value}.xlsx`);
 }
 

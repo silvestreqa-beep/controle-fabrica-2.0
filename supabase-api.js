@@ -1615,20 +1615,29 @@
     const semCaixa = e => e && ["PGRST205", "PGRST202", "42P01", "42883"].includes(e.code);
     const chkCaixa = res => { if (semCaixa(res.error)) throw err("Caixa ainda não ativado no servidor: rode supabase/caixa.sql no Supabase."); return chk(res); };
     const mapCaixa = r => ({ id: r.id, data: iso(r.data), tipo: r.tipo, valor: Number(r.valor), favorecido: r.favorecido, funcionario: !!r.funcionario, obra: r.obra || "", categoria: r.categoria || "", descricao: r.descricao || "",
-      comprovante: !!r.comprovante_id, comprovanteTipo: r.comprovante_tipo || "", comprovanteKb: r.comprovante_kb || 0, local: r.comprovante_local || "", localPor: r.comprovante_local_por || "", por: r.criado_por, em: r.criado_em, cancelado: !!r.cancelado_em, canceladoPor: r.cancelado_por || "", motivo: r.cancelado_motivo || "" });
+      comprovante: !!r.comprovante_id, comprovanteTipo: r.comprovante_tipo || "", comprovanteKb: r.comprovante_kb || 0, local: r.comprovante_local || "", localPor: r.comprovante_local_por || "", por: r.criado_por, em: r.criado_em, cancelado: !!r.cancelado_em,
+      centro: r.centro_custo || "", veiculo: r.veiculo || "", devolver: !!r.devolver, acertoDe: r.acerto_de || null, acertado: !!r.acertado_em, acertadoPor: r.acertado_por || "", acertoGasto: r.acerto_gasto == null ? null : Number(r.acerto_gasto), acertoObs: r.acerto_obs || "",
+      agendaId: r.agenda_id || null, pedidoId: r.pedido_id || null, origem: r.origem || "APP", item: r.item_planilha || null, canceladoPor: r.cancelado_por || "", motivo: r.cancelado_motivo || "" });
+    const mapAgenda = r => ({ id: r.id, proxima: iso(r.proxima), repete: r.repete, tipo: r.tipo, valor: Number(r.valor), favorecido: r.favorecido, funcionario: !!r.funcionario, obra: r.obra || "", categoria: r.categoria || "", centro: r.centro_custo || "", veiculo: r.veiculo || "", descricao: r.descricao || "", por: r.criado_por });
+    const linhaCaixa = l => ({ data: l.data, tipo: l.tipo, valor: l.valor, favorecido: txt(l.favorecido), funcionario: !!l.funcionario, obra: txt(l.obra), categoria: txt(l.categoria), descricao: txt(l.descricao), centro_custo: txt(l.centro) || null, veiculo: txt(l.veiculo) || null, devolver: !!l.devolver && l.tipo === "SAIDA" });
     if (acao === "possoCaixa") { const { data } = await sb.rpc("caixa_pode"); return data === true; } // sem o SQL rodado: só não mostra o módulo
     if (acao === "getCaixa") {
       const [de, ate] = args, linhas = [];
       const saldo = Number(chkCaixa(await sb.rpc("caixa_saldo")));
+      const [ate1, dev, ag, ct] = await Promise.all([sb.rpc("caixa_saldo_ate", { p_ate: ate }), sb.from("caixa_lancamentos").select("*").eq("devolver", true).is("acertado_em", null).is("cancelado_em", null).order("data"),
+        sb.from("caixa_agenda").select("*").eq("ativo", true).order("proxima"), sb.from("caixa_contagens").select("*").order("id", { ascending: false }).limit(30)]);
+      const extra = { saldoAte: Number(chkCaixa(ate1)), devolver: chkCaixa(dev).map(mapCaixa), agenda: chkCaixa(ag).map(mapAgenda), contagens: chkCaixa(ct).map(c => ({ id: c.id, contado: Number(c.contado), saldo: Number(c.saldo), notas: c.notas || {}, obs: c.obs || "", ajuste: c.ajuste_id, por: c.criado_por, em: c.criado_em })) };
       for (let off = 0; ; off += 1000) { // o servidor entrega no máximo 1000 por vez
         const lote = chkCaixa(await sb.from("caixa_lancamentos").select("*").gte("data", de).lte("data", ate).order("data", { ascending: false }).order("id", { ascending: false }).range(off, off + 999));
         linhas.push(...lote.map(mapCaixa));
-        if (lote.length < 1000) return { saldo, linhas };
+        if (lote.length < 1000) return { saldo, linhas, ...extra };
       }
     }
     if (acao === "getCaixaListas") {
-      const [pes, obr, cat] = await Promise.all([sb.from("pessoas").select("nome,ativo").order("nome"), sb.from("obras").select("abreviacao,nome,ativa").order("abreviacao"), sb.from("caixa_categorias").select("id,tipo,nome").order("id")]);
-      return { categorias: chkCaixa(cat), pessoas: chk(pes).filter(x => x.ativo !== false).map(x => x.nome), obras: chk(obr).filter(x => x.ativa !== false).map(x => ({ id: x.abreviacao, nome: x.nome || "" })) };
+      const [pes, obr, cat, vei, forn, cen] = await Promise.all([sb.from("pessoas").select("nome,ativo").order("nome"), sb.from("obras").select("abreviacao,nome,ativa").order("abreviacao"), sb.from("caixa_categorias").select("id,tipo,nome").order("id"),
+        sb.from("frota_veiculos").select("id,codigo,placa,descricao,ativo").order("codigo"), sb.from("caixa_lancamentos").select("favorecido").eq("funcionario", false).order("id", { ascending: false }).limit(3000), sb.from("caixa_centros").select("codigo,nome").order("codigo")]);
+      return { categorias: chkCaixa(cat), centros: chkCaixa(cen), fornecedores: [...new Set(chkCaixa(forn).map(x => x.favorecido))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+        veiculos: (vei.error ? [] : vei.data).filter(v => v.ativo !== false).map(v => ({ id: v.placa || v.codigo || v.id, nome: [v.codigo, v.placa, v.descricao].filter(Boolean).join(" · ") })), pessoas: chk(pes).filter(x => x.ativo !== false).map(x => x.nome), obras: chk(obr).filter(x => x.ativa !== false).map(x => ({ id: x.abreviacao, nome: x.nome || "" })) };
     }
     if (acao === "salvarCaixaCategoria") {
       const [tipo, nome] = args, res = await sb.from("caixa_categorias").insert({ tipo, nome }).select("id,tipo,nome").single();
@@ -1645,9 +1654,76 @@
     }
     if (acao === "salvarCaixa") {
       const l = args[0];
-      const r = chkCaixa(await sb.from("caixa_lancamentos").insert({ data: l.data, tipo: l.tipo, valor: l.valor, favorecido: txt(l.favorecido), funcionario: !!l.funcionario, obra: txt(l.obra), categoria: txt(l.categoria), descricao: txt(l.descricao) }).select().single());
+      const r = chkCaixa(await sb.from("caixa_lancamentos").insert(linhaCaixa(l)).select().single());
       await registrarLog("Administração", "salvarCaixa", "registrou um lançamento no caixa"); // sem valor nem nome: visitantes veem as atividades
       return mapCaixa(r);
+    }
+    if (acao === "salvarCaixaLote") { // uma única gravação: entra tudo ou nada
+      const r = chkCaixa(await sb.from("caixa_lancamentos").insert(args[0].map(linhaCaixa)).select());
+      await registrarLog("Administração", acao, "registrou " + r.length + " lançamentos de uma vez no caixa");
+      return r.map(mapCaixa);
+    }
+    if (acao === "acertarCaixa") {
+      const [id, gasto, data, obs] = args;
+      chkCaixa(await sb.rpc("caixa_acertar", { p_id: id, p_gasto: gasto, p_data: data || null, p_obs: obs || null }));
+      await registrarLog("Administração", acao, "acertou um dinheiro a devolver do caixa"); return true;
+    }
+    if (acao === "salvarCaixaAgenda") {
+      const a = args[0], row = { proxima: a.proxima, repete: a.repete, tipo: a.tipo, valor: a.valor, favorecido: txt(a.favorecido), funcionario: !!a.funcionario, obra: txt(a.obra), categoria: txt(a.categoria), centro_custo: txt(a.centro) || null, veiculo: txt(a.veiculo) || null, descricao: txt(a.descricao) };
+      const r = chkCaixa(await (a.id ? sb.from("caixa_agenda").update(row).eq("id", a.id) : sb.from("caixa_agenda").insert(row)).select().single());
+      await registrarLog("Administração", acao, a.id ? "alterou um pagamento da agenda do caixa" : "agendou um pagamento no caixa"); return mapAgenda(r);
+    }
+    if (acao === "excluirCaixaAgenda") {
+      chkCaixa(await sb.from("caixa_agenda").update({ ativo: false }).eq("id", args[0]));
+      await registrarLog("Administração", acao, "tirou um pagamento da agenda do caixa"); return true;
+    }
+    if (acao === "pagarCaixaAgenda") {
+      const n = chkCaixa(await sb.rpc("caixa_pagar_agenda", { p_itens: args[0] }));
+      await registrarLog("Administração", acao, "pagou " + n + " item(ns) da agenda do caixa"); return n;
+    }
+    if (acao === "contarCaixa") {
+      const [contado, notas, obs, ajustar] = args;
+      const r = chkCaixa(await sb.rpc("caixa_contar", { p_contado: contado, p_notas: notas || {}, p_obs: obs || null, p_ajustar: !!ajustar }));
+      await registrarLog("Administração", acao, "registrou uma contagem do dinheiro do caixa"); return r;
+    }
+    if (acao === "salvarCaixaCentro") {
+      const [codigo, nome] = args;
+      chkCaixa(await sb.from("caixa_centros").upsert({ codigo: String(codigo).trim().toUpperCase(), nome: txt(nome) || null }, { onConflict: "codigo" }));
+      await registrarLog("Administração", acao, "salvou o centro de custo " + String(codigo).trim().toUpperCase()); return true;
+    }
+    if (acao === "excluirCaixaCentro") {
+      chkCaixa(await sb.from("caixa_centros").delete().eq("codigo", args[0]));
+      await registrarLog("Administração", acao, "removeu o centro de custo " + args[0]); return true;
+    }
+    if (acao === "getCaixaVeiculo") { // gastos do caixa com um veículo (só quem tem o caixa enxerga)
+      const r = chkCaixa(await sb.from("caixa_lancamentos").select("data,tipo,valor,favorecido,categoria,descricao").eq("veiculo", args[0]).is("cancelado_em", null).order("data", { ascending: false }).limit(500));
+      return r.map(x => ({ data: iso(x.data), valor: Number(x.valor) * (x.tipo === "SAIDA" ? 1 : -1), favorecido: x.favorecido, categoria: x.categoria, descricao: x.descricao || "" }));
+    }
+    // pedidos de reembolso: qualquer usuário pede; ADMIN/ADMINISTRATIVO decidem; quem tem o caixa paga (supabase/caixa2.sql)
+    const mapPedido = p => ({ id: p.id, usuario: p.usuario, nome: p.nome, valor: Number(p.valor), data: iso(p.data_gasto), descricao: p.descricao, obra: p.obra || "", veiculo: p.veiculo || "", categoria: p.categoria || "",
+      temFoto: !!p.tem_foto, status: p.status, decididoPor: p.decidido_por || "", decididoEm: p.decidido_em, motivo: p.motivo || "", lancamento: p.lancamento_id, em: p.criado_em });
+    if (acao === "getPedidos") {
+      const [lista, aprova, caixa] = await Promise.all([sb.from("caixa_pedidos").select("id,usuario,nome,valor,data_gasto,descricao,obra,veiculo,categoria,status,decidido_por,decidido_em,motivo,lancamento_id,criado_em,tem_foto").order("id", { ascending: false }).limit(300),
+        sb.rpc("avisos_pode", { p_grupo: "APROVA" }), sb.rpc("caixa_pode")]);
+      if (semCaixa(lista.error)) throw err("Pedidos de reembolso ainda não ativados no servidor: rode supabase/caixa2.sql no Supabase.");
+      return { aprova: aprova.data === true, paga: caixa.data === true, pedidos: chk(lista).map(mapPedido) };
+    }
+    if (acao === "getPedidoFoto") return chk(await sb.from("caixa_pedidos").select("foto").eq("id", args[0]).single()).foto || "";
+    if (acao === "salvarPedido") {
+      const p = args[0];
+      chk(await sb.from("caixa_pedidos").insert({ nome: txt(p.nome), valor: p.valor, data_gasto: p.data, descricao: txt(p.descricao), obra: txt(p.obra) || null, veiculo: txt(p.veiculo) || null, categoria: txt(p.categoria) || null, foto: p.foto || null }));
+      await registrarLog("Administração", acao, "pediu um reembolso"); return true;
+    }
+    if (acao === "excluirPedido") { chk(await sb.from("caixa_pedidos").delete().eq("id", args[0])); await registrarLog("Administração", acao, "desistiu de um pedido de reembolso"); return true; }
+    if (acao === "decidirPedido") {
+      const [id, aprovar, motivo] = args;
+      chk(await sb.rpc("caixa_decidir_pedido", { p_id: id, p_aprovar: !!aprovar, p_motivo: motivo || null }));
+      await registrarLog("Administração", acao, (aprovar ? "aprovou" : "recusou") + " um pedido de reembolso"); return true;
+    }
+    if (acao === "pagarPedido") {
+      const [id, data, centro] = args;
+      const l = chkCaixa(await sb.rpc("caixa_pagar_pedido", { p_id: id, p_data: data || null, p_centro: centro || null }));
+      await registrarLog("Administração", acao, "pagou um pedido de reembolso pelo caixa"); return l;
     }
     if (acao === "caixaComprovanteLocal") {
       chkCaixa(await sb.rpc("caixa_comprovante_local", { p_id: args[0], p_arquivo: args[1] }));
@@ -1686,9 +1762,10 @@
 
     // --- Avisos de pessoas e frota: supabase/avisos.sql cria e decide quem recebe ---
     if (acao === "getAvisos") {
-      const [lista, pes, fro] = await Promise.all([sb.rpc("meus_avisos"), sb.rpc("avisos_pode", { p_grupo: "PESSOAS" }), sb.rpc("avisos_pode", { p_grupo: "FROTA" })]);
+      await sb.rpc("caixa_lembretes"); // contagem semanal e agenda do dia; sem caixa2.sql ou sem caixa: não faz nada
+      const [lista, pes, fro, cx, apr] = await Promise.all([sb.rpc("meus_avisos"), ...["PESSOAS", "FROTA", "CAIXA", "APROVA"].map(g => sb.rpc("avisos_pode", { p_grupo: g }))]);
       if (lista.error && ["PGRST202", "42883"].includes(lista.error.code)) return { recebe: false, itens: [] }; // SQL ainda não rodado: sem sino
-      return { recebe: pes.data === true || fro.data === true, itens: chk(lista).map(a => ({ id: a.id, tipo: a.tipo, nome: a.nome, detalhe: a.detalhe || "", data: iso(a.data_ref), por: a.criado_por || "", lido: a.lido })) };
+      return { recebe: [pes, fro, cx, apr].some(x => x.data === true) || (lista.data || []).length > 0, itens: chk(lista).map(a => ({ id: a.id, tipo: a.tipo, nome: a.nome, detalhe: a.detalhe || "", data: iso(a.data_ref), por: a.criado_por || "", lido: a.lido })) };
     }
     if (acao === "lerAvisos") {
       chk(await sb.from("avisos_lidos").upsert(args[0].map(id => ({ aviso_id: id })), { onConflict: "aviso_id,user_id", ignoreDuplicates: true })); // lido em outro aparelho: sem erro
