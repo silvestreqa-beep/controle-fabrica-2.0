@@ -70,6 +70,10 @@ const AL_ARTE = {
   CAMA: [ALA_ITEM, "Cama", ALA_SOMBRA(32, 58, 26)
     + `<rect x="6" y="22" width="6" height="30" rx="2" fill="#8a5a35"/><rect x="54" y="32" width="5" height="20" rx="2" fill="#8a5a35"/><rect x="8" y="44" width="50" height="6" fill="#a8703f"/>`
     + `<rect x="12" y="36" width="44" height="9" rx="2.5" fill="#f3f5f8"/><rect x="13" y="30" width="13" height="8" rx="3.5" fill="#fff" stroke="#d6dbe1"/><rect x="28" y="34" width="28" height="11" rx="2.5" fill="#4f7fd1"/><rect x="28" y="34" width="6" height="11" rx="2" fill="#7099e0"/>`],
+  COLCHAO: [ALA_ITEM, "Colchão", ALA_SOMBRA(32, 56, 27)
+    + `<rect x="6" y="30" width="52" height="22" rx="6" fill="#4f7fd1"/><rect x="6" y="30" width="52" height="8" rx="6" fill="#7099e0"/><rect x="6" y="35" width="52" height="3" fill="#7099e0"/>`
+    + `<path d="M8 44h48" stroke="#3d68b5" stroke-width="1.4" stroke-dasharray="3 2.5"/>` + [16, 26, 38, 48].map(x => `<circle cx="${x}" cy="44" r="1.3" fill="#2f5aa3"/>`).join("")
+    + `<rect x="40" y="46" width="10" height="4" rx="1" fill="#f3f5f8"/>`],
   VENTILADOR: [ALA_ITEM, "Ventilador", ALA_SOMBRA(32, 59, 16)
     + `<rect x="30" y="38" width="4" height="16" fill="#8b95a0"/><rect x="20" y="52" width="24" height="5" rx="2.5" fill="#46505b"/><circle cx="32" cy="24" r="19" fill="#eef1f4" stroke="#9aa5b1" stroke-width="2"/>`
     + [0, 120, 240].map(a => `<ellipse cx="32" cy="15" rx="5.5" ry="9" fill="#3f8fd8" transform="rotate(${a} 32 24)"/>`).join("") + `<circle cx="32" cy="24" r="3.5" fill="#46505b"/>`],

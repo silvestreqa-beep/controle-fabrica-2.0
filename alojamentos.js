@@ -6,7 +6,7 @@ const AL_SEM_TIPO = ["🏚️", "Tipo a definir"];
 // [ícone, nome, prazo em dias até a próxima conferência] — shortcut: prazos fixos, passar para o cadastro se cada casa precisar de um
 const AL_MANUT = { ELETRICA: ["⚡", "Elétrica", 90], HIDRAULICA: ["🚿", "Hidráulica", 90], LIMPEZA: ["🧹", "Limpeza", 7] };
 // [ícone, nome, quantos por casa: 1 = um por vaga, 0 = um só]
-const AL_ITENS = { ARMARIO: ["🗄️", "Armário", 1], CAMA: ["🛏️", "Cama", 1], VENTILADOR: ["🌀", "Ventilador", 1], ROUPA_CAMA: ["🧺", "Roupa de cama", 1], TAMPA_PRIVADA: ["🚽", "Tampa da privada", 0] };
+const AL_ITENS = { ARMARIO: ["🗄️", "Armário", 1], CAMA: ["🛏️", "Cama", 1], COLCHAO: ["🛌", "Colchão", 1], VENTILADOR: ["🌀", "Ventilador", 1], ROUPA_CAMA: ["🧺", "Roupa de cama", 1], TAMPA_PRIVADA: ["🚽", "Tampa da privada", 0] };
 const AL_ESTADO = { OK: ["Em dia", "bom"], ATRASADA: ["Atrasada", "atento"], PROBLEMA: ["Com problema", "ruim"], NUNCA: ["Sem registro", "azul"] };
 
 const alTipo = t => AL_TIPOS[t] || AL_SEM_TIPO;
