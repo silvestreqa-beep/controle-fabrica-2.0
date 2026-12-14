@@ -124,7 +124,7 @@ function alMoradoresTela(u, salvar, erro) {
   };
   const atual = mor.map(e => { const s = h("input", { type: "date", value: hoje, min: e.entrada, max: hoje, "aria-label": "Data de saída de " + e.nome });
     return h("li", {}, h("span", {}, "🧑 ", h("b", {}, e.nome), h("small", {}, " desde " + br(e.entrada) + (alPessoa(e.nome) ? " · " + alPessoa(e.nome) : " · não é funcionário"))),
-      h("span", { className: "barra" }, s, h("button", { type: "button", className: "sec", onclick: () => s.value && salvar("salvarAlojEstadia", { ...e, saida: s.value }) }, "🚪 Registrar saída"))); });
+      h("span", { className: "barra" }, s, h("button", { type: "button", className: "sec", onclick: async () => s.value && await confirmar("Registrar a saída de " + e.nome + " de " + u.codigo + " em " + br(s.value) + "?") && salvar("salvarAlojEstadia", { ...e, saida: s.value }) }, "🚪 Registrar saída"))); });
   return [h("p", {}, "👥 " + (u.capacidade ? mor.length + " de " + u.capacidade + " vagas ocupadas" : mor.length + " morador(es). Informe as vagas em Dados.")),
     mor.length ? h("ul", { className: "allista" }, ...atual) : h("p", { className: "dica" }, "Ninguém morando aqui agora."),
     h("fieldset", { className: "egbloco" }, h("legend", {}, "➕ Colocar morador"), h("div", { className: "lgcampos" }, alCampo("Nome", nome), alCampo("Entrada", entrada), h("label", { className: "cheio" }, "Observação", obs)),
