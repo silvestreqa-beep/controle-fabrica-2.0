@@ -1524,6 +1524,43 @@
       return id;
     }
 
+    // --- Alojamentos e casas (Administração › Alojamentos): supabase/alojamentos.sql. Nos registros de atividade não vai o nome do morador ---
+    const chkAloj = res => { if (res.error && ["PGRST205", "42P01"].includes(res.error.code)) throw err("Alojamentos ainda não ativados no servidor: rode supabase/alojamentos.sql no Supabase."); return chk(res); };
+    const todasAloj = async q => { const r = []; for (let off = 0; ; off += 1000) { const l = chkAloj(await q().range(off, off + 999)); r.push(...l); if (l.length < 1000) return r; } };
+    if (acao === "getAlojamentos") {
+      const [u, e, m] = await Promise.all([sb.from("aloj_unidades").select("*").order("codigo").then(chkAloj),
+        todasAloj(() => sb.from("aloj_estadias").select("*").order("entrada", { ascending: false }).order("id", { ascending: false })),
+        todasAloj(() => sb.from("aloj_manutencoes").select("*").order("data", { ascending: false }).order("id", { ascending: false }))]);
+      return { unidades: u.map(x => ({ codigo: x.codigo, tipo: x.tipo || "", endereco: x.endereco || "", capacidade: x.capacidade || null, area: x.area == null ? null : Number(x.area), observacao: x.observacao || "", ativa: x.ativa !== false, itens: x.itens || {} })),
+        estadias: e.map(x => ({ id: x.id, codigo: x.codigo, nome: x.nome, entrada: iso(x.entrada), saida: iso(x.saida) || "", observacao: x.observacao || "", por: x.criado_por || "" })),
+        manutencoes: m.map(x => ({ id: x.id, codigo: x.codigo, tipo: x.tipo, data: iso(x.data), situacao: x.situacao, descricao: x.descricao || "", por: x.criado_por || "" })) };
+    }
+    if (acao === "salvarAlojUnidade") { // [código antigo ou "" para nova, dados]
+      const [antigo, d] = args, row = { codigo: String(d.codigo || "").trim().toUpperCase(), tipo: d.tipo || null, endereco: txt(d.endereco), capacidade: d.capacidade || null, area: d.area || null,
+        observacao: txt(d.observacao), ativa: d.ativa !== false, ...(d.itens ? { itens: d.itens } : {}), atualizado_em: new Date().toISOString() };
+      if (!row.codigo) throw err("Informe o código.");
+      const res = antigo ? await sb.from("aloj_unidades").update(row).eq("codigo", antigo).select() : await sb.from("aloj_unidades").insert(row).select();
+      if (res.error?.code === "23505") throw err("Já existe uma unidade com o código " + row.codigo + ".");
+      if (!chkAloj(res).length) throw err("Unidade não encontrada. Atualize a tela.");
+      await registrarLog("Administração", acao, (antigo ? "atualizou" : "cadastrou") + " o alojamento " + row.codigo); return true;
+    }
+    if (acao === "excluirAlojUnidade") {
+      const res = await sb.from("aloj_unidades").delete().eq("codigo", args[0]);
+      if (res.error?.code === "23503") throw err("Esta unidade tem histórico de moradores ou manutenção: desmarque \"Em uso\" em vez de excluir.");
+      chkAloj(res); await registrarLog("Administração", acao, "excluiu o alojamento " + args[0]); return true;
+    }
+    if (acao === "salvarAlojEstadia" || acao === "salvarAlojManutencao") { // [dados com id para alterar, sem id para incluir]
+      const [d] = args, tab = acao === "salvarAlojEstadia" ? "aloj_estadias" : "aloj_manutencoes";
+      const row = tab === "aloj_estadias" ? { codigo: d.codigo, nome: String(d.nome || "").trim().replace(/\s+/g, " ").toUpperCase(), entrada: d.entrada, saida: d.saida || null, observacao: txt(d.observacao) }
+        : { codigo: d.codigo, tipo: d.tipo, data: d.data, situacao: d.situacao, descricao: txt(d.descricao) };
+      chkAloj(d.id ? await sb.from(tab).update(row).eq("id", d.id) : await sb.from(tab).insert(row));
+      await registrarLog("Administração", acao, (tab === "aloj_estadias" ? "atualizou os moradores" : "registrou manutenção") + " do alojamento " + d.codigo); return true;
+    }
+    if (acao === "excluirAlojEstadia" || acao === "excluirAlojManutencao") {
+      chkAloj(await sb.from(acao === "excluirAlojEstadia" ? "aloj_estadias" : "aloj_manutencoes").delete().eq("id", args[0]));
+      await registrarLog("Administração", acao, "excluiu um registro de alojamento"); return true;
+    }
+
     // --- Férias e baixada (Administração): supabase/ferias.sql ---
     const semFerias = e => e && ["PGRST205", "PGRST202", "42P01"].includes(e.code);
     const chkFerias = res => { if (semFerias(res.error)) throw err("Férias e baixada ainda não ativadas no servidor: rode supabase/ferias.sql no Supabase."); return chk(res); };
