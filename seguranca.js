@@ -5,15 +5,42 @@ const SEG_ASO_DIAS = 365;
 const SEG_EXAMES = ["ADMISSIONAL", "PERIÓDICO", "MUDANÇA DE FUNÇÃO", "RETORNO AO TRABALHO", "DEMISSIONAL"];
 // treinamentos da planilha, com a validade (dias) que ela usa para calcular a reciclagem
 const SEG_TREINOS = [["NR-01 · Ordem de Serviço", 7300], ["NR-05 · CIPA", 365], ["NR-06 · EPI", 730], ["NR-07 e NR-09 · PCMSO e riscos ambientais", 365],
-  ["NR-10 · Eletricidade", 730], ["NR-11 · Movimentação de cargas", 730], ["NR-12 · Máquinas e ferramentas manuais", 365], ["NR-12 · Operação de PTA", 365],
-  ["NR-17 · Ergonomia", 365], ["NR-18 · Construção civil", 730], ["NR-23 · Proteção contra incêndios", 365], ["NR-25 · Resíduos industriais", 365],
+  ["NR-10 · Eletricidade", 730], ["NR-11 · Movimentação de cargas", 730], ["NR-11 · Cartão do operador", 365], ["NR-12 · Máquinas e ferramentas manuais", 365], ["NR-12 · Operação de PTA", 365],
+  ["NR-17 · Ergonomia", 365], ["NR-20 · Inflamáveis (básico)", 1095], ["NR-18 · Construção civil", 730], ["NR-23 · Proteção contra incêndios", 365], ["NR-25 · Resíduos industriais", 365],
   ["NR-26 · Sinalização de segurança", 365], ["NR-33 · Espaço confinado", 365], ["NR-34 · Trabalho a quente", 730], ["NR-35 · Trabalho em altura", 730]];
 const SEG_DOCS = ["PGR · Programa de Gerenciamento de Riscos", "PCMSO · Programa de Controle Médico de Saúde Ocupacional", "LTCAT · Laudo Técnico das Condições Ambientais",
   "Laudo de insalubridade", "Laudo de periculosidade", "AET · Análise Ergonômica do Trabalho", "PCA · Programa de Conservação Auditiva", "PPR · Programa de Proteção Respiratória",
-  "AVCB · Auto de Vistoria do Corpo de Bombeiros", "CIPA · mandato", "Plano de atendimento a emergências"];
-const SEG_SIT = ["VENCIDO", "VENCE EM 15 DIAS", "VENCE EM 30 DIAS", "SEM VENCIMENTO", "EM DIA", "DESLIGADO", "HISTÓRICO"];
-const SEG_ALERTAS = SEG_SIT.slice(0, 3);
-const SEG_COR = { VENCIDO: "ruim", "VENCE EM 15 DIAS": "ruim", "VENCE EM 30 DIAS": "atento", "SEM VENCIMENTO": "azul", "EM DIA": "bom", DESLIGADO: "neutro", "HISTÓRICO": "neutro" };
+  "AVCB · Auto de Vistoria do Corpo de Bombeiros", "CIPA · mandato", "Plano de atendimento a emergências", "Prontuário das instalações elétricas (NR-10)"];
+// o que a norma diz de cada treinamento e exame (pesquisa de 12/2026, NRs vigentes); aparece na janela para conferir a validade
+const SEG_NR_INFO = {
+  "NR-01": "Antes de começar na função. Reciclar se mudar o risco, houver acidente grave ou afastamento acima de 180 dias (NR-01, 1.7.1.2.3).",
+  "NR-05": "CIPA: 20 h no grau de risco 4 (pré-moldados). Vale pelo mandato de 1 ano.",
+  "NR-06": "A norma não fixa carga horária nem prazo; na prática, na integração e quando muda o EPI.",
+  "NR-10": "Básico 40 h; reciclagem a cada 2 anos, ou ao trocar de função ou ficar mais de 3 meses afastado.",
+  "NR-11": "A norma não fixa prazo do curso; o cartão do operador vence todo ano, com exame de saúde (11.1.6).",
+  "NR-12": "A norma não fixa prazo; reciclar quando mudar a máquina ou o método. O PGR define a periodicidade.",
+  "NR-18": "Básico 4 h; reciclagem a cada 2 anos (4 h). Plataforma elevatória (PTA): 4 h, reciclagem a cada 2 anos.",
+  "NR-20": "Básico: reciclagem a cada 3 anos (4 h).",
+  "NR-23": "Brigada: reciclagem anual, conforme a IT do Corpo de Bombeiros do estado.",
+  "NR-33": "Trabalhador e vigia 16 h, supervisor 40 h; reciclagem anual de 8 h.",
+  "NR-34": "Norma do setor naval: reciclagem anual de 4 h. Na fábrica vale só como referência.",
+  "NR-35": "8 h presencial; reciclagem a cada 2 anos (8 h), ou após afastamento acima de 180 dias.",
+  "ADMISSIONAL": "Antes de começar a trabalhar (NR-07).",
+  "PERIÓDICO": "Anual para quem está exposto a riscos do PGR; a cada 2 anos para os demais (NR-07, 7.5.8). A regra por idade acabou.",
+  "MUDANÇA DE FUNÇÃO": "A NR-07 chama de mudança de riscos: fazer antes da mudança (7.5.10).",
+  "RETORNO AO TRABALHO": "Obrigatório antes de voltar, após 30 dias ou mais de afastamento por doença ou acidente (7.5.9).",
+  "DEMISSIONAL": "Até 10 dias após o fim do contrato. Dispensado se o último exame clínico tem menos de 90 dias (grau de risco 4, 7.5.11).",
+};
+const segInfo = (tipo, item) => SEG_NR_INFO[tipo === "ASO" ? segNorm(item).replace("PERIODICO", "PERIÓDICO").replace("MUDANCA DE FUNCAO", "MUDANÇA DE FUNÇÃO") : (String(item).match(/NR-\d+/) || [""])[0]] || "";
+// validade sugerida dos documentos (dias) e de onde vem
+const SEG_DOC_INFO = { PGR: [730, "NR-01: revisar a cada 2 anos ou quando mudar o processo, o risco, ou houver acidente."], PCMSO: [365, "NR-07: relatório analítico anual."],
+  CIPA: [365, "NR-05: mandato de 1 ano."], AVCB: [1095, "SP: 3 anos para indústria; MG: 5 anos. Confira a regra do seu estado."],
+  LTCAT: [null, "Sem validade fixa: atualizar quando mudar o ambiente, as máquinas ou os EPCs."], "Laudo de insalubridade": [null, "Sem validade fixa: atualizar quando mudar o ambiente ou o processo."],
+  "Laudo de periculosidade": [null, "Sem validade fixa: atualizar quando mudar o ambiente ou o processo."], "Prontuário das instalações elétricas": [null, "NR-10: obrigatório acima de 75 kW; manter sempre atualizado."] };
+const segDocInfo = d => Object.entries(SEG_DOC_INFO).find(([k]) => segNorm(d).startsWith(segNorm(k)))?.[1] || null;
+const SEG_SIT = ["VENCIDO", "VENCE EM 15 DIAS", "VENCE EM 30 DIAS", "VENCE EM BREVE", "SEM VENCIMENTO", "EM DIA", "DESLIGADO", "HISTÓRICO"];
+const SEG_ALERTAS = SEG_SIT.slice(0, 4); // "vence em breve": controle com aviso de mais de 30 dias
+const SEG_COR = { VENCIDO: "ruim", "VENCE EM 15 DIAS": "ruim", "VENCE EM 30 DIAS": "atento", "VENCE EM BREVE": "atento", "SEM VENCIMENTO": "azul", "EM DIA": "bom", DESLIGADO: "neutro", "HISTÓRICO": "neutro" };
 
 const segNorm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
 const segDias = (de, ate) => Math.round((Date.parse(ate + "T12:00:00Z") - Date.parse(de + "T12:00:00Z")) / 864e5);
@@ -127,7 +154,7 @@ function segLerPlanilha(abas, nomes, data) {
 // o que já está no programa (mesmo tipo, pessoa, exame/treinamento e data) não entra de novo
 const segChaveImp = r => [r.tipo, segNorm(r.nome), segNorm(r.item), r.realizado].join("|");
 
-if (typeof module !== "undefined") module.exports = { segLerPlanilha, segChaveImp, segCasarNome, segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segRotulo, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
+if (typeof module !== "undefined") module.exports = { segInfo, segDocInfo, segUltimos, segSituacao, SEG_URGENTE, SEG_ALERTA, SEG_SIT, SEG_ALERTAS, segLerPlanilha, segChaveImp, segCasarNome, segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segRotulo, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
 
 // ---------------------------------------------------------------- TELA ----------------------------------------------------------------
 var segDados = null, segCarregando = false, segAba = "segpainel", segModo = "lista";
@@ -160,7 +187,7 @@ function segAbrir(id) { segAba = id; if (!segDados || segDados.erro) { $("#" + i
 function segDesenhar() {
   const box = $("#" + segAba); if (!box || box.hidden) return;
   if (segDados?.erro) return box.replaceChildren(h("p", { className: "dica", role: "alert" }, segDados.erro), fbBotao("Tentar de novo", () => { segDados = null; segAbrir(segAba); }));
-  const ver = { segpainel: segVerPainel, segreg: segVerRegistros, segdocs: segVerDocs, segefe: segVerEfetivo }[segAba];
+  const ver = { segpainel: segVerPainel, segreg: segVerRegistros, segdocs: segVerDocs, segctl: segVerControles, segepi: segVerEpis, segefe: segVerEfetivo }[segAba];
   box.replaceChildren(...ver().filter(Boolean));
 }
 // tela inicial: selo no cartão com o que vence em até 30 dias
@@ -168,7 +195,7 @@ async function segMarcarCartao() {
   const c = document.querySelector('.modcard[data-modulo="seguranca"]'); if (!c || c.hidden) return;
   if (!segDados) { try { segDados = await api("getSeguranca"); } catch (e) { return; } }
   if (segDados.erro) return;
-  const n = [...segRegs(), ...segDocs()].filter(r => SEG_ALERTAS.includes(r.situacao)).length;
+  const n = [...segRegs(), ...segDocs(), ...segCtrls(), ...segEpis()].filter(r => SEG_ALERTAS.includes(r.situacao)).length;
   c.querySelector(".segaviso")?.remove();
   if (n) c.append(h("span", { className: "segaviso" }, n + (n === 1 ? " vencendo" : " vencendo ou vencidos")));
 }
@@ -182,29 +209,45 @@ function segFaixaMes() {
 }
 function segVerPainel() {
   const regs = segRegs().filter(r => r.vigente), docs = segDocs().filter(d => d.vigente), c = segConta(regs), cd = segConta(docs);
+  const ctls = segCtrls().filter(x => x.vigente), epis = segEpis().filter(x => x.vigente), alerta = l => l.filter(x => SEG_ALERTAS.includes(x.situacao)).length;
   const ativos = segDados.efetivo.filter(p => p.ativo);
   const num = (rot, v, cor, fn) => h("button", { type: "button", className: "fbnum " + (v ? cor : "neutro"), onclick: fn }, h("b", {}, String(v)), h("small", {}, rot));
   const faixa = h("div", { className: "fffaixa" },
     num("ASOs e treinamentos vencidos", c.VENCIDO, "ruim", () => segIrLista({ sit: "VENCIDO" })), num("ASOs e treinamentos vencem em até 15 dias", c["VENCE EM 15 DIAS"], "ruim", () => segIrLista({ sit: "VENCE EM 15 DIAS" })),
     num("ASOs e treinamentos vencem em até 30 dias", c["VENCE EM 30 DIAS"], "atento", () => segIrLista({ sit: "VENCE EM 30 DIAS" })),
     num("documentos vencidos ou a renovar em 30 dias", cd.VENCIDO + cd["VENCE EM 15 DIAS"] + cd["VENCE EM 30 DIAS"], "azul", () => mostrar("segdocs")),
+    num("equipamentos vencidos ou no prazo de aviso", alerta(ctls), "azul", () => { segCt = { ...segCt, sit: "ALERTAS" }; mostrar("segctl"); }),
+    num("EPIs com troca vencida ou próxima", alerta(epis.filter(e => e.situacao !== "DESLIGADO")), "atento", () => { segEp = { ...segEp, sit: "ALERTAS" }; mostrar("segepi"); }),
     h("p", { className: "fftotais" }, h("b", {}, fbPlural(regs.filter(r => r.tipo === "ASO" && r.situacao !== "DESLIGADO").length, "ASO", "ASOs")), " e ",
       h("b", {}, fbPlural(regs.filter(r => r.tipo === "TREINAMENTO" && r.situacao !== "DESLIGADO").length, "treinamento", "treinamentos")), ` em vigor · ${fbPlural(ativos.length, "pessoa ativa", "pessoas ativas")}`));
-  return [segFaixaMes(), faixa, segBlocoAtencao(regs, docs), segBlocoSemAso(regs), segBlocoItens(regs), segBlocoSemCadastro(regs)];
+  return [segFaixaMes(), faixa, admin() ? segConviteTecnico() : null, segBlocoAtencao(regs, docs, ctls, epis), segBlocoSemAso(regs), segBlocoItens(regs), segBlocoSemCadastro(regs)];
 }
-function segBlocoAtencao(regs, docs) {
-  const MAX = 15, l = [...regs, ...docs.map(d => ({ ...d, doc: true }))].filter(r => SEG_ALERTAS.includes(r.situacao)).sort((a, b) => a.dias - b.dias);
-  const item = r => h("li", { className: SEG_COR[r.situacao] },
+function segBlocoAtencao(regs, docs, ctls, epis) {
+  const MAX = 15, l = [...regs, ...docs.map(d => ({ ...d, doc: true })), ...ctls.map(c => ({ ...c, ctl: true })), ...epis.map(e => ({ ...e, ep: true }))].filter(r => SEG_ALERTAS.includes(r.situacao)).sort((a, b) => a.dias - b.dias);
+  const item = r => (r.ctl || r.ep ? segAtencaoItem(r) : h("li", { className: SEG_COR[r.situacao] },
     h("div", { className: "ffquem" }, h("b", {}, r.doc ? r.documento : r.nome), h("small", {}, r.doc ? "Documento" + (r.empresa ? " · " + r.empresa : "") : segFuncao(r.nome) || "sem função no cadastro")),
     h("div", { className: "ffprazo" }, segSelo(r.situacao), h("small", {}, `${r.doc ? "validade" : "vencimento"} ${br(r.doc ? r.validade : r.vencimento)} · ${segPrazo(r.dias)}`)),
     h("div", { className: "ffferias" }, h("span", {}, r.doc ? "Renovar o documento" : r.tipo === "ASO" ? "ASO · " + r.item : r.item),
       r.agendado ? h("small", { className: "segagenda" }, "Agendado para " + br(r.agendado)) : h("small", { className: "ffsemdata" }, "Sem data agendada")),
     segEdita() ? fbBotao(r.doc ? "Renovar" : "Lançar novo", () => (r.doc ? segJanelaDoc({ documento: r.documento, empresa: r.empresa, responsavel: r.responsavel }) : segJanela({ tipo: r.tipo, nome: r.nome, item: r.tipo === "ASO" ? "PERIÓDICO" : r.item })), "")
-      : fbBotao("Ver", () => (r.doc ? segJanelaDoc(r) : segJanela(r))));
+      : fbBotao("Ver", () => (r.doc ? segJanelaDoc(r) : segJanela(r)))));
   const corpo = l.length ? [h("ul", { className: "ffatencao" }, ...l.slice(0, MAX).map(item)), l.length > MAX ? fbBotao(`Ver todos os ${l.length}`, () => segIrLista({ sit: "ALERTAS" })) : ""]
-    : [h("p", { className: "ffok" }, "Nenhum ASO, treinamento ou documento vencendo nos próximos 30 dias.")];
+    : [h("p", { className: "ffok" }, "Nenhum ASO, treinamento, documento, equipamento ou EPI vencendo.")];
   return h("section", { className: "ffbloco ffprincipal" }, h("div", { className: "fftit" }, h("h3", {}, "Precisa de atenção"),
     h("small", { className: "dica" }, `do mais atrasado ao mais distante · alertas de ${SEG_URGENTE} e de ${SEG_ALERTA} dias, como na planilha`)), ...corpo);
+}
+// atalho do administrador: link de cadastro para o Técnico de Segurança (o mesmo de Usuários › Convidar, já com o perfil SEGURANCA)
+function segConviteTecnico() {
+  const caixa = h("div", { className: "barra", hidden: true }), gerar = fbBotao("Gerar link de cadastro do Técnico de Segurança", async () => {
+    gerar.disabled = true;
+    try { const r = await api("criarConvite", "SEGURANCA"), link = linkDe("convite", r.token), campo = h("input", { className: "linkcampo", readOnly: true, value: link, "aria-label": "Link de cadastro" });
+      caixa.replaceChildren(campo, fbBotao("Copiar", async () => { campo.select(); try { await navigator.clipboard.writeText(link); aviso("Link copiado."); } catch (e) { aviso("Copie o link selecionado (Ctrl+C)."); } }),
+        fbBotao("Enviar pelo WhatsApp", () => open("https://wa.me/?text=" + encodeURIComponent("Link para criar sua conta de Técnico de Segurança no Controle Fábrica: " + link), "_blank", "noopener")));
+      caixa.hidden = false; }
+    finally { gerar.disabled = false; }
+  }, "");
+  return h("details", { className: "ffbloco ffsem" }, h("summary", {}, h("b", {}, "Cadastrar o Técnico de Segurança"), h("small", {}, " · só o administrador vê")),
+    h("p", { className: "dica" }, "Gere o link e envie ao técnico: ele cria o usuário e a senha e entra só no módulo Segurança. O link vale uma vez, por 7 dias."), gerar, caixa);
 }
 // CLT ativos sem nenhum ASO lançado
 function segBlocoSemAso(regs) {
@@ -247,7 +290,7 @@ function segBarra(modos, ...acoes) {
 function segVerRegistros() {
   const modos = h("div", { className: "ffseg", role: "group", "aria-label": "Ver como" }, ...[["lista", "Lista"], ["quadro", "Quadro por pessoa"]].map(([v, t]) =>
     h("button", { type: "button", className: v === segModo ? "" : "sec", "aria-pressed": v === segModo, onclick: () => { segModo = v; segDesenhar(); } }, t)));
-  const barra = segBarra(modos, fbBotao("+ Novo ASO", () => segJanela({ tipo: "ASO" }), ""), fbBotao("+ Novo treinamento", () => segJanela({ tipo: "TREINAMENTO" }), ""), fbBotao("Importar planilha", segImportar));
+  const barra = segBarra(modos, fbBotao("+ Novo ASO", () => segJanela({ tipo: "ASO" }), ""), fbBotao("+ Novo treinamento", () => segJanela({ tipo: "TREINAMENTO" }), ""), fbBotao("Lista de presença", segListaPresenca), fbBotao("Importar planilha", segImportar));
   const muda = (k, v) => { segF = { ...segF, [k]: v, ...(k === "tipo" && v === "ASO" ? { item: "" } : {}) }; segDesenhar(); };
   const chips = h("div", { className: "ffchips", role: "group", "aria-label": "Mostrar" }, ...[["", "ASOs e treinamentos"], ["ASO", "Só ASOs"], ["TREINAMENTO", "Só treinamentos"]].map(([v, t]) =>
     h("button", { type: "button", className: segF.tipo === v ? "" : "sec", "aria-pressed": segF.tipo === v, onclick: () => muda("tipo", v) }, t)));
@@ -263,15 +306,12 @@ function segVerRegistros() {
   return [barra, chips, filtros, segModo === "quadro" ? segQuadro() : segTabela()];
 }
 const SEG_TAB = [["Tipo", r => (r.tipo === "ASO" ? "ASO" : "Treinamento")], ["Funcionário", r => h("b", {}, r.nome)], ["Função", r => segFuncao(r.nome)], ["Exame / treinamento", r => r.item],
-  ["Realizado", r => (r.realizado ? br(r.realizado) : "")], ["Vencimento", r => (r.vencimento ? br(r.vencimento) : "")], ["Prazo", r => (r.vigente && r.situacao !== "DESLIGADO" ? segPrazo(r.dias) : "")],
+  ["Realizado", r => (r.realizado ? br(r.realizado) : "")], ["Vencimento", r => (r.vencimento ? br(r.vencimento) : "")], ["Prazo", r => (r.vigente && r.situacao !== "DESLIGADO" ? segPrazo(r.dias) : ""), r => (r.vigente && r.situacao !== "DESLIGADO" ? r.dias : null)],
   ["Situação", r => segSelo(r.situacao)], ["Agendado", r => (r.agendado ? br(r.agendado) : "")], ["Observação", r => r.obs]];
 function segTabela() {
   const l = segFiltrados();
-  const linha = r => h("tr", { className: "ffclic " + (SEG_COR[r.situacao] || "") + (r.vigente ? "" : " ffsaiu"), tabIndex: 0, title: "Abrir " + r.nome,
-    onclick: () => segJanela(r), onkeydown: e => { if (e.key === "Enter") segJanela(r); } }, ...SEG_TAB.map(([rot, f]) => h("td", { "data-r": rot }, f(r))));
-  return h("div", { id: "segtabela" }, h("p", { className: "dica ffconta" }, `${fbPlural(l.length, "registro", "registros")} de ${fbPlural(new Set(l.map(r => segNorm(r.nome))).size, "pessoa", "pessoas")} · toque na linha para ${segEdita() ? "editar" : "ver"}`),
-    l.length ? h("div", { className: "rolagem fflista seglista" }, h("table", {}, h("thead", {}, h("tr", {}, ...SEG_TAB.map(([rot]) => h("th", {}, rot)))), h("tbody", {}, ...l.map(linha))))
-      : h("div", { className: "fbvazio" }, segDados.registros.length ? "Nenhum registro com esses filtros." : "Nenhum ASO ou treinamento lançado ainda."));
+  return h("div", { id: "segtabela" }, h("p", { className: "dica ffconta" }, `${fbPlural(l.length, "registro", "registros")} de ${fbPlural(new Set(l.map(r => segNorm(r.nome))).size, "pessoa", "pessoas")} · toque na linha para ${segEdita() ? "editar" : "ver"} · toque no título da coluna para ordenar`),
+    segLista("segreglista", "seglista", SEG_TAB, l, segJanela, segDados.registros.length ? "Nenhum registro com esses filtros." : "Nenhum ASO ou treinamento lançado ainda."));
 }
 // o quadro da planilha: uma linha por pessoa, uma coluna por exame/treinamento, a data de vencimento na cor da situação
 function segQuadro() {
@@ -290,18 +330,17 @@ function segQuadro() {
 }
 
 // ---- DOCUMENTOS ----
+const SEG_DOC_TAB = [["Documento", d => h("b", {}, d.documento)], ["Empresa", d => d.empresa], ["Emissão", d => (d.emissao ? br(d.emissao) : "")], ["Validade", d => (d.validade ? br(d.validade) : "")],
+  ["Prazo", d => (d.vigente ? segPrazo(d.dias) : "substituído"), d => (d.vigente ? d.dias : null)], ["Situação", d => segSelo(d.situacao)], ["Responsável", d => d.responsavel], ["Observação", d => d.obs]];
+const segDocsTela = () => segDocs().filter(d => d.vigente || segF.hist).sort((a, b) => (a.dias ?? 1e9) - (b.dias ?? 1e9) || a.documento.localeCompare(b.documento, "pt-BR"));
 function segVerDocs() {
-  const l = segDocs().filter(d => d.vigente || segF.hist).sort((a, b) => (a.dias ?? 1e9) - (b.dias ?? 1e9) || a.documento.localeCompare(b.documento, "pt-BR"));
+  const l = segDocsTela();
   const barra = segBarra(null, fbBotao("+ Novo documento", () => segJanelaDoc({}), ""));
   if (!segDados.documentos.length) return [barra, h("div", { className: "fbvazio" }, h("b", {}, "Nenhum documento cadastrado ainda."),
     h("p", {}, "Cadastre os documentos com validade para receber o alerta antes de vencer." + (segEdita() ? " Toque num dos mais comuns para começar:" : "")),
     segEdita() ? h("div", { className: "ffchips segsug" }, ...SEG_DOCS.map(d => fbBotao(d.split(" · ")[0], () => segJanelaDoc({ documento: d })))) : "")];
-  const cols = [["Documento", d => h("b", {}, d.documento)], ["Empresa", d => d.empresa], ["Emissão", d => (d.emissao ? br(d.emissao) : "")], ["Validade", d => (d.validade ? br(d.validade) : "")],
-    ["Prazo", d => (d.vigente ? segPrazo(d.dias) : "substituído")], ["Situação", d => segSelo(d.situacao)], ["Responsável", d => d.responsavel], ["Observação", d => d.obs]];
   return [barra, h("label", { className: "ffchk" }, h("input", { type: "checkbox", checked: segF.hist, onchange: e => { segF.hist = e.target.checked; segDesenhar(); } }), " Mostrar versões antigas"),
-    h("div", { className: "rolagem fflista segdoclista" }, h("table", {}, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c[0])))),
-      h("tbody", {}, ...l.map(d => h("tr", { className: "ffclic " + SEG_COR[d.situacao] + (d.vigente ? "" : " ffsaiu"), tabIndex: 0, onclick: () => segJanelaDoc(d), onkeydown: e => { if (e.key === "Enter") segJanelaDoc(d); } },
-        ...cols.map(([r, f]) => h("td", { "data-r": r }, f(d)))))))),
+    segLista("segdoclista", "segdoclista", SEG_DOC_TAB, l, segJanelaDoc, "Nenhum documento."),
     h("p", { className: "dica" }, "Renovou um documento? Cadastre a versão nova (o botão Renovar já copia o nome): a anterior vira histórico.")];
 }
 
@@ -321,14 +360,15 @@ function segVerEfetivo() {
     h("option", { value: "" }, "Todas as empresas"), ...empresas.map(e => h("option", { value: e, selected: segEf.empresa === e }, e))), busca);
   return [segBarra(null), chips, filtros, segEfTabela(regs), h("p", { className: "dica" }, "Nome, função, admissão e desligamento vêm do Apontamento e da Administração; corrija por lá.")];
 }
-function segEfTabela(regs) {
-  const l = segEfetivoFiltrado(), de = n => regs.filter(r => segNorm(r.nome) === segNorm(n));
-  const cols = [["Funcionário", p => h("b", {}, p.nome)], ["Função", p => p.funcao], ["Empresa", p => p.empresa], ["Contrato", p => p.tc], ["Nascimento", p => (p.nascimento ? br(p.nascimento) : "")],
-    ["Idade", p => { const i = segIdade(p.nascimento, hoje); return i == null ? "" : i + " anos"; }], ["Admissão", p => (p.admissao ? br(p.admissao) : "")], ["Situação", p => (p.ativo ? "Ativo" : "Desligado" + (p.desligadoEm ? " em " + br(p.desligadoEm) : ""))],
+function segEfCols(regs) {
+  const de = n => regs.filter(r => segNorm(r.nome) === segNorm(n));
+  return [["Funcionário", p => h("b", {}, p.nome)], ["Função", p => p.funcao], ["Empresa", p => p.empresa], ["Contrato", p => p.tc], ["Nascimento", p => (p.nascimento ? br(p.nascimento) : "")],
+    ["Idade", p => { const i = segIdade(p.nascimento, hoje); return i == null ? "" : i + " anos"; }, p => segIdade(p.nascimento, hoje)], ["Admissão", p => (p.admissao ? br(p.admissao) : "")], ["Situação", p => (p.ativo ? "Ativo" : "Desligado" + (p.desligadoEm ? " em " + br(p.desligadoEm) : ""))],
     ["ASO", p => { const a = de(p.nome).find(r => r.tipo === "ASO"); return a ? segSelo(a.situacao) : p.ativo ? h("span", { className: "ffsemdata" }, "sem ASO") : ""; }],
     ["Treinamentos", p => { const t = de(p.nome).filter(r => r.tipo === "TREINAMENTO"), al = t.filter(r => SEG_ALERTAS.includes(r.situacao)).length; return t.length ? `${t.length} em vigor${al ? ` · ${al} vencendo` : ""}` : ""; }]];
-  return h("div", { id: "segeftab" }, h("p", { className: "dica ffconta" }, fbPlural(l.length, "pessoa", "pessoas") + " · toque para ver os exames e treinamentos"),
-    h("div", { className: "rolagem fflista segeflista" }, h("table", {}, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c[0])))),
-      h("tbody", {}, ...l.map(p => h("tr", { className: "ffclic" + (p.ativo ? "" : " ffsaiu"), tabIndex: 0, onclick: () => segFicha(p.nome), onkeydown: e => { if (e.key === "Enter") segFicha(p.nome); } },
-        ...cols.map(([r, f]) => h("td", { "data-r": r }, f(p)))))))));
+}
+function segEfTabela(regs) {
+  const l = segEfetivoFiltrado().map(p => ({ ...p, vigente: p.ativo })); // vigente: desligado aparece apagado
+  return h("div", { id: "segeftab" }, h("p", { className: "dica ffconta" }, fbPlural(l.length, "pessoa", "pessoas") + " · toque para ver os exames, treinamentos e EPIs"),
+    segLista("segeflista", "segeflista", segEfCols(regs), l, p => segFicha(p.nome), "Ninguém com esses filtros."));
 }

@@ -729,12 +729,18 @@ tr.ffclic { cursor: pointer; } tr.ffclic:hover td, tr.ffclic:focus-visible td { 
 .segquadro thead th { background: #f4f6f8; box-shadow: inset 0 -1px 0 var(--borda); }
 #segbusca, #segefbusca { flex: 1 1 260px; min-width: 0; margin: 0; } .segquadro td.segcel:hover, .segquadro td.segcel:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
 .segquadro td.segvazio button { min-height: 32px; min-width: 32px; padding: 0; background: none; border: 1px dashed #c8d2dd; border-radius: 8px; color: #6b7785; font-size: 18px; line-height: 1; } .segquadro td.segvazio button:hover, .segquadro td.segvazio button:focus-visible { border-color: var(--cor); color: var(--cor); background: var(--cor-claro); }
-[id^="seg"] .ffprincipal { border-top-color: var(--cor); } [id^="seg"] .ffbloco h3 { color: var(--cor); }
-.seglista td:nth-child(3), .segeflista td:nth-child(3), .segdoclista td:nth-child(3) { position: static; box-shadow: none; }
+[id^="seg"] .ffprincipal { border-top-color: var(--cor); }
+.fflista th .segord { all: unset; cursor: pointer; display: inline-flex; gap: 2px; align-items: center; font: inherit; color: inherit; min-height: 28px; } .fflista th .segord:focus-visible { outline: 2px solid var(--cor); outline-offset: 2px; }
+.segordsel { display: none; font-size: 14px; margin: 0 0 8px; } .segordsel select { margin: 0 0 0 4px; width: auto; }
+.segpasta { margin-top: 12px; border-top: 1px solid var(--borda); } .segarqs li { padding: 6px 0; } .seginfo { background: var(--cor-claro); padding: 6px 8px; border-radius: 6px; margin: 6px 0; }
+.segcavenc { color: #b91c1c; font-weight: 700; } .segavisoca { color: #9a4d00; font-weight: 600; } .segfichatit { margin: 12px 0 4px; font-size: 15px; } [id^="seg"] .ffbloco h3 { color: var(--cor); }
+.seglista td:nth-child(3), .segeflista td:nth-child(3), .segdoclista td:nth-child(3), .segeplista td:nth-child(3), .segctlista td:nth-child(3) { position: static; box-shadow: none; }
+.segeplista td:nth-child(1), .segctlista td:nth-child(1) { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 var(--borda); } .segeplista th:nth-child(1), .segctlista th:nth-child(1) { left: 0; z-index: 3; } .segeplista th:nth-child(3), .segctlista th:nth-child(3) { left: auto; z-index: 2; }
 .seglista td:nth-child(2) { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 var(--borda); } .seglista th:nth-child(2) { left: 0; z-index: 3; } .seglista th:nth-child(3) { left: auto; z-index: 2; }
 .segeflista th:nth-child(3), .segdoclista th:nth-child(3) { left: auto; z-index: 2; } .seglista td:nth-child(10), .segdoclista td:nth-child(8) { white-space: normal; min-width: 180px; max-width: 280px; }
 .segsug { justify-content: center; margin-top: 10px; } .segdados { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin: 8px 0 12px; } .segdados small { display: block; color: #52606d; font-size: 12px; }
 .segficha li { grid-template-columns: minmax(0, 1fr) auto 90px; border-left: 4px solid var(--c); padding-left: 8px; } .segficha li.ffsaiu { opacity: .6; }
+@media (max-width: 700px) { .segordsel { display: block; } }
 @media (max-width: 1000px), (pointer: coarse) { .segquadro td.segvazio button { min-height: 44px; min-width: 44px; } }
 @media (max-width: 700px) {
   .segmesfaixa { align-items: flex-start; } .segmesfaixa b { font-size: 17px; } .segdados { grid-template-columns: 1fr 1fr; } .segficha li { grid-template-columns: 1fr auto; } .segficha li > button { grid-column: 1 / -1; }
@@ -742,7 +748,10 @@ tr.ffclic { cursor: pointer; } tr.ffclic:hover td, tr.ffclic:focus-visible td { 
   .seglista td:nth-child(12)::before, .segeflista td:nth-child(12)::before { content: attr(data-r); } .seglista td:nth-child(12) { order: 0; grid-column: auto; }
   .seglista td:nth-child(2), .segeflista td:nth-child(1), .segdoclista td:nth-child(1) { grid-column: 1 / -1; order: -2; font-size: 15px; } .seglista td:nth-child(2)::before, .segeflista td:nth-child(1)::before, .segdoclista td:nth-child(1)::before { content: none; }
   .seglista td:nth-child(8), .segdoclista td:nth-child(6) { order: -1; grid-column: 1 / -1; justify-content: flex-start; } .seglista td:nth-child(8)::before, .segdoclista td:nth-child(6)::before { content: none; }
-  .seglista td:nth-child(10), .segdoclista td:nth-child(8), .seglista td:nth-child(4) { grid-column: 1 / -1; max-width: none; } .seglista td:nth-child(5) { grid-column: auto; }
+  .seglista td:nth-child(10), .segdoclista td:nth-child(8), .seglista td:nth-child(4) { grid-column: 1 / -1; max-width: none; }
+  .segeplista td:nth-child(3), .segctlista td:nth-child(3) { grid-column: auto; order: 0; font-size: 13px; } .segeplista td:nth-child(3)::before, .segctlista td:nth-child(3)::before { content: attr(data-r); }
+  .segeplista td:nth-child(1), .segctlista td:nth-child(1) { grid-column: 1 / -1; order: -2; font-size: 15px; } .segeplista td:nth-child(1)::before, .segctlista td:nth-child(1)::before { content: none; }
+  .segeplista td:nth-child(9), .segctlista td:nth-child(8) { order: -1; grid-column: 1 / -1; justify-content: flex-start; } .segeplista td:nth-child(9)::before, .segctlista td:nth-child(8)::before { content: none; } .seglista td:nth-child(5) { grid-column: auto; }
 }
 @media (max-width: 1100px) { .fbnums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .fbnums { grid-template-columns: 1fr 1fr; } .fblin { grid-template-columns: 130px minmax(560px, 1fr); } .fbcal .fbnome { width: 130px; font-size: 12px; } .fblista li { flex-direction: column; align-items: stretch; } .fbetapas { grid-template-columns: 1fr; } .fbetapas div { border-radius: 8px !important; } .fbconf li { grid-template-columns: 1fr; } }
@@ -1284,6 +1293,8 @@ dialog::backdrop { background: #0f172a73; }
     <button data-aba="admcaixa" data-mod="administracao">CAIXA</button>
     <button data-aba="segpainel" data-mod="seguranca">PAINEL</button>
     <button data-aba="segreg" data-mod="seguranca">ASOS E TREINAMENTOS</button>
+    <button data-aba="segepi" data-mod="seguranca">EPIS</button>
+    <button data-aba="segctl" data-mod="seguranca">EQUIPAMENTOS</button>
     <button data-aba="segdocs" data-mod="seguranca">DOCUMENTOS</button>
     <button data-aba="segefe" data-mod="seguranca">EFETIVO</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
@@ -2082,6 +2093,8 @@ dialog::backdrop { background: #0f172a73; }
 </section>
 <section id="segpainel" hidden></section>
 <section id="segreg" hidden></section>
+<section id="segepi" hidden></section>
+<section id="segctl" hidden></section>
 <section id="segdocs" hidden></section>
 <section id="segefe" hidden></section>
 <section id="admaloj" hidden>
@@ -2420,15 +2433,17 @@ dialog::backdrop { background: #0f172a73; }
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
 <script src="ferias-folha.js?v=v2.151226-3"></script>
 <script src="ferias-folha-janela.js?v=v2.151226-2"></script>
-<script src="seguranca.js?v=v2.151226-4"></script>
-<script src="seguranca-janela.js?v=v2.151226-4"></script>
+<script src="seguranca.js?v=v2.151226-5"></script>
+<script src="seguranca-janela.js?v=v2.151226-5"></script>
+<script src="seguranca-itens.js?v=v2.151226-5"></script>
+<script src="seguranca-fichas.js?v=v2.151226-5"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.141226-2"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.151226-2"></script>
 <script src="pessoas-sinais.js?v=v2.111226-1"></script>
-<script src="supabase-api.js?v=v2.151226-4"></script>
+<script src="supabase-api.js?v=v2.151226-5"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -2633,9 +2648,9 @@ async function mostrarApp() {
   document.querySelectorAll(".modcard").forEach(b => b.hidden = !moduloPermitido(b.dataset.modulo));
   montarDock(); svEntrar();
   avisoNome();
-  $("#breembolso").hidden = visitante();
+  $("#breembolso").hidden = visitante() || seguranca(); // o Técnico de Segurança só tem o próprio módulo
   trocarModulo("inicio"); // ao abrir, sempre a tela inicial com os cartões dos módulos
-  if (!gestorAdm() && !visitante()) { // usuário liberado no caixa ganha o módulo Administração, só com a aba CAIXA
+  if (!gestorAdm() && !visitante() && !seguranca()) { // usuário liberado no caixa ganha o módulo Administração, só com a aba CAIXA (o Técnico de Segurança não)
     const dono = eu;
     window.sbApi("possoCaixa").then(pode => { if (eu !== dono) return; eu.caixa = pode; document.querySelector('.modcard[data-modulo="administracao"]').hidden = !pode; montarDock(); }).catch(() => {});
   }
@@ -2711,7 +2726,7 @@ $("#bsair").onclick = async () => {
   location.reload();
 };
 $("#bsenha").onclick = () => mostrar("senha");
-$("#breembolso").onclick = () => { if (!visitante()) pdAbrir(); };
+$("#breembolso").onclick = () => { if (!visitante() && !seguranca()) pdAbrir(); };
 avLigar();
 // celular: usuário, Minha conta e Sair ficam no menu "Conta"; qualquer toque fora (ou numa opção) fecha
 const menuConta = abrir => { $("#usr").classList.toggle("aberto", abrir); $("#bconta").setAttribute("aria-expanded", String(abrir)); };
@@ -8165,7 +8180,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.151226-2";
 const NOVIDADES = [
-  ["v2.151226-2", "15/12/2026", ["Novo módulo SEGURANÇA DO TRABALHO, com o novo perfil SEGURANCA (Técnico de Segurança). Lança, edita, exclui e mostra os ASOs e os treinamentos (NR-01 a NR-35), juntos ou separados, em lista ou no quadro por pessoa, como na planilha.", "Segurança: alerta do que vence em 15 e em 30 dias e do que já venceu, no painel e no cartão da tela inicial. CLT ativos sem ASO aparecem para lançar.", "Segurança: documentos com validade (PGR, PCMSO, LTCAT, laudos, AVCB...) com alerta de renovação.", "Segurança: efetivo com função, empresa, nascimento, idade, admissão e desligados, ligado ao cadastro de Pessoas e à Administração.", "Segurança: a cor do módulo muda sozinha a cada mês, conforme a campanha de saúde do mês (Janeiro Branco, Abril Verde, Maio Amarelo, Outubro Rosa...), com uma ideia para o DDS.", "Segurança: imprimir em A4, Excel e CSV do que está na tela."]],
+  ["v2.151226-2", "15/12/2026", ["Novo módulo SEGURANÇA DO TRABALHO, com o novo perfil SEGURANCA (Técnico de Segurança). Lança, edita, exclui e mostra os ASOs e os treinamentos (NR-01 a NR-35), juntos ou separados, em lista ou no quadro por pessoa, como na planilha.", "Segurança: alerta do que vence em 15 e em 30 dias e do que já venceu, no painel e no cartão da tela inicial. CLT ativos sem ASO aparecem para lançar.", "Segurança: documentos com validade (PGR, PCMSO, LTCAT, laudos, AVCB...) com alerta de renovação.", "Segurança: efetivo com função, empresa, nascimento, idade, admissão e desligados, ligado ao cadastro de Pessoas e à Administração.", "Segurança: a cor do módulo muda sozinha a cada mês, conforme a campanha de saúde do mês (Janeiro Branco, Abril Verde, Maio Amarelo, Outubro Rosa...), com uma ideia para o DDS.", "Segurança: EPIs, com a ficha de entrega para assinar (NR-06): CA e validade do CA, quantidade, troca prevista, devolução e o kit da admissão de uma vez (Salvar e entregar outro).", "Segurança: Equipamentos e controles que o técnico cria (extintores, talhas, cintos, compressores, andaimes...), cada um com a sua periodicidade e com quantos dias antes avisar.", "Segurança: toda tabela ordena pelo título da coluna (no celular, em Ordenar por); filtros, Excel, CSV e impressão saem na mesma ordem.", "Segurança: imprimir em A4, A3, A5, Carta ou Ofício, deitado ou em pé; o papel escolhido fica guardado.", "Segurança: importar a planilha de exames e treinamentos (.xlsx) sem duplicar o que já existe.", "Segurança: fichas para preencher e assinar: Ordem de Serviço (NR-01), entrega de EPI, recebimento do ASO, certificado de treinamento, lista de presença de treinamento ou DDS e ficha de inspeção de equipamento.", "Segurança: comprovantes de cada funcionário numa pasta do computador (Chrome ou Edge): nada sobe para a internet.", "Segurança: a janela mostra o que a norma diz de cada treinamento, exame e documento.", "Segurança: o administrador gera o link de cadastro do Técnico de Segurança direto no painel."]],
   ["v2.151226-1", "15/12/2026", ["Administração › Férias e baixada: nova parte Controle da folha, com a planilha de controle de férias das empresas do grupo (ARN, RB, MLR, Forma Fácil e Aquasolis) dentro do programa. Painel com vencidos, urgentes, atenção, resumo por empresa, programação por mês e pendências de conferência; lista com filtros e cores; janela para programar mês, datas, status e abono com a conferência na hora; importar a planilha (.xlsx) conferindo o que muda antes de gravar; imprimir em A4 deitado; exportar em Excel e CSV com as mesmas colunas da planilha."]],
   ["v2.141226-2", "14/12/2026", ["Caixa: coluna de saldo depois de cada lançamento, centro de custo e veículo em cada saída, com totais por centro e por veículo e as duas colunas no Excel.",
     "Caixa: agenda de pagamentos (uma vez, toda semana, a cada 15 dias ou todo mês). No dia, o pagamento aparece em \"A pagar\" e no sino, e dá para pagar vários de uma vez conferindo o valor.",

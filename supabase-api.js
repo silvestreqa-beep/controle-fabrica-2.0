@@ -1619,10 +1619,14 @@
     const segOk = res => { if (res.error?.code === "23514") throw err("Alguma data está fora do permitido (o vencimento não pode ser antes da realização)."); return chkSeg(res); };
     const segTudo = async (tabela, ordem) => { const r = []; for (let off = 0; ; off += 1000) { const l = chkSeg(await sb.from(tabela).select("*").order(ordem).range(off, off + 999)); r.push(...l); if (l.length < 1000) break; } return r; };
     if (acao === "getSeguranca") {
-      const [reg, docs, efe] = await Promise.all([segTudo("seg_registros", "id"), segTudo("seg_documentos", "id"), sb.rpc("seg_efetivo").then(chkSeg)]);
+      const [reg, docs, efe, ctl, epi] = await Promise.all([segTudo("seg_registros", "id"), segTudo("seg_documentos", "id"), sb.rpc("seg_efetivo").then(chkSeg), segTudo("seg_controles", "id"), segTudo("seg_epis", "id")]);
       return {
         registros: reg.map(x => ({ id: x.id, tipo: x.tipo, nome: x.nome, item: x.item, realizado: iso(x.realizado), vencimento: iso(x.vencimento), agendado: iso(x.agendado), obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
         documentos: docs.map(x => ({ id: x.id, documento: x.documento, empresa: x.empresa || "", emissao: iso(x.emissao), validade: iso(x.validade), responsavel: x.responsavel || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
+        controles: ctl.map(x => ({ id: x.id, item: x.item, categoria: x.categoria || "", identificacao: x.identificacao || "", local: x.local || "", ultima: iso(x.ultima), periodicidade: x.periodicidade || null,
+          vencimento: iso(x.vencimento), aviso: x.aviso || 30, responsavel: x.responsavel || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
+        epis: epi.map(x => ({ id: x.id, nome: x.nome, epi: x.epi, ca: x.ca || "", caValidade: iso(x.ca_validade), quantidade: x.quantidade || 1, entregue: iso(x.entregue), troca: iso(x.troca),
+          devolvido: iso(x.devolvido), motivo: x.motivo || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
         efetivo: efe.map(x => ({ nome: x.nome, funcao: x.funcao || "", empresa: x.empresa || "", equipe: x.equipe || "", tc: x.tc || "", ativo: x.ativo !== false, desligadoEm: iso(x.desligado_em), nascimento: iso(x.data_nascimento), admissao: iso(x.data_admissao) })),
       };
     }
@@ -1646,6 +1650,27 @@
       if (d.id) { if (!segOk(await sb.from("seg_documentos").update(linha).eq("id", d.id).select("id")).length) throw err("Documento não encontrado. Atualize a tela."); }
       else segOk(await sb.from("seg_documentos").insert(linha));
       await registrarLog("Segurança", acao, `${d.id ? "atualizou" : "cadastrou"} o documento ${linha.documento}`); return true;
+    }
+    // equipamentos/controles e EPIs: mesmo jeito dos documentos (sem id = novo)
+    const segGrava = async (tabela, d, linha, nome) => {
+      if (d.id) { if (!segOk(await sb.from(tabela).update(linha).eq("id", d.id).select("id")).length) throw err(nome + " não encontrado. Atualize a tela."); }
+      else segOk(await sb.from(tabela).insert(linha));
+    };
+    if (acao === "salvarSegControle") {
+      const d = args[0], linha = { item: String(d.item || "").trim(), categoria: txt(d.categoria) || null, identificacao: txt(d.identificacao) || null, local: txt(d.local) || null, ultima: d.ultima || null,
+        periodicidade: +d.periodicidade || null, vencimento: d.vencimento || null, aviso: +d.aviso || 30, responsavel: txt(d.responsavel) || null, obs: txt(d.obs) || null };
+      await segGrava("seg_controles", d, linha, "Controle");
+      await registrarLog("Segurança", acao, `${d.id ? "atualizou" : "lançou"} o controle ${linha.item}`); return true;
+    }
+    if (acao === "salvarSegEpi") {
+      const d = args[0], linha = { nome: String(d.nome || "").trim(), epi: String(d.epi || "").trim(), ca: txt(d.ca) || null, ca_validade: d.caValidade || null, quantidade: +d.quantidade || 1,
+        entregue: d.entregue, troca: d.troca || null, devolvido: d.devolvido || null, motivo: txt(d.motivo) || null, obs: txt(d.obs) || null };
+      await segGrava("seg_epis", d, linha, "Entrega");
+      await registrarLog("Segurança", acao, `${d.id ? "atualizou uma entrega" : "entregou"} de EPI (${linha.epi})`); return true;
+    }
+    if (acao === "excluirSegControle" || acao === "excluirSegEpi") {
+      chkSeg(await sb.from(acao === "excluirSegEpi" ? "seg_epis" : "seg_controles").delete().eq("id", args[0]));
+      await registrarLog("Segurança", acao, acao === "excluirSegEpi" ? "excluiu uma entrega de EPI" : "excluiu um controle"); return true;
     }
     if (acao === "excluirSegDocumento") {
       chkSeg(await sb.from("seg_documentos").delete().eq("id", args[0]));

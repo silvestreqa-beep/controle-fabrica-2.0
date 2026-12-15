@@ -5,6 +5,7 @@
 -- O nome não é ligado à tabela pessoas: há gente que tem ASO e ainda não está no cadastro.
 begin;
 
+-- Também: equipamentos e controles com alerta próprio (extintores, talhas, cintos...) e as entregas de EPI (ficha da NR-06).
 -- 1) aceita o perfil novo onde a lista de perfis é conferida (usuários, convites)
 do $$
 declare r record; v_def text;
@@ -63,6 +64,45 @@ create table if not exists public.seg_documentos (
   check (validade is null or emissao is null or validade >= emissao)
 );
 
+-- 4b) equipamentos e controles que o técnico cria: cada inspeção/recarga é uma linha; a mais recente de cada item vale
+create table if not exists public.seg_controles (
+  id            bigint generated always as identity primary key,
+  item          text not null check (length(trim(item)) between 2 and 120),       -- Ex.: Extintor PQS 6 kg · recarga
+  categoria     text check (length(categoria) <= 60),                             -- Ex.: Extintores, Içamento, Cintos e talabartes
+  identificacao text check (length(identificacao) <= 80),                         -- nº, TAG ou série: separa itens iguais
+  local         text check (length(local) <= 80),
+  ultima        date,                                                             -- última inspeção / recarga / manutenção
+  periodicidade integer check (periodicidade between 1 and 3650),                 -- a cada quantos dias
+  vencimento    date,                                                             -- próxima
+  aviso         integer not null default 30 check (aviso between 1 and 365),      -- avisar quantos dias antes
+  responsavel   text check (length(responsavel) <= 120),
+  obs           text check (length(obs) <= 300),
+  atualizado_por text,
+  atualizado_em timestamptz not null default now(),
+  check (ultima is not null or vencimento is not null),
+  check (vencimento is null or ultima is null or vencimento >= ultima)
+);
+
+-- 4c) entregas de EPI (ficha de EPI da NR-06): uma linha por entrega
+create table if not exists public.seg_epis (
+  id            bigint generated always as identity primary key,
+  nome          text not null check (length(trim(nome)) between 2 and 120),       -- como no cadastro de Pessoas
+  epi           text not null check (length(trim(epi)) between 2 and 120),
+  ca            text check (length(ca) <= 20),                                    -- Certificado de Aprovação
+  ca_validade   date,
+  quantidade    integer not null default 1 check (quantidade between 1 and 999),
+  entregue      date not null,
+  troca         date,                                                             -- troca prevista (vida útil)
+  devolvido     date,
+  motivo        text check (length(motivo) <= 40),                                -- Admissão, Desgaste, Perda, Dano...
+  obs           text check (length(obs) <= 300),
+  atualizado_por text,
+  atualizado_em timestamptz not null default now(),
+  check (troca is null or troca >= entregue),
+  check (devolvido is null or devolvido >= entregue)
+);
+create index if not exists seg_epis_nome on public.seg_epis (nome);
+
 -- quem gravou vem do servidor, não do navegador
 create or replace function public.seg_autor() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -77,7 +117,7 @@ revoke all on function public.seg_autor() from public, anon, authenticated;
 do $$
 declare t text;
 begin
-  foreach t in array array['seg_registros', 'seg_documentos'] loop
+  foreach t in array array['seg_registros', 'seg_documentos', 'seg_controles', 'seg_epis'] loop
     execute format('drop trigger if exists seg_autor on public.%I', t);
     execute format('create trigger seg_autor before insert or update on public.%I for each row execute function public.seg_autor()', t);
     execute format('alter table public.%I enable row level security', t);
