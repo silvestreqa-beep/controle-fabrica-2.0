@@ -756,7 +756,42 @@ tr.ffclic { cursor: pointer; } tr.ffclic:hover td, tr.ffclic:focus-visible td { 
 @media (max-width: 1100px) { .fbnums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .fbnums { grid-template-columns: 1fr 1fr; } .fblin { grid-template-columns: 130px minmax(560px, 1fr); } .fbcal .fbnome { width: 130px; font-size: 12px; } .fblista li { flex-direction: column; align-items: stretch; } .fbetapas { grid-template-columns: 1fr; } .fbetapas div { border-radius: 8px !important; } .fbconf li { grid-template-columns: 1fr; } }
 /* AVISOS */
-header #bavisos { position: relative; display: inline-grid; place-items: center; width: 40px; min-height: 36px; padding: 0; }
+header #bavisos, header #bcal { position: relative; display: inline-grid; place-items: center; width: 40px; min-height: 36px; padding: 0; }
+#bcal[hidden] { display: none; } #bcal svg { width: 20px; height: 20px; }
+#calponto { position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 2px var(--cor); }
+/* CALENDÁRIO */
+.caldlg { box-sizing: border-box; width: min(1000px, calc(100vw - 16px)); max-width: calc(100vw - 16px); max-height: 94dvh; overflow: auto; }
+.calfiltro input, .calcheck input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; accent-color: var(--cor); }
+.calcab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.calbarra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; } .calbarra h3 { margin: 0 4px; min-width: 170px; text-align: center; } .calesp { flex: 1; }
+.calexp { max-width: 220px; } .calcampanha { margin: 0 0 6px; }
+.calfiltros { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; } .calfiltro { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; font-size: 13px; border-left: 6px solid; background: #f4f6f8; cursor: pointer; }
+.calgrade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.calsem { text-align: center; font-size: 12px; font-weight: 700; color: #52606d; text-transform: uppercase; }
+.caldia { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-height: 92px; padding: 4px; border: 1px solid var(--borda); border-radius: 6px; background: #fff; color: inherit; text-align: left; font: inherit; cursor: pointer; overflow: hidden; }
+.caldia:hover { background: #f8fafc; } .caldia.calsel { outline: 3px solid var(--cor); outline-offset: -1px; } .caldia.calhoje .calnum { background: var(--cor); color: #fff; border-radius: 999px; padding: 0 7px; }
+.calnum { align-self: flex-start; font-weight: 700; } .calfolga .calnum { color: #b91c1c; } .calfolga.calhoje .calnum { color: #fff; }
+.calchip { display: block; font-size: 11px; line-height: 1.3; padding: 1px 4px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid; }
+.calmais, .calbolo { font-size: 11px; color: #52606d; } .calbolo { margin-top: auto; opacity: .75; }
+.calnac, .calfer { border-color: #b91c1c !important; } .calchip.calnac, .calchip.calfer { background: #fde2e2; }
+.calponte { border-color: #c2410c !important; } .calchip.calponte { background: #ffedd5; }
+.calev { border-color: #1d4ed8 !important; } .calchip.calev { background: #dbeafe; }
+.calseg { border-color: #b45309 !important; } .calchip.calseg { background: #fef3c7; }
+.calprazo { border-color: #6d28d9 !important; } .calchip.calprazo { background: #ede9fe; }
+.calobra { border-color: #0f766e !important; } .calchip.calobra { background: #ccfbf1; }
+.calani { border-color: #9ca3af !important; }
+.caltitlista { display: flex; align-items: center; gap: 8px; margin-top: 12px; } .caltitlista h4 { margin: 0; }
+.callista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.callista li { display: grid; grid-template-columns: 90px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-left: 6px solid; border-radius: 6px; background: #f8fafc; }
+.callista li.calani { background: none; border-left-width: 2px; color: #52606d; font-size: 13px; }
+.calquando { font-size: 13px; text-transform: capitalize; } .calinfo { display: grid; gap: 1px; } .calinfo small { color: #52606d; } .calobs { font-style: italic; }
+.calcheck { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+@media (max-width: 700px) {
+  .caldia { min-height: 48px; padding: 3px; } .calchip { font-size: 0; height: 6px; padding: 0; border-left: 0; } .calchip.calnac, .calchip.calfer { background: #b91c1c; } .calchip.calponte { background: #c2410c; }
+  .calchip.calev { background: #1d4ed8; } .calchip.calseg { background: #d97706; } .calchip.calprazo { background: #6d28d9; } .calchip.calobra { background: #0f766e; } .calmais { display: none; }
+  .calbarra h3 { min-width: 0; flex-basis: 100%; order: -1; text-align: left; font-size: 18px; } .calbarra .calexp { flex: 1; max-width: none; }
+  .calfiltros { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .calfiltro { flex: none; } .calesp { display: none; } .callista li { grid-template-columns: 1fr auto; } .calquando { grid-column: 1 / -1; }
+}
 #bavisos[hidden] { display: none; }
 #bavisos svg { width: 20px; height: 20px; }
 #avnum { position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 0 5px; border-radius: 999px; background: #b91c1c; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; box-shadow: 0 0 0 2px var(--cor); }
@@ -1243,6 +1278,7 @@ dialog::backdrop { background: #0f172a73; }
     <div id="dock" role="navigation" aria-label="Módulos" hidden></div>
     <div>
       <button class="sec" id="binstalar" hidden>Instalar app</button>
+      <button class="sec" id="bcal" type="button" hidden aria-label="Calendário da empresa" title="Calendário da empresa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="calponto" hidden></span></button>
       <button class="sec" id="bavisos" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></svg><span id="avnum" hidden></span></button>
       <button class="sec" id="bconta" aria-expanded="false" aria-controls="usr" hidden>Conta</button>
       <span id="usr" hidden>
@@ -2429,7 +2465,7 @@ dialog::backdrop { background: #0f172a73; }
 <script src="empresas-grupo.js?v=v2.111226-1"></script>
 <script src="equipes-a2.js?v=v2.111226-1"></script>
 <script src="equipes-dia.js?v=v2.111226-1"></script>
-<script src="so-leitura.js?v=v2.141226-2"></script>
+<script src="so-leitura.js?v=v2.151226-6"></script>
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
 <script src="ferias-folha.js?v=v2.151226-3"></script>
 <script src="ferias-folha-janela.js?v=v2.151226-2"></script>
@@ -2437,13 +2473,14 @@ dialog::backdrop { background: #0f172a73; }
 <script src="seguranca-janela.js?v=v2.151226-5"></script>
 <script src="seguranca-itens.js?v=v2.151226-5"></script>
 <script src="seguranca-fichas.js?v=v2.151226-5"></script>
+<script src="calendario.js?v=v2.151226-3"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.141226-2"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.151226-2"></script>
 <script src="pessoas-sinais.js?v=v2.111226-1"></script>
-<script src="supabase-api.js?v=v2.151226-5"></script>
+<script src="supabase-api.js?v=v2.151226-6"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -2570,7 +2607,7 @@ async function api(acao, ...args) {
 addEventListener("unhandledrejection", e => e.preventDefault()); // o erro já foi mostrado ao usuário
 
 function mostrarLogin() {
-  $("#login").hidden = false; $("#app").hidden = true; $("nav").hidden = true; $("#usr").hidden = $("#bconta").hidden = $("#bavisos").hidden = true; if ($("#avdlg").open) $("#avdlg").close();
+  $("#login").hidden = false; $("#app").hidden = true; $("nav").hidden = true; $("#usr").hidden = $("#bconta").hidden = $("#bavisos").hidden = $("#bcal").hidden = true; if ($("#caldlg")?.open) $("#caldlg").close(); if ($("#avdlg").open) $("#avdlg").close();
   $("#binicio").hidden = true; document.body.classList.remove("nainicio");
 }
 // ---- Compactação e seletor de foto de perfil (máx. 160x160 WEBP/JPEG <= 18.000 chars) ----
@@ -2655,7 +2692,7 @@ async function mostrarApp() {
     window.sbApi("possoCaixa").then(pode => { if (eu !== dono) return; eu.caixa = pode; document.querySelector('.modcard[data-modulo="administracao"]').hidden = !pode; montarDock(); }).catch(() => {});
   }
   if (!visitante()) egCarregar().catch(() => {}); // sem rede: só faltam as sugestões de empresa
-  avEntrar();
+  avEntrar(); calEntrar();
   segAplicarMes(); if (moduloPermitido("seguranca")) segMarcarCartao(); // sem await: o selo entra quando os dados chegam
   if (admin() || visitante()) atvCarregar(); // sem await: os cartões já estão na tela, o painel entra quando os dados chegam
 }
@@ -2727,7 +2764,7 @@ $("#bsair").onclick = async () => {
 };
 $("#bsenha").onclick = () => mostrar("senha");
 $("#breembolso").onclick = () => { if (!visitante() && !seguranca()) pdAbrir(); };
-avLigar();
+avLigar(); $("#bcal").onclick = calAbrir;
 // celular: usuário, Minha conta e Sair ficam no menu "Conta"; qualquer toque fora (ou numa opção) fecha
 const menuConta = abrir => { $("#usr").classList.toggle("aberto", abrir); $("#bconta").setAttribute("aria-expanded", String(abrir)); };
 $("#bconta").onclick = e => { e.stopPropagation(); menuConta(!$("#usr").classList.contains("aberto")); };
@@ -8178,8 +8215,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v2.151226-2";
+const VERSAO = "v2.151226-3";
 const NOVIDADES = [
+  ["v2.151226-3", "15/12/2026", ["Novo CALENDÁRIO DA EMPRESA (botão com o desenho de calendário no alto da tela, para todos os usuários): feriados nacionais calculados sozinhos, feriados da cidade e do estado, pontes, férias coletivas, eventos da empresa, datas da Segurança e aniversários (discretos, só dia e mês).", "Calendário: o Administrador e o Administrativo cadastram, editam e excluem; um evento pode repetir todo ano e marcar se a fábrica para.", "Calendário: filtrar por tipo, exportar para Excel, baixar para a agenda do celular (Google Agenda, Outlook) e imprimir o mês ou o ano em vários tamanhos de papel.", "Calendário: um pontinho no botão avisa quando há algo hoje ou amanhã.", "Calendário: já traz os feriados de Mário Campos - MG (São Sebastião, Nossa Senhora da Conceição e o Dia do Município), conforme a Câmara Municipal.", "Calendário: mostra as obras aprovadas no Comercial: assinatura do contrato, início da obra e prazos do kick-off."]],
   ["v2.151226-2", "15/12/2026", ["Novo módulo SEGURANÇA DO TRABALHO, com o novo perfil SEGURANCA (Técnico de Segurança). Lança, edita, exclui e mostra os ASOs e os treinamentos (NR-01 a NR-35), juntos ou separados, em lista ou no quadro por pessoa, como na planilha.", "Segurança: alerta do que vence em 15 e em 30 dias e do que já venceu, no painel e no cartão da tela inicial. CLT ativos sem ASO aparecem para lançar.", "Segurança: documentos com validade (PGR, PCMSO, LTCAT, laudos, AVCB...) com alerta de renovação.", "Segurança: efetivo com função, empresa, nascimento, idade, admissão e desligados, ligado ao cadastro de Pessoas e à Administração.", "Segurança: a cor do módulo muda sozinha a cada mês, conforme a campanha de saúde do mês (Janeiro Branco, Abril Verde, Maio Amarelo, Outubro Rosa...), com uma ideia para o DDS.", "Segurança: EPIs, com a ficha de entrega para assinar (NR-06): CA e validade do CA, quantidade, troca prevista, devolução e o kit da admissão de uma vez (Salvar e entregar outro).", "Segurança: Equipamentos e controles que o técnico cria (extintores, talhas, cintos, compressores, andaimes...), cada um com a sua periodicidade e com quantos dias antes avisar.", "Segurança: toda tabela ordena pelo título da coluna (no celular, em Ordenar por); filtros, Excel, CSV e impressão saem na mesma ordem.", "Segurança: imprimir em A4, A3, A5, Carta ou Ofício, deitado ou em pé; o papel escolhido fica guardado.", "Segurança: importar a planilha de exames e treinamentos (.xlsx) sem duplicar o que já existe.", "Segurança: fichas para preencher e assinar: Ordem de Serviço (NR-01), entrega de EPI, recebimento do ASO, certificado de treinamento, lista de presença de treinamento ou DDS e ficha de inspeção de equipamento.", "Segurança: comprovantes de cada funcionário numa pasta do computador (Chrome ou Edge): nada sobe para a internet.", "Segurança: a janela mostra o que a norma diz de cada treinamento, exame e documento.", "Segurança: o administrador gera o link de cadastro do Técnico de Segurança direto no painel."]],
   ["v2.151226-1", "15/12/2026", ["Administração › Férias e baixada: nova parte Controle da folha, com a planilha de controle de férias das empresas do grupo (ARN, RB, MLR, Forma Fácil e Aquasolis) dentro do programa. Painel com vencidos, urgentes, atenção, resumo por empresa, programação por mês e pendências de conferência; lista com filtros e cores; janela para programar mês, datas, status e abono com a conferência na hora; importar a planilha (.xlsx) conferindo o que muda antes de gravar; imprimir em A4 deitado; exportar em Excel e CSV com as mesmas colunas da planilha."]],
   ["v2.141226-2", "14/12/2026", ["Caixa: coluna de saldo depois de cada lançamento, centro de custo e veículo em cada saída, com totais por centro e por veículo e as duas colunas no Excel.",

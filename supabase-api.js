@@ -1676,6 +1676,23 @@
       chkSeg(await sb.from("seg_documentos").delete().eq("id", args[0]));
       await registrarLog("Segurança", acao, "excluiu um documento"); return true;
     }
+    // --- Calendário da empresa: supabase/calendario.sql (feriados nacionais são calculados no navegador) ---
+    const chkCal = res => { if (res.error && ["PGRST205", "PGRST202", "42P01", "42883"].includes(res.error.code)) throw err("Calendário ainda não ativado no servidor: rode supabase/calendario.sql no Supabase."); if (res.error?.code === "23514") throw err("Confira as datas: o fim não pode ser antes do início."); return chk(res); };
+    if (acao === "getCalendario") {
+      const [ev, ani, com] = await Promise.all([sb.from("calendario_eventos").select("*").order("inicio").then(chkCal), sb.rpc("cal_aniversarios").then(chkCal), sb.rpc("cal_comercial").then(chkCal)]);
+      return { eventos: ev.map(x => ({ id: x.id, titulo: x.titulo, tipo: x.tipo, inicio: iso(x.inicio), fim: iso(x.fim), parado: !!x.dia_parado, anual: !!x.anual, local: x.local || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
+        aniversarios: ani.map(x => ({ nome: x.nome, dia: x.dia, mes: x.mes })), obras: com.map(x => ({ data: iso(x.data), tipo: x.tipo, titulo: x.titulo, obra: x.obra || "" })) };
+    }
+    if (acao === "salvarEvento") {
+      const d = args[0], linha = { titulo: String(d.titulo || "").trim(), tipo: d.tipo || "EVENTO", inicio: d.inicio, fim: d.fim && d.fim !== d.inicio ? d.fim : null, dia_parado: !!d.parado, anual: !!d.anual, local: txt(d.local) || null, obs: txt(d.obs) || null };
+      if (d.id) { if (!chkCal(await sb.from("calendario_eventos").update(linha).eq("id", d.id).select("id")).length) throw err("Evento não encontrado. Atualize a tela."); }
+      else chkCal(await sb.from("calendario_eventos").insert(linha));
+      await registrarLog("Calendário", acao, `${d.id ? "atualizou" : "cadastrou"} o evento ${linha.titulo}`); return true;
+    }
+    if (acao === "excluirEvento") {
+      chkCal(await sb.from("calendario_eventos").delete().eq("id", args[0]));
+      await registrarLog("Calendário", acao, "excluiu um evento"); return true;
+    }
     if (acao === "registrarAusencia") {
       const a = args[0], ferias = a.tipo === "FERIAS";
       const r = chkFerias(await sb.from("ferias_registros").insert({ nome: a.nome, tipo: a.tipo, inicio: a.inicio, dias: a.dias, abono: ferias ? a.abono || 0 : 0, periodo: ferias ? a.periodo : null }).select().single());
