@@ -1632,6 +1632,11 @@
       else segOk(await sb.from("seg_registros").insert(linha));
       await registrarLog("Segurança", acao, `${d.id ? "atualizou" : "lançou"} ${d.tipo === "ASO" ? "um ASO" : "um treinamento"}`); return true;
     }
+    if (acao === "importarSegRegistros") { // [[registros novos]]: só insere; quem chama já tirou os que existem
+      const l = (args[0] || []).map(d => ({ tipo: d.tipo, nome: String(d.nome || "").trim(), item: String(d.item || "").trim(), realizado: d.realizado || null, vencimento: d.vencimento || null, agendado: d.agendado || null, obs: txt(d.obs) || null }));
+      for (let i = 0; i < l.length; i += 500) segOk(await sb.from("seg_registros").insert(l.slice(i, i + 500)));
+      await registrarLog("Segurança", acao, `importou ${l.length} ASO(s) e treinamento(s) da planilha`); return true;
+    }
     if (acao === "excluirSegRegistro") {
       chkSeg(await sb.from("seg_registros").delete().eq("id", args[0]));
       await registrarLog("Segurança", acao, "excluiu um ASO ou treinamento"); return true;

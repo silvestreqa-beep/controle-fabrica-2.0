@@ -95,6 +95,35 @@ function segFicha(nome) {
       fbBotao("Fechar", () => fechar())));
 }
 
+// ---- IMPORTAR a planilha do técnico ----
+function segImportar() {
+  const arq = h("input", { type: "file", accept: ".xlsx,.xls", hidden: true });
+  arq.onchange = async () => {
+    const f = arq.files[0]; arq.remove(); if (!f) return;
+    if (/\.xls$/i.test(f.name)) return aviso("Essa planilha está no formato antigo (.xls). Abra no Excel, vá em Arquivo › Salvar como, escolha \"Pasta de Trabalho do Excel (.xlsx)\" e importe o arquivo novo.", true);
+    let lido;
+    try { aviso("Lendo a planilha..."); lido = segLerPlanilha(await lerXlsx(await f.arrayBuffer()), segDados.efetivo.map(p => p.nome), xlsxData); aviso(""); }
+    catch (x) { return aviso("Não consegui ler a planilha: " + (x.message || x), true); }
+    if (!lido.linhas.length) return aviso("Não achei exames nem treinamentos. A planilha precisa das abas EXAMES e TREINAMENTOS, com a coluna FUNCIONÁRIOS.", true);
+    const tem = new Set(segDados.registros.map(segChaveImp)), vistos = new Set();
+    const novos = lido.linhas.filter(r => { const k = segChaveImp(r); if (tem.has(k) || vistos.has(k)) return false; vistos.add(k); return true; });
+    const fora = [...new Set(novos.filter(r => !segPessoa(r.nome)).map(r => r.nome))];
+    const lista = (tit, itens) => (itens.length ? h("details", { className: "ffdet" }, h("summary", {}, tit), h("ul", { className: "fflistaimp" }, ...itens.slice(0, 300).map(t => h("li", {}, t)))) : "");
+    const erro = fbErro(), gravar = h("button", { type: "button" }, `Gravar ${fbPlural(novos.length, "registro novo", "registros novos")}`);
+    gravar.disabled = !novos.length;
+    const fechar = fbJanela("Conferir a importação",
+      h("p", { className: "dica" }, `${f.name}: abas ${lido.abas.join(" e ")}, ${fbPlural(lido.linhas.length, "registro lido", "registros lidos")}.`),
+      h("ul", { className: "ffimpnums" }, h("li", { className: "bom" }, h("b", {}, String(novos.filter(r => r.tipo === "ASO").length)), " ASOs novos"), h("li", { className: "bom" }, h("b", {}, String(novos.filter(r => r.tipo === "TREINAMENTO").length)), " treinamentos novos"),
+        h("li", { className: "neutro" }, h("b", {}, String(lido.linhas.length - novos.length)), " já no programa"), h("li", { className: fora.length ? "atento" : "neutro" }, h("b", {}, String(fora.length)), " nomes fora do cadastro")),
+      lista("Novos", novos.map(r => `${r.nome} · ${r.tipo === "ASO" ? "ASO " + r.item : r.item} · ${br(r.realizado)} → ${br(r.vencimento)}`)),
+      lista("Nomes que não estão no cadastro de Pessoas (entram assim mesmo)", fora), lista("Vencimentos corrigidos pela validade", lido.avisos),
+      h("p", { className: "dica" }, "Nada é apagado nem alterado: só entram os exames e treinamentos que ainda não existem (mesma pessoa, mesmo item e mesma data)."), erro,
+      h("div", { className: "barra fim" }, gravar, fbBotao("Cancelar", () => fechar())));
+    gravar.onclick = () => segGravar(erro, gravar, () => api("importarSegRegistros", novos), `Importação gravada: ${fbPlural(novos.length, "registro novo", "registros novos")}.`, fechar);
+  };
+  document.body.append(arq); arq.click();
+}
+
 // ---- EXPORTAR e IMPRIMIR: o que está na tela, com os filtros ----
 function segParaExportar() {
   const sit = r => r.situacao.charAt(0) + r.situacao.slice(1).toLowerCase();

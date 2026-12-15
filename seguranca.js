@@ -42,6 +42,9 @@ function segDocCalc(docs, hoje) {
   const ch = d => segNorm(d.documento) + "|" + segNorm(d.empresa), ult = segUltimos(docs, ch, d => d.emissao || d.validade);
   return docs.map(d => { const dias = d.validade ? segDias(hoje, d.validade) : null, situacao = ult.get(ch(d)) !== d ? "HISTÓRICO" : segSituacao(dias); return { ...d, dias, situacao, vigente: situacao !== "HISTÓRICO" }; });
 }
+// título curto da coluna do quadro: o código da NR; se dois treinamentos têm o mesmo código, junta a 1ª palavra do nome
+const segRotulo = (c, cols) => { if (c === "ASO") return "ASO"; const [cod, nome = ""] = c.split(" · "); return cols.filter(x => x.split(" · ")[0] === cod).length > 1 ? cod + " " + (nome.split(" ").find(p => p.length > 2 && !/^(de|da|do|e)$/i.test(p)) || nome) : cod; };
+const SEG_CURTO = { VENCIDO: "vencido", "VENCE EM 15 DIAS": "até 15 dias", "VENCE EM 30 DIAS": "até 30 dias", DESLIGADO: "desligado" };
 const segConta = l => Object.fromEntries(SEG_SIT.map(s => [s, l.filter(r => r.situacao === s).length]));
 function segIdade(nasc, hoje) {
   if (!nasc) return null;
@@ -67,7 +70,64 @@ const SEG_MESES = [
 ];
 const segMes = (data = new Date()) => { const [nome, cor, claro, laco, causa, dds] = SEG_MESES[data.getMonth()]; return { nome, cor, claro, laco, causa, dds }; };
 
-if (typeof module !== "undefined") module.exports = { segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
+// ---- leitura da planilha do técnico (abas EXAMES e TREINAMENTOS, salva como .xlsx) ----
+// nomes: os do cadastro; o nome cortado com "..." vira o do cadastro que começa igual (só se houver um)
+// e o nome com 1 ou 2 letras de diferença (JUNIO/JUNIOR) vira o do cadastro, se só um for tão parecido
+const segLev = (a, b) => { const m = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = m[0]; m[0] = i; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = Math.min(m[j] + 1, m[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return m[b.length]; };
+function segCasarNome(n, nomes) {
+  const corte = /\.\.\.\s*$/.test(n), k = segNorm(n.replace(/\.\.\.\s*$/, "")), so = l => (l.length === 1 ? l[0] : null);
+  const sem = s => segNorm(s).replace(/\b(DE|DA|DO|DAS|DOS|E)\b/g, " ").replace(/\s+/g, " ").trim();
+  const achou = corte ? so(nomes.filter(x => segNorm(x).startsWith(k))) || so(nomes.filter(x => segNorm(x).startsWith(k.replace(/\s\S*$/, "") + " ")))
+    : so(nomes.filter(x => segNorm(x) === k)) || so(nomes.filter(x => segLev(sem(x), sem(k)) <= 2)) || so(nomes.filter(x => segNorm(x).startsWith(k + " ")));
+  return achou || n.replace(/\.\.\.\s*$/, "").replace(/\s+/g, " ").trim().toUpperCase();
+}
+function segItemDaPlanilha(titulo) {
+  const t = segNorm(titulo), m = t.match(/NR\s*-?\s*0?(\d+)/);
+  if (/\bPTA\b/.test(t)) return "NR-12 · Operação de PTA";
+  if (!m) return titulo.replace(/\s*\|\s*/g, " ").trim();
+  const cod = "NR-" + m[1].padStart(2, "0");
+  return (SEG_TREINOS.find(([x]) => x.startsWith(cod + " ")) || [titulo.trim()])[0];
+}
+const SEG_EXAME_PLAN = { "MUDANCA": "MUDANÇA DE FUNÇÃO", "MUDANCA DE FUNCAO": "MUDANÇA DE FUNÇÃO", "PERIODICO": "PERIÓDICO", "RETORNO": "RETORNO AO TRABALHO" };
+function segLerPlanilha(abas, nomes, data) {
+  const txt = v => String(v ?? "").replace(/\s+/g, " ").trim(), linhas = [], avisos = [];
+  // vencimento: o da planilha, se for uma data depois da realização; senão a conta pela validade
+  const venc = (feito, plan, dias) => { const p = data(plan); return p && p > feito ? p : dias ? segVence(feito, dias) : ""; };
+  const cab = (a, rot) => a.linhas.findIndex(l => l.some(c => segNorm(c).startsWith(rot)));
+  const ex = abas.find(a => /EXAME/i.test(a.nome)), tr = abas.find(a => /TREINA/i.test(a.nome));
+  if (ex) {
+    const i = cab(ex, "FUNCIONARIO"), h = ex.linhas[i] || [], col = rot => h.findIndex(c => segNorm(c).startsWith(rot));
+    const cN = col("FUNCIONARIO"), cT = col("TIPO"), cD = col("DATA"), cV = col("VALIDADE"), cP = col("PROXIMO");
+    for (const l of ex.linhas.slice(i + 1)) {
+      const nome = txt(l[cN]), feito = data(l[cD]); if (!nome || !feito) continue;
+      const tipo = segNorm(l[cT]), func = segNorm(l[cN + 1]);
+      linhas.push({ tipo: "ASO", nome: segCasarNome(nome, nomes), item: SEG_EXAME_PLAN[tipo] || txt(l[cT]).toUpperCase() || "PERIÓDICO", realizado: feito, vencimento: venc(feito, l[cP], +l[cV] || SEG_ASO_DIAS), agendado: "",
+        obs: [/AFASTADO/.test(func) && "Afastado (planilha)", /PROCESSO TRABALHISTA/.test(func) && "Processo trabalhista (planilha)"].filter(Boolean).join("; ") });
+    }
+  }
+  if (tr) {
+    const i = cab(tr, "FUNCIONARIO"), h = tr.linhas[i] || [], cN = h.findIndex(c => segNorm(c).startsWith("FUNCIONARIO"));
+    const iv = tr.linhas.findIndex(l => l.some(c => segNorm(c).startsWith("VALIDADE")));
+    const blocos = h.map((c, j) => (segNorm(c).startsWith("DATA DO ULTIMO") ? j : -1)).filter(j => j >= 0).map(j => {
+      const titulo = [0, 1, 2].map(r => txt(tr.linhas[r]?.[j])).filter(Boolean).join(" | ");
+      return { j, item: segItemDaPlanilha(titulo), dias: +(tr.linhas[iv + 1]?.[j]) || null };
+    });
+    for (const l of tr.linhas.slice(i + 1)) {
+      const nome = txt(l[cN]); if (!nome) continue;
+      for (const b of blocos) {
+        const feito = data(l[b.j]); if (!feito) continue;
+        const v = venc(feito, l[b.j + 1], b.dias || segValidade("TREINAMENTO", b.item));
+        if (data(l[b.j + 1]) && data(l[b.j + 1]) !== v) avisos.push(`${nome} · ${b.item}: vencimento da planilha ${data(l[b.j + 1])} não serve, usei ${v}`);
+        linhas.push({ tipo: "TREINAMENTO", nome: segCasarNome(nome, nomes), item: b.item, realizado: feito, vencimento: v, agendado: "", obs: "" });
+      }
+    }
+  }
+  return { linhas, avisos, abas: [ex && ex.nome, tr && tr.nome].filter(Boolean) };
+}
+// o que já está no programa (mesmo tipo, pessoa, exame/treinamento e data) não entra de novo
+const segChaveImp = r => [r.tipo, segNorm(r.nome), segNorm(r.item), r.realizado].join("|");
+
+if (typeof module !== "undefined") module.exports = { segLerPlanilha, segChaveImp, segCasarNome, segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segRotulo, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
 
 // ---------------------------------------------------------------- TELA ----------------------------------------------------------------
 var segDados = null, segCarregando = false, segAba = "segpainel", segModo = "lista";
@@ -118,16 +178,16 @@ const segIrLista = f => { segF = { tipo: "", sit: "", item: "", busca: "", hist:
 function segFaixaMes() {
   const m = segMes();
   return h("section", { className: "segmesfaixa", style: `--mc:${m.cor};--mf:${m.claro}` }, segLaco(m.laco),
-    h("div", {}, h("b", {}, m.nome), h("p", {}, m.causa), h("p", { className: "segdds" }, h("strong", {}, "Ideia para o DDS: "), m.dds)));
+    h("div", {}, h("b", {}, m.nome), h("p", {}, m.causa), h("details", { className: "segdds", open: matchMedia("(min-width: 701px)").matches }, h("summary", {}, "Ideia para o DDS"), h("p", {}, m.dds))));
 }
 function segVerPainel() {
   const regs = segRegs().filter(r => r.vigente), docs = segDocs().filter(d => d.vigente), c = segConta(regs), cd = segConta(docs);
   const ativos = segDados.efetivo.filter(p => p.ativo);
   const num = (rot, v, cor, fn) => h("button", { type: "button", className: "fbnum " + (v ? cor : "neutro"), onclick: fn }, h("b", {}, String(v)), h("small", {}, rot));
   const faixa = h("div", { className: "fffaixa" },
-    num("vencidos", c.VENCIDO, "ruim", () => segIrLista({ sit: "VENCIDO" })), num("vencem em 15 dias", c["VENCE EM 15 DIAS"], "ruim", () => segIrLista({ sit: "VENCE EM 15 DIAS" })),
-    num("vencem em 30 dias", c["VENCE EM 30 DIAS"], "atento", () => segIrLista({ sit: "VENCE EM 30 DIAS" })),
-    num("documentos a renovar", cd.VENCIDO + cd["VENCE EM 15 DIAS"] + cd["VENCE EM 30 DIAS"], "azul", () => mostrar("segdocs")),
+    num("ASOs e treinamentos vencidos", c.VENCIDO, "ruim", () => segIrLista({ sit: "VENCIDO" })), num("ASOs e treinamentos vencem em até 15 dias", c["VENCE EM 15 DIAS"], "ruim", () => segIrLista({ sit: "VENCE EM 15 DIAS" })),
+    num("ASOs e treinamentos vencem em até 30 dias", c["VENCE EM 30 DIAS"], "atento", () => segIrLista({ sit: "VENCE EM 30 DIAS" })),
+    num("documentos vencidos ou a renovar em 30 dias", cd.VENCIDO + cd["VENCE EM 15 DIAS"] + cd["VENCE EM 30 DIAS"], "azul", () => mostrar("segdocs")),
     h("p", { className: "fftotais" }, h("b", {}, fbPlural(regs.filter(r => r.tipo === "ASO" && r.situacao !== "DESLIGADO").length, "ASO", "ASOs")), " e ",
       h("b", {}, fbPlural(regs.filter(r => r.tipo === "TREINAMENTO" && r.situacao !== "DESLIGADO").length, "treinamento", "treinamentos")), ` em vigor · ${fbPlural(ativos.length, "pessoa ativa", "pessoas ativas")}`));
   return [segFaixaMes(), faixa, segBlocoAtencao(regs, docs), segBlocoSemAso(regs), segBlocoItens(regs), segBlocoSemCadastro(regs)];
@@ -187,7 +247,7 @@ function segBarra(modos, ...acoes) {
 function segVerRegistros() {
   const modos = h("div", { className: "ffseg", role: "group", "aria-label": "Ver como" }, ...[["lista", "Lista"], ["quadro", "Quadro por pessoa"]].map(([v, t]) =>
     h("button", { type: "button", className: v === segModo ? "" : "sec", "aria-pressed": v === segModo, onclick: () => { segModo = v; segDesenhar(); } }, t)));
-  const barra = segBarra(modos, fbBotao("+ Novo ASO", () => segJanela({ tipo: "ASO" }), ""), fbBotao("+ Novo treinamento", () => segJanela({ tipo: "TREINAMENTO" }), ""));
+  const barra = segBarra(modos, fbBotao("+ Novo ASO", () => segJanela({ tipo: "ASO" }), ""), fbBotao("+ Novo treinamento", () => segJanela({ tipo: "TREINAMENTO" }), ""), fbBotao("Importar planilha", segImportar));
   const muda = (k, v) => { segF = { ...segF, [k]: v, ...(k === "tipo" && v === "ASO" ? { item: "" } : {}) }; segDesenhar(); };
   const chips = h("div", { className: "ffchips", role: "group", "aria-label": "Mostrar" }, ...[["", "ASOs e treinamentos"], ["ASO", "Só ASOs"], ["TREINAMENTO", "Só treinamentos"]].map(([v, t]) =>
     h("button", { type: "button", className: segF.tipo === v ? "" : "sec", "aria-pressed": segF.tipo === v, onclick: () => muda("tipo", v) }, t)));
@@ -203,7 +263,7 @@ function segVerRegistros() {
   return [barra, chips, filtros, segModo === "quadro" ? segQuadro() : segTabela()];
 }
 const SEG_TAB = [["Tipo", r => (r.tipo === "ASO" ? "ASO" : "Treinamento")], ["Funcionário", r => h("b", {}, r.nome)], ["Função", r => segFuncao(r.nome)], ["Exame / treinamento", r => r.item],
-  ["Realizado", r => (r.realizado ? br(r.realizado) : "")], ["Vencimento", r => (r.vencimento ? br(r.vencimento) : "")], ["Dias", r => (r.dias == null || !r.vigente ? "" : String(r.dias))],
+  ["Realizado", r => (r.realizado ? br(r.realizado) : "")], ["Vencimento", r => (r.vencimento ? br(r.vencimento) : "")], ["Prazo", r => (r.vigente && r.situacao !== "DESLIGADO" ? segPrazo(r.dias) : "")],
   ["Situação", r => segSelo(r.situacao)], ["Agendado", r => (r.agendado ? br(r.agendado) : "")], ["Observação", r => r.obs]];
 function segTabela() {
   const l = segFiltrados();
@@ -221,9 +281,10 @@ function segQuadro() {
   const acha = (n, c) => l.find(r => r.nome === n && (c === "ASO" ? r.tipo === "ASO" : r.tipo === "TREINAMENTO" && r.item === c));
   const cel = (n, c) => { const r = acha(n, c);
     if (!r) return h("td", { className: "segvazio" }, segEdita() ? h("button", { type: "button", className: "lnk", "aria-label": `Lançar ${c} de ${n}`, onclick: () => segJanela({ tipo: c === "ASO" ? "ASO" : "TREINAMENTO", nome: n, item: c === "ASO" ? "PERIÓDICO" : c }) }, "+") : "");
-    return h("td", { className: "segcel " + SEG_COR[r.situacao], tabIndex: 0, title: `${c}: ${r.situacao.toLowerCase()}`, onclick: () => segJanela(r), onkeydown: e => { if (e.key === "Enter") segJanela(r); } }, r.vencimento ? br(r.vencimento) : "sem data"); };
-  const rot = c => (c === "ASO" ? "ASO" : c.split(" · ")[0]);
-  return h("div", { id: "segtabela" }, h("p", { className: "dica ffconta" }, "Data de vencimento de cada um · vermelho: vencido ou até 15 dias · laranja: até 30 dias · verde: em dia"),
+    return h("td", { className: "segcel " + SEG_COR[r.situacao], tabIndex: 0, title: `${c}: ${r.situacao.toLowerCase()}`, onclick: () => segJanela(r), onkeydown: e => { if (e.key === "Enter") segJanela(r); } },
+      h("span", {}, r.vencimento ? br(r.vencimento) : "sem data"), SEG_CURTO[r.situacao] ? h("small", {}, SEG_CURTO[r.situacao]) : ""); };
+  const rot = c => segRotulo(c, cols);
+  return h("div", { id: "segtabela" }, h("p", { className: "dica ffconta" }, "Data de vencimento de cada um, com a situação escrita embaixo quando precisa de atenção · toque na casa para abrir"),
     h("div", { className: "rolagem fftab segquadro" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Funcionário"), ...cols.map(c => h("th", { scope: "col", title: c }, rot(c))))),
       h("tbody", {}, ...pessoas.map(n => h("tr", {}, h("th", { scope: "row" }, h("b", {}, n), h("small", {}, segFuncao(n))), ...cols.map(c => cel(n, c))))))));
 }
