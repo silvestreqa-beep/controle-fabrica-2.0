@@ -1591,6 +1591,28 @@
       chkFerias(await sb.from("ferias_pessoas").upsert(linhas, { onConflict: "nome" }));
       await registrarLog("Administração", acao, `atualizou o controle de férias de ${linhas.length} pessoa(s)`); return true;
     }
+    // --- Férias › Controle da folha (supabase/ferias_folha.sql): uma linha por período aquisitivo; no registro de atividade não vai o nome ---
+    const chkFolha = res => { if (res.error && ["PGRST205", "42P01"].includes(res.error.code)) throw err("Controle da folha ainda não ativado no servidor: rode supabase/ferias_folha.sql no Supabase."); return chk(res); };
+    if (acao === "getFeriasFolha") {
+      const r = []; for (let off = 0; ; off += 1000) { const l = chkFolha(await sb.from("ferias_folha").select("*").order("id").range(off, off + 999)); r.push(...l); if (l.length < 1000) break; }
+      return r.map(x => ({ id: x.id, empresa: x.empresa, matricula: x.matricula || "", nome: x.nome, nomeFolha: x.nome_folha, admissao: iso(x.admissao), aqInicio: iso(x.aq_inicio), aqFim: iso(x.aq_fim),
+        direito: num(x.direito), gozados: num(x.gozados) || 0, restantes: num(x.restantes) || 0, faltas: x.faltas || 0, limite: iso(x.limite), mes: iso(x.mes), inicio: iso(x.inicio), fim: iso(x.fim),
+        status: x.status || "", abono: x.abono == null ? null : !!x.abono, obs: x.obs || "", ativo: x.ativo !== false, por: x.atualizado_por || "", em: x.atualizado_em || "" }));
+    }
+    if (acao === "salvarFeriasFolha") { // [[linhas]]: sem id = nova, com id = atualiza
+      const linha = d => ({ empresa: String(d.empresa || "").trim().toUpperCase(), matricula: txt(d.matricula) || null, nome: String(d.nome || "").trim(), nome_folha: String(d.nomeFolha || d.nome || "").trim(),
+        admissao: d.admissao || null, aq_inicio: d.aqInicio, aq_fim: d.aqFim, direito: num(d.direito), gozados: num(d.gozados) || 0, restantes: num(d.restantes) || 0, faltas: Math.round(num(d.faltas) || 0),
+        limite: d.limite || null, mes: d.mes || null, inicio: d.inicio || null, fim: d.fim || null, status: d.status || null, abono: d.abono == null ? null : !!d.abono, obs: txt(d.obs) || null, ativo: d.ativo !== false });
+      const lista = args[0] || [], novas = lista.filter(d => !d.id).map(linha), velhas = lista.filter(d => d.id);
+      const ok = res => { if (res.error?.code === "23505") throw err("Já existe um período com esse funcionário e essa data de início."); if (res.error?.code === "23514") throw err("Algum valor está fora do permitido (datas ou dias)."); return chkFolha(res); };
+      if (novas.length) ok(await sb.from("ferias_folha").insert(novas));
+      for (let i = 0; i < velhas.length; i += 10) await Promise.all(velhas.slice(i, i + 10).map(async d => { if (!ok(await sb.from("ferias_folha").update(linha(d)).eq("id", d.id).select("id")).length) throw err("Período não encontrado. Atualize a tela."); }));
+      await registrarLog("Administração", acao, `controle de férias: ${novas.length} período(s) novo(s), ${velhas.length} atualizado(s)`); return true;
+    }
+    if (acao === "excluirFeriasFolha") {
+      chkFolha(await sb.from("ferias_folha").delete().eq("id", args[0]));
+      await registrarLog("Administração", acao, "excluiu um período do controle de férias"); return true;
+    }
     if (acao === "registrarAusencia") {
       const a = args[0], ferias = a.tipo === "FERIAS";
       const r = chkFerias(await sb.from("ferias_registros").insert({ nome: a.nome, tipo: a.tipo, inicio: a.inicio, dias: a.dias, abono: ferias ? a.abono || 0 : 0, periodo: ferias ? a.periodo : null }).select().single());

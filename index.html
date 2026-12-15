@@ -661,6 +661,43 @@ button.fbcartao { display: grid; gap: 4px; align-content: start; justify-items: 
 .fbatalhos { display: flex; flex-wrap: wrap; gap: 6px; } .fbres { margin: 10px 0; padding: 8px 12px; border-radius: 10px; background: #f4f6f8; } .fbres dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 0 0 6px; } .fbres dt { color: #52606d; } .fbres dd { margin: 0; font-weight: 700; } .fbres p { margin: 4px 0; } .fbres p:is(.ruim, .atento, .bom) { color: var(--c); }
 .fbquem { max-height: 34dvh; overflow-y: auto; border: 1px solid var(--borda); border-radius: 8px; margin: 6px 0; } .fbquem label { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 10px; margin: 0; border-bottom: 1px solid #eef2f6; } .fbquem input { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; } .fbquem small { display: block; color: #9a4d00; }
 .fbdlg .barra.fim { position: sticky; bottom: -16px; background: #fff; margin: 0; padding: 8px 0; }
+/* Férias › Controle da folha */
+.ffmodos, .ffacoes { margin: 0 0 8px; } .ffacoes { flex-wrap: wrap; }
+.ffgrade { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; }
+.ffbloco { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 10px 14px 12px; margin-bottom: 12px; min-width: 0; } .ffbloco h3 { margin: 2px 0 8px; font-size: 16px; color: #123f73; }
+.fftit { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .fftit select { width: auto; margin: 0; }
+.fftab { max-height: none; border-radius: 8px; } .fftab td, .fftab th { padding: 6px 8px; text-align: center; white-space: nowrap; } .fftab td:first-child, .fftab th:first-child { text-align: left; }
+.fftab tr.fftotal td { font-weight: 700; background: #eef2f6; border-top: 2px solid #c8d2dd; } .ffzero { color: #9aa5b1; }
+tr.ffclic { cursor: pointer; } tr.ffclic:hover td, tr.ffclic:focus-visible td { background: #f1f6fd; } tr.ffclic:focus-visible { outline: 2px solid #1d4ed8; outline-offset: -2px; }
+.ffmeses td.ffcalor { background: rgb(29 78 216 / var(--a)); font-weight: 700; cursor: pointer; } .fftab tr.fftotal td.ffcalor { background: rgb(18 63 115 / var(--a)); } .ffmeses td.ffcalor:hover { outline: 2px solid #123f73; outline-offset: -2px; }
+.ffbarras { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .ffbarras li { display: grid; grid-template-columns: 96px 1fr 34px; align-items: center; gap: 8px; }
+.ffbar { height: 14px; background: #eef2f6; border-radius: 7px; overflow: hidden; } .ffbar i { display: block; height: 100%; background: var(--c); border-radius: 7px; } .ffbarras b { text-align: right; color: var(--c); } .ffbarras .fbnome { min-height: 34px; }
+.ffsem summary { cursor: pointer; padding: 2px 0 8px; } .ffsem small { color: #52606d; }
+.ffchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; } .ffchips button { min-width: 64px; }
+.fffiltros { margin: 8px 0; } .fffiltros select { width: auto; margin: 0; } #ffbusca { flex: 1 1 220px; min-width: 0; margin: 0; } .ffchk { display: inline-flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; } .ffchk input { width: 18px; height: 18px; min-height: 0; margin: 0; }
+.ffconta { margin: 4px 0 6px; }
+.fflista { max-height: 70vh; } .fflista td, .fflista th { padding: 6px 8px; white-space: nowrap; font-size: 14px; } .fflista th { position: sticky; top: 0; z-index: 2; }
+.fflista td:nth-child(3) { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 var(--borda); } .fflista th:nth-child(3) { left: 0; z-index: 3; }
+.fflista tr td:first-child { border-left: 5px solid var(--c, transparent); } .fflista td:nth-child(19) { white-space: normal; min-width: 180px; max-width: 280px; }
+.fflista tr.ffsaiu td { opacity: .55; }
+.ffresumo { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 10px; margin: 8px 0; border-radius: 10px; background: #f4f6f8; }
+.ffform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; } .ffcampo { display: grid; gap: 2px; margin: 0; } .ffcampo > span { font-weight: 600; font-size: 14px; }
+.ffcampo input, .ffcampo select { width: 100%; margin: 2px 0; box-sizing: border-box; } .ffcampo small { font-size: 12px; } .ffjunto { display: flex; gap: 6px; align-items: center; } .ffjunto input { flex: 1; min-width: 0; } .ffjunto button { flex: none; }
+.ffdet { margin: 10px 0; border: 1px solid var(--borda); border-radius: 10px; padding: 0 12px; } .ffdet summary { padding: 9px 0; font-weight: 700; cursor: pointer; } .ffdet[open] { padding-bottom: 10px; }
+.ffimpnums { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .ffimpnums li { padding: 6px 8px; border-radius: 8px; background: var(--f); color: var(--c); font-size: 13px; } .ffimpnums b { display: block; font-size: 22px; }
+.fflistaimp { margin: 0 0 6px; padding-left: 18px; max-height: 30dvh; overflow-y: auto; font-size: 13px; } .fflistaimp li { padding: 2px 0; }
+@media (max-width: 900px) { .ffgrade { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .ffform, .ffimpnums { grid-template-columns: 1fr 1fr; } .ffform { grid-template-columns: 1fr; }
+  .fffiltros select { flex: 1 1 45%; } .ffacoes button { flex: 1 1 45%; }
+  /* lista vira cartões no celular: cada célula mostra o nome da coluna */
+  .fflista { max-height: none; border: 0; background: none; overflow: visible; } .fflista table, .fflista tbody { display: block; } .fflista thead { display: none; }
+  .fflista tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin-bottom: 8px; padding: 8px 10px; background: #fff; border: 1px solid var(--borda); border-left: 5px solid var(--c, var(--borda)); border-radius: 10px; }
+  .fflista td { display: flex; justify-content: space-between; gap: 6px; padding: 2px 0; border: 0 !important; white-space: normal; font-size: 13px; position: static !important; box-shadow: none !important; background: none !important; }
+  .fflista td::before { content: attr(data-r); color: #52606d; } .fflista td:empty { display: none; }
+  .fflista td:nth-child(3) { grid-column: 1 / -1; order: -2; font-size: 15px; } .fflista td:nth-child(3)::before, .fflista td:nth-child(12)::before { content: none; } .fflista td:nth-child(12) { order: -1; grid-column: 1 / -1; justify-content: flex-start; }
+  .fflista td:nth-child(19), .fflista td:nth-child(20), .fflista td:nth-child(5) { grid-column: 1 / -1; max-width: none; }
+}
 @media (max-width: 1100px) { .fbnums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .fbnums { grid-template-columns: 1fr 1fr; } .fblin { grid-template-columns: 130px minmax(560px, 1fr); } .fbcal .fbnome { width: 130px; font-size: 12px; } .fblista li { flex-direction: column; align-items: stretch; } .fbetapas { grid-template-columns: 1fr; } .fbetapas div { border-radius: 8px !important; } .fbconf li { grid-template-columns: 1fr; } }
 /* AVISOS */
@@ -1998,7 +2035,8 @@ dialog::backdrop { background: #0f172a73; }
   <p class="dica" id="fbaviso" role="alert" hidden></p>
   <div class="fbnums" id="fbnums"></div>
   <div class="barra" id="fbabas">
-    <button type="button" data-v="fazer">O que fazer</button>
+    <button type="button" data-v="folha">📋 Controle da folha</button>
+    <button type="button" class="sec" data-v="fazer">O que fazer</button>
     <button type="button" class="sec" data-v="calendario">Calendário</button>
     <button type="button" class="sec" data-v="pessoas">Pessoas</button>
     <button type="button" class="sec" data-v="regras">Entenda as regras</button>
@@ -2304,7 +2342,7 @@ dialog::backdrop { background: #0f172a73; }
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="xlsx.js"></script>
+<script src="xlsx.js?v=v2.151226-1"></script>
 <script src="obras.js"></script>
 <script src="concreto.js?v=v2.111226-1"></script>
 <script src="frota.js?v=v2.111226-1"></script>
@@ -2313,25 +2351,32 @@ dialog::backdrop { background: #0f172a73; }
 <script src="caixa-mais.js?v=v2.141226-2"></script>
 <script src="caixa-pedidos.js?v=v2.141226-2"></script>
 <script src="ferias.js?v=v2.111226-1"></script>
-<script src="ferias-tela.js?v=v2.111226-1"></script>
+<script src="ferias-tela.js?v=v2.151226-1"></script>
 <script src="empresas-grupo.js?v=v2.111226-1"></script>
 <script src="equipes-a2.js?v=v2.111226-1"></script>
 <script src="equipes-dia.js?v=v2.111226-1"></script>
 <script src="so-leitura.js?v=v2.141226-2"></script>
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
+<script src="ferias-folha.js?v=v2.151226-1"></script>
+<script src="ferias-folha-janela.js?v=v2.151226-1"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.141226-2"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.111226-1"></script>
 <script src="pessoas-sinais.js?v=v2.111226-1"></script>
-<script src="supabase-api.js?v=v2.141226-2"></script>
+<script src="supabase-api.js?v=v2.151226-1"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
 const h = (tag, props, ...kids) => {
   const e = document.createElement(tag);
-  if (props) { const { list, ...rest } = props; Object.assign(e, rest); if (list != null) e.setAttribute("list", list); }
+  if (props) {
+    const { list, ...rest } = props; if (list != null) e.setAttribute("list", list);
+    // aria-* e data-* não viram atributo com Object.assign: vão por setAttribute (null/false/undefined = sem atributo)
+    for (const k of Object.keys(rest)) if (k.includes("-")) { const v = rest[k]; delete rest[k]; if (v != null && v !== false || k.startsWith("aria-") && v === false) e.setAttribute(k, String(v)); }
+    Object.assign(e, rest);
+  }
   e.append(...kids); return e;
 };
 const hoje = new Date().toLocaleDateString("sv-SE");
@@ -8051,8 +8096,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v2.141226-2";
+const VERSAO = "v2.151226-1";
 const NOVIDADES = [
+  ["v2.151226-1", "15/12/2026", ["Administração › Férias e baixada: nova parte Controle da folha, com a planilha de controle de férias das empresas do grupo (ARN, RB, MLR, Forma Fácil e Aquasolis) dentro do programa. Painel com vencidos, urgentes, atenção, resumo por empresa, programação por mês e pendências de conferência; lista com filtros e cores; janela para programar mês, datas, status e abono com a conferência na hora; importar a planilha (.xlsx) conferindo o que muda antes de gravar; imprimir em A4 deitado; exportar em Excel e CSV com as mesmas colunas da planilha."]],
   ["v2.141226-2", "14/12/2026", ["Caixa: coluna de saldo depois de cada lançamento, centro de custo e veículo em cada saída, com totais por centro e por veículo e as duas colunas no Excel.",
     "Caixa: agenda de pagamentos (uma vez, toda semana, a cada 15 dias ou todo mês). No dia, o pagamento aparece em \"A pagar\" e no sino, e dá para pagar vários de uma vez conferindo o valor.",
     "Caixa: \"Precisa devolver\" para adiantamentos e caixa do caminhão. O painel mostra quem ainda deve prestar contas, e o botão Acertar lança o troco ou o complemento.",

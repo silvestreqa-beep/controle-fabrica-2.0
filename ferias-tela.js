@@ -1,5 +1,5 @@
 // ADMINISTRAÇÃO › FÉRIAS E BAIXADA: painel, calendário, pessoas e regras. As contas e as regras da lei estão em ferias.js; as janelas, em ferias-janelas.js.
-let fbDados = null, fbGente = [], fbVista = "fazer", fbFiltro = "", fbMes = "", fbReq = 0;
+let fbDados = null, fbGente = [], fbVista = "folha", fbFiltro = "", fbMes = "", fbReq = 0;
 const FB_MESES = 6, FB_TC = "CLT"; // diarista e terceirizado: as férias são com o empregador deles
 const FB_ROTULO = { VENCIDA: "Férias vencidas", URGENTE: "Marcar agora", PROGRAMAR: "Programar", LIVRE: "Tem férias, sem pressa", EM_DIA: "Em dia", ADQUIRINDO: "Juntando tempo", CONFERIR: "Falta conferir", SEM_DATA: "Sem admissão",
   ATRASADA: "Atrasada", PERTO: "Chegando", MARCADA: "Marcada", FORA: "Em casa", SEM_REGRA: "Falta a regra" };
@@ -15,7 +15,7 @@ const fbCategoria = s => (cad.situacoes.find(x => x["SITUAÇÃO"] === s) || {}).
 const fbEhBaixada = s => /^BAIXAD/i.test(s || "");
 
 async function fbAbrir() {
-  const req = ++fbReq; $("#fbaviso").hidden = true; fbMes = fbMes || hoje.slice(0, 7);
+  const req = ++fbReq; $("#fbaviso").hidden = true; ffDados = null; fbMes = fbMes || hoje.slice(0, 7);
   document.querySelectorAll("#fbabas button").forEach(b => { b.onclick = () => { fbVista = b.dataset.v; fbDesenhar(); }; });
   if (!fbDados) $("#fbcorpo").replaceChildren(h("p", { className: "dica" }, "Carregando…"));
   try {
@@ -57,9 +57,9 @@ function fbNumeros() {
 }
 function fbDesenhar() {
   if (!fbDados) return;
-  fbNumeros();
+  fbNumeros(); $("#fbnums").hidden = fbVista === "folha"; // os números de cima são do cálculo pela admissão
   document.querySelectorAll("#fbabas button").forEach(b => { b.classList.toggle("sec", b.dataset.v !== fbVista); b.setAttribute("aria-pressed", b.dataset.v === fbVista); });
-  const ver = { fazer: fbVerFazer, calendario: fbVerCalendario, pessoas: fbVerPessoas, regras: fbVerRegras }[fbVista];
+  const ver = { folha: ffVer, fazer: fbVerFazer, calendario: fbVerCalendario, pessoas: fbVerPessoas, regras: fbVerRegras }[fbVista];
   $("#fbcorpo").replaceChildren(...ver());
 }
 

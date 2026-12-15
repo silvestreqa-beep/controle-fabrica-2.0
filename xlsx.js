@@ -63,4 +63,53 @@ function gerarXlsx(abas) {
   return saida;
 }
 
-if (typeof module !== "undefined") module.exports = { gerarXlsx };
+// Leitor mínimo de .xlsx (para importar planilhas): abre o ZIP, descompacta com DecompressionStream e lê o XML.
+// Devolve [{nome, linhas:[[valor]]}] na ordem das abas; fórmula vem com o valor já calculado que o Excel guardou.
+// Datas chegam como número de série do Excel: converta com xlsxData() nas colunas que são data.
+async function lerXlsx(buf) {
+  const b = new Uint8Array(buf), dv = new DataView(b.buffer, b.byteOffset, b.byteLength), td = new TextDecoder();
+  let e = b.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("Este arquivo não é uma planilha .xlsx.");
+  const arq = {};
+  for (let i = 0, p = dv.getUint32(e + 16, true), n = dv.getUint16(e + 10, true); i < n; i++) {
+    const ln = dv.getUint16(p + 28, true);
+    arq[td.decode(b.subarray(p + 46, p + 46 + ln))] = { met: dv.getUint16(p + 10, true), tam: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+    p += 46 + ln + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+  }
+  const ler = async nome => {
+    const a = arq[nome]; if (!a) return "";
+    const ini = a.off + 30 + dv.getUint16(a.off + 26, true) + dv.getUint16(a.off + 28, true), dados = b.subarray(ini, ini + a.tam);
+    if (a.met === 0) return td.decode(dados);
+    if (a.met !== 8) throw new Error("Compressão da planilha não suportada.");
+    return td.decode(await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+  };
+  const des = s => s.replace(/&(lt|gt|quot|apos|amp|#(\d+)|#x([0-9a-f]+));/gi, (m, n, d, x) => ({ lt: "<", gt: ">", quot: "\"", apos: "'", amp: "&" })[n] ?? String.fromCodePoint(d ? +d : parseInt(x, 16)));
+  const textos = x => [...x.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m => des(m[1])).join("");
+  const atr = (s, n) => (s.match(new RegExp("\\b" + n + "=\"([^\"]*)\"")) || [])[1];
+  const comuns = [...(await ler("xl/sharedStrings.xml")).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => textos(m[1]));
+  const rels = Object.fromEntries([...(await ler("xl/_rels/workbook.xml.rels")).matchAll(/<Relationship\b[^>]*>/g)].map(m => [atr(m[0], "Id"), atr(m[0], "Target")]));
+  const col = l => [...l].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+  const abas = [];
+  for (const m of (await ler("xl/workbook.xml")).matchAll(/<sheet\b[^>]*>/g)) {
+    const alvo = rels[atr(m[0], "r:id")] || "", linhas = [];
+    const xml = await ler(alvo.startsWith("/") ? alvo.slice(1) : "xl/" + alvo.replace(/^\.\//, ""));
+    for (const c of xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      const ref = (atr(c[1], "r") || "").match(/^([A-Z]+)(\d+)$/); if (!ref || !c[2]) continue;
+      const t = atr(c[1], "t"), v = (c[2].match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+      const val = t === "s" ? comuns[+v] : t === "inlineStr" ? textos(c[2]) : t === "str" ? des(v ?? "") : t === "b" ? v === "1" : t === "e" || v == null ? null : Number(v);
+      if (val == null || val === "") continue;
+      (linhas[+ref[2] - 1] ||= [])[col(ref[1])] = val;
+    }
+    abas.push({ nome: des(atr(m[0], "name") || ""), linhas: Array.from(linhas, l => l || []) });
+  }
+  return abas;
+}
+// número de série do Excel (ou texto dd/mm/aaaa ou aaaa-mm-dd) -> "aaaa-mm-dd"; vazio, zero ou inválido -> ""
+function xlsxData(v) {
+  if (typeof v === "number") return v >= 1 ? new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5).toISOString().slice(0, 10) : "";
+  const s = String(v ?? "").trim(), br = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return br ? `${br[3]}-${br[2].padStart(2, "0")}-${br[1].padStart(2, "0")}` : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : "";
+}
+
+if (typeof module !== "undefined") module.exports = { gerarXlsx, lerXlsx, xlsxData };
