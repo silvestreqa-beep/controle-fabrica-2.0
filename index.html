@@ -662,16 +662,31 @@ button.fbcartao { display: grid; gap: 4px; align-content: start; justify-items: 
 .fbquem { max-height: 34dvh; overflow-y: auto; border: 1px solid var(--borda); border-radius: 8px; margin: 6px 0; } .fbquem label { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 10px; margin: 0; border-bottom: 1px solid #eef2f6; } .fbquem input { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; } .fbquem small { display: block; color: #9a4d00; }
 .fbdlg .barra.fim { position: sticky; bottom: -16px; background: #fff; margin: 0; padding: 8px 0; }
 /* Férias › Controle da folha */
-.ffmodos, .ffacoes { margin: 0 0 8px; } .ffacoes { flex-wrap: wrap; }
-.ffgrade { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; }
-.ffbloco { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 10px 14px 12px; margin-bottom: 12px; min-width: 0; } .ffbloco h3 { margin: 2px 0 8px; font-size: 16px; color: #123f73; }
-.fftit { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .fftit select { width: auto; margin: 0; }
+.ffbarra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
+.ffseg { display: inline-flex; } .ffseg button { border-radius: 0; } .ffseg button:first-child { border-radius: var(--raio, 6px) 0 0 var(--raio, 6px); } .ffseg button:last-child { border-radius: 0 var(--raio, 6px) var(--raio, 6px) 0; margin-left: -1px; }
+.ffacoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ffmenu { position: relative; } .ffmenu summary { list-style: none; display: inline-flex; align-items: center; min-height: 40px; padding: 4px 12px; border: 1px solid var(--cor); border-radius: var(--raio, 6px); background: #fff; color: var(--cor); font-weight: 600; cursor: pointer; }
+.ffmenu summary::-webkit-details-marker { display: none; } .ffmenu summary::after { content: "▾"; margin-left: 6px; } .ffmenu summary:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.ffmenucx { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: grid; gap: 4px; min-width: 220px; padding: 6px; background: #fff; border: 1px solid var(--borda); border-radius: 10px; box-shadow: 0 6px 18px rgb(16 42 67 / .16); }
+.ffmenucx button, .ffmenucx button.sec { text-align: left; border-color: transparent; } .ffmenucx button:hover { background: var(--cor-claro); }
+.fffaixa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); gap: 8px; align-items: stretch; margin-bottom: 12px; }
+.fffaixa button.fbnum { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 8px; padding: 8px 12px; } .fffaixa .fbnum b { font-size: 26px; line-height: 1.1; color: var(--c); } .fffaixa .fbnum small { font-size: 14px; color: #3e4c59; }
+.fftotais { margin: 0; align-self: center; color: #3e4c59; padding-left: 4px; }
+.ffbloco { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 12px 16px 14px; margin-bottom: 14px; min-width: 0; }
+.ffbloco h3 { margin: 0; font-size: 16px; color: #123f73; } .ffprincipal { border-top: 4px solid #123f73; } .ffprincipal h3 { font-size: 20px; }
+.fftit { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 10px; } .fftit .dica { margin: 0; }
+.ffatencao, .ffpend { list-style: none; margin: 0; padding: 0; }
+.ffatencao li { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, 1.2fr) 112px; gap: 4px 16px; align-items: center; padding: 10px 10px 10px 12px; border-left: 5px solid var(--c); border-bottom: 1px solid #e4e9ee; }
+.ffatencao li:last-child { border-bottom: 0; } .ffatencao button { width: 100%; }
+.ffquem, .ffprazo, .ffferias { display: grid; gap: 2px; min-width: 0; } .ffquem b { overflow-wrap: anywhere; } .ffquem small, .ffprazo small, .ffferias small { color: #52606d; font-size: 13px; }
+.ffprazo .fbselo { justify-self: start; } .ffsemdata { color: #9a4d00; font-weight: 600; } .ffok { margin: 4px 0; color: #136c34; font-weight: 600; }
+.ffatencao + button { margin-top: 10px; }
+.ffpend li { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.5fr) 112px; gap: 4px 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e4e9ee; } .ffpend li:last-child { border-bottom: 0; }
+.ffproblema { color: #b91c1c; font-weight: 600; }
 .fftab { max-height: none; border-radius: 8px; } .fftab td, .fftab th { padding: 6px 8px; text-align: center; white-space: nowrap; } .fftab td:first-child, .fftab th:first-child { text-align: left; }
-.fftab tr.fftotal td { font-weight: 700; background: #eef2f6; border-top: 2px solid #c8d2dd; } .ffzero { color: #9aa5b1; }
+.fftab tr.fftotal td { font-weight: 700; background: #eef2f6; border-top: 2px solid #c8d2dd; } .ffzero { color: #6b7785; }
 tr.ffclic { cursor: pointer; } tr.ffclic:hover td, tr.ffclic:focus-visible td { background: #f1f6fd; } tr.ffclic:focus-visible { outline: 2px solid #1d4ed8; outline-offset: -2px; }
 .ffmeses td.ffcalor { background: rgb(29 78 216 / var(--a)); font-weight: 700; cursor: pointer; } .fftab tr.fftotal td.ffcalor { background: rgb(18 63 115 / var(--a)); } .ffmeses td.ffcalor:hover { outline: 2px solid #123f73; outline-offset: -2px; }
-.ffbarras { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .ffbarras li { display: grid; grid-template-columns: 96px 1fr 34px; align-items: center; gap: 8px; }
-.ffbar { height: 14px; background: #eef2f6; border-radius: 7px; overflow: hidden; } .ffbar i { display: block; height: 100%; background: var(--c); border-radius: 7px; } .ffbarras b { text-align: right; color: var(--c); } .ffbarras .fbnome { min-height: 34px; }
 .ffsem summary { cursor: pointer; padding: 2px 0 8px; } .ffsem small { color: #52606d; }
 .ffchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; } .ffchips button { min-width: 64px; }
 .fffiltros { margin: 8px 0; } .fffiltros select { width: auto; margin: 0; } #ffbusca { flex: 1 1 220px; min-width: 0; margin: 0; } .ffchk { display: inline-flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; } .ffchk input { width: 18px; height: 18px; min-height: 0; margin: 0; }
@@ -686,10 +701,13 @@ tr.ffclic { cursor: pointer; } tr.ffclic:hover td, tr.ffclic:focus-visible td { 
 .ffdet { margin: 10px 0; border: 1px solid var(--borda); border-radius: 10px; padding: 0 12px; } .ffdet summary { padding: 9px 0; font-weight: 700; cursor: pointer; } .ffdet[open] { padding-bottom: 10px; }
 .ffimpnums { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .ffimpnums li { padding: 6px 8px; border-radius: 8px; background: var(--f); color: var(--c); font-size: 13px; } .ffimpnums b { display: block; font-size: 22px; }
 .fflistaimp { margin: 0 0 6px; padding-left: 18px; max-height: 30dvh; overflow-y: auto; font-size: 13px; } .fflistaimp li { padding: 2px 0; }
-@media (max-width: 900px) { .ffgrade { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .fffaixa { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fftotais { grid-column: 1 / -1; padding: 0; } .ffatencao li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ffatencao li > button { grid-column: 2; justify-self: end; width: auto; min-width: 112px; } }
 @media (max-width: 700px) {
   .ffform, .ffimpnums { grid-template-columns: 1fr 1fr; } .ffform { grid-template-columns: 1fr; }
-  .fffiltros select { flex: 1 1 45%; } .ffacoes button { flex: 1 1 45%; }
+  .fffiltros select { flex: 1 1 45%; }
+  .ffbarra { display: grid; justify-content: stretch; } .ffseg { display: flex; } .ffseg button { flex: 1; } .ffacoes { display: grid; grid-template-columns: 1fr 1fr; } .ffacoes > :first-child { grid-column: 1 / -1; } .ffmenu summary { width: 100%; justify-content: center; box-sizing: border-box; }
+  .fffaixa { grid-template-columns: 1fr 1fr; } .fftotais { grid-column: 1 / -1; padding: 0; } .fffaixa .fbnum b { font-size: 22px; }
+  .ffatencao li, .ffpend li { grid-template-columns: 1fr; padding-right: 4px; } .ffatencao li > button { grid-column: auto; justify-self: stretch; width: 100%; } .ffatencao button, .ffpend button { min-height: 44px; }
   /* lista vira cartões no celular: cada célula mostra o nome da coluna */
   .fflista { max-height: none; border: 0; background: none; overflow: visible; } .fflista table, .fflista tbody { display: block; } .fflista thead { display: none; }
   .fflista tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin-bottom: 8px; padding: 8px 10px; background: #fff; border: 1px solid var(--borda); border-left: 5px solid var(--c, var(--borda)); border-radius: 10px; }
@@ -2035,7 +2053,7 @@ dialog::backdrop { background: #0f172a73; }
   <p class="dica" id="fbaviso" role="alert" hidden></p>
   <div class="fbnums" id="fbnums"></div>
   <div class="barra" id="fbabas">
-    <button type="button" data-v="folha">📋 Controle da folha</button>
+    <button type="button" data-v="folha">Controle da folha</button>
     <button type="button" class="sec" data-v="fazer">O que fazer</button>
     <button type="button" class="sec" data-v="calendario">Calendário</button>
     <button type="button" class="sec" data-v="pessoas">Pessoas</button>
@@ -2357,8 +2375,8 @@ dialog::backdrop { background: #0f172a73; }
 <script src="equipes-dia.js?v=v2.111226-1"></script>
 <script src="so-leitura.js?v=v2.141226-2"></script>
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
-<script src="ferias-folha.js?v=v2.151226-1"></script>
-<script src="ferias-folha-janela.js?v=v2.151226-1"></script>
+<script src="ferias-folha.js?v=v2.151226-3"></script>
+<script src="ferias-folha-janela.js?v=v2.151226-2"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.141226-2"></script>

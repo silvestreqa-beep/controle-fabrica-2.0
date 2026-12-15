@@ -102,7 +102,7 @@ function ffResumo(linhas) {
 if (typeof module !== "undefined") module.exports = { ffCalc, ffMesDaPlanilha, ffLerPlanilha, ffComparar, ffResumo, ffNorm, ffLimitePadrao, ffIntegral, ffChave };
 
 // ---------------------------------------------------------------- TELA ----------------------------------------------------------------
-var ffDados = null, ffModo = "painel", ffAno = 0, ffCarregando = false;
+var ffDados = null, ffModo = "painel", ffCarregando = false;
 var ffF = { empresa: "", prior: "", status: "", conf: "", busca: "", sairam: false, ordem: "empresa" };
 
 async function ffCarregar() {
@@ -113,7 +113,7 @@ async function ffCarregar() {
 const ffTodas = () => (ffDados ? ffDados.linhas.map(r => ffCalc(r, hoje)) : []);
 const ffAtivas = () => ffTodas().filter(r => r.ativo);
 const ffSelo = p => h("span", { className: "fbselo " + (FF_COR[p] || "neutro") }, p);
-const ffConfSelo = c => h("span", { className: "fbselo " + (c === "OK" ? "bom" : "ruim") }, c === "OK" ? "OK" : "⚠ " + c);
+const ffConfSelo = c => h("span", { className: "fbselo " + (c === "OK" ? "bom" : "ruim") }, c === "OK" ? "OK" : (FF_CONF_TXT[c] || c));
 const ffNum = v => (v == null || v === "" ? "" : String(v).replace(".", ","));
 
 // CLT ativos do Apontamento sem nenhuma linha da folha: pendência até a próxima importação (período calculado pela admissão)
@@ -130,55 +130,83 @@ function ffSemFolha() {
 function ffVer() {
   if (!ffDados) { ffCarregar(); return [h("p", { className: "dica" }, "Carregando o controle da folha...")]; }
   if (ffDados.erro) return [h("p", { className: "dica", role: "alert" }, ffDados.erro)];
-  const abas = h("div", { className: "barra ffmodos", role: "group", "aria-label": "Ver" }, ...[["painel", "📊 Painel"], ["lista", "📋 Lista de períodos"]].map(([v, t]) =>
+  // uma barra só: Painel/Lista à esquerda; Novo em destaque e o resto discreto à direita
+  const modos = h("div", { className: "ffseg", role: "group", "aria-label": "Ver como" }, ...[["painel", "Painel"], ["lista", "Lista de períodos"]].map(([v, t]) =>
     h("button", { type: "button", className: v === ffModo ? "" : "sec", "aria-pressed": v === ffModo, onclick: () => { ffModo = v; fbDesenhar(); } }, t)));
-  const acoes = h("div", { className: "barra ffacoes" },
-    fbBotao("+ Novo período", () => ffJanela(null), ""), fbBotao("📥 Importar planilha", ffImportar), fbBotao("🖨️ Imprimir", ffImprimir), fbBotao("Excel", ffExcel), fbBotao("CSV", ffCsv));
-  if (!ffDados.linhas.length) return [abas, acoes, h("div", { className: "fbvazio" }, h("b", {}, "Nenhum período da folha ainda."), h("p", {}, "Toque em 📥 Importar planilha e escolha a planilha de controle de férias (.xlsx). As abas de cada empresa são lidas e você confere antes de gravar."))];
-  return [abas, acoes, ...(ffModo === "painel" ? ffVerPainel() : ffVerLista())];
+  const exportar = h("details", { className: "ffmenu" }, h("summary", { className: "sec" }, "Exportar"),
+    h("div", { className: "ffmenucx" }, fbBotao("Imprimir (A4)", ffImprimir), fbBotao("Excel (.xlsx)", ffExcel), fbBotao("CSV (outros programas)", ffCsv)));
+  exportar.addEventListener("click", e => { if (e.target.closest(".ffmenucx button")) exportar.open = false; });
+  const barra = h("div", { className: "ffbarra" }, modos, h("div", { className: "ffacoes" }, fbBotao("+ Novo período", () => ffJanela(null), ""), fbBotao("Importar planilha", ffImportar), exportar));
+  if (!ffDados.linhas.length) return [barra, h("div", { className: "fbvazio" }, h("b", {}, "Nenhum período da folha ainda."), h("p", {}, "Toque em Importar planilha e escolha a planilha de controle de férias (.xlsx). As abas de cada empresa são lidas e você confere antes de gravar."))];
+  return [barra, ...(ffModo === "painel" ? ffVerPainel() : ffVerLista())];
 }
 
 // ---- PAINEL ----
-function ffIrLista(f) { ffF = { ...ffF, empresa: "", prior: "", status: "", conf: "", busca: "", ...f }; ffModo = "lista"; fbDesenhar(); }
+const FF_CONF_TXT = { "Sem saldo": "Sem saldo de dias", "Programado > saldo": "Dias marcados passam do saldo", "Fim < início": "Datas trocadas (fim antes do início)", "Escolher mês": "Falta escolher o mês", "Faltam datas": "Confirmado sem as datas" };
+const ffPrazo = d => (d == null ? "sem limite" : d < 0 ? `passou há ${-d} ${-d === 1 ? "dia" : "dias"}` : d === 0 ? "vence hoje" : `faltam ${d} ${d === 1 ? "dia" : "dias"}`);
+const ffTraco = v => (v ? ffNum(v) : h("span", { className: "ffzero", "aria-label": "zero" }, "–"));
+function ffIrLista(f) { ffF = { ...ffF, empresa: "", prior: "", status: "", conf: "", busca: "", mesFiltro: "", ...f }; ffModo = "lista"; fbDesenhar(); }
+const ffBloco = (titulo, extra, ...corpo) => h("section", { className: "ffbloco" }, h("div", { className: "fftit" }, h("h3", {}, titulo), extra || ""), ...corpo);
+const ffTab = (cab, linhas, cls = "") => h("div", { className: "rolagem fftab " + cls }, h("table", {}, h("thead", {}, h("tr", {}, ...cab.map(c => h("th", { scope: "col" }, c)))), h("tbody", {}, ...linhas)));
 function ffVerPainel() {
-  if (!ffAno) ffAno = +hoje.slice(0, 4);
-  const l = ffAtivas(), R = ffResumo(l), g = R.geral;
-  const cartao = (rot, v, cor, sub, f) => h("button", { type: "button", className: "fbnum " + cor + (v ? "" : " zero"), onclick: () => ffIrLista(f) }, h("small", {}, rot), h("b", {}, ffNum(v)), h("small", {}, sub));
-  const nums = h("div", { className: "fbnums ffnums" },
-    cartao("Registros", g.registros, "azul", "períodos ativos", {}), cartao("Dias restantes", g.saldo, "azul", "saldo somado", {}),
-    cartao("Vencidos", g.VENCIDO, "ruim", "limite já passou", { prior: "VENCIDO" }), cartao("Urgentes", g.URGENTE, "ruim", "até " + FF_URGENTE + " dias", { prior: "URGENTE" }),
-    cartao("Atenção", g["ATENÇÃO"], "atento", "até " + FF_ATENCAO + " dias", { prior: "ATENÇÃO" }), cartao("Com mês", g.comMes, "bom", "mês escolhido", {}));
-  const tab = (cab, linhas, cls = "") => h("div", { className: "rolagem fftab " + cls }, h("table", {}, h("thead", {}, h("tr", {}, ...cab.map(c => h("th", {}, c)))), h("tbody", {}, ...linhas)));
-  const lin = (cels, f) => { const tr = h("tr", f ? { className: "ffclic", tabIndex: 0, onclick: () => ffIrLista(f), onkeydown: e => { if (e.key === "Enter") ffIrLista(f); } } : {}, ...cels.map(c => h("td", {}, c))); return tr; };
-  const zero = v => (v ? h("b", {}, ffNum(v)) : h("span", { className: "ffzero" }, "0"));
-  const porEmp = tab(["Empresa", "Registros", "Saldo", "Vencidos", "Urgentes", "Atenção", "Com mês"],
-    [...R.empresas.map(e => lin([h("b", {}, e.empresa), e.registros, ffNum(e.saldo), zero(e.VENCIDO), zero(e.URGENTE), zero(e["ATENÇÃO"]), e.comMes], { empresa: e.empresa })),
-      h("tr", { className: "fftotal" }, ...["Total", g.registros, ffNum(g.saldo), g.VENCIDO, g.URGENTE, g["ATENÇÃO"], g.comMes].map(c => h("td", {}, String(c))))]);
-  const maxP = Math.max(1, ...FF_PRIOR.map(p => g[p]));
-  const prior = h("ul", { className: "ffbarras" }, ...FF_PRIOR.map(p => h("li", { className: FF_COR[p] },
-    h("button", { type: "button", className: "fbnome", onclick: () => ffIrLista({ prior: p }) }, p), h("span", { className: "ffbar" }, h("i", { style: `width:${(g[p] / maxP) * 100}%` })), h("b", {}, String(g[p])))));
-  // programação por mês escolhido, no ano escolhido
-  const anos = [...new Set([+hoje.slice(0, 4), ...l.filter(r => r.mes).map(r => +r.mes.slice(0, 4))])].sort();
-  const selAno = h("select", { "aria-label": "Ano", onchange: () => { ffAno = +selAno.value; fbDesenhar(); } }, ...anos.map(a => h("option", { value: a, selected: a === ffAno }, String(a))));
-  const noMes = (lista, m) => lista.filter(r => r.mes === `${ffAno}-${String(m + 1).padStart(2, "0")}-01`).length;
-  const maxM = Math.max(1, ...FF_MESES.map((_, m) => noMes(l, m)));
-  const celM = (n, m, e) => h("td", { className: n ? "ffcalor ffclic" : "ffzero", style: n ? `--a:${0.15 + 0.85 * n / maxM};color:${n / maxM > 0.5 ? "#fff" : "#123f73"}` : "", title: n ? `${n} em ${FF_MESES[m]}/${ffAno}` : "",
-    onclick: n ? () => ffIrLista({ empresa: e || "", busca: "", mesFiltro: `${ffAno}-${String(m + 1).padStart(2, "0")}-01` }) : null }, n ? String(n) : "·");
-  const porMes = tab(["Empresa", ...FF_MESES.map(m => m.slice(0, 3))],
-    [...R.empresas.map(e => h("tr", {}, h("td", {}, h("b", {}, e.empresa)), ...FF_MESES.map((_, m) => celM(noMes(l.filter(r => r.empresa === e.empresa), m), m, e.empresa)))),
-      h("tr", { className: "fftotal" }, h("td", {}, "Total"), ...FF_MESES.map((_, m) => celM(noMes(l, m), m, "")))], "ffmeses");
-  const pend = tab(["Empresa", "Pendências", "Sem mês", "Datas faltando", "Saldo insuficiente", "Fim < início"],
-    R.empresas.map(e => lin([h("b", {}, e.empresa), zero(e.pend), zero(e["Escolher mês"]), zero(e["Faltam datas"]), zero(e["Programado > saldo"]), zero(e["Fim < início"])], { empresa: e.empresa, conf: "PEND" })));
+  const l = ffAtivas(), g = ffResumo(l).geral, semMes = l.filter(r => !r.mes && r.prioridade !== "SEM SALDO");
+  const num = (rot, v, cor, f) => h("button", { type: "button", className: "fbnum " + (v ? cor : "neutro"), onclick: () => ffIrLista(f) }, h("b", {}, String(v)), h("small", {}, rot));
+  const faixa = h("div", { className: "fffaixa" },
+    num("vencidos", g.VENCIDO, "ruim", { prior: "VENCIDO" }), num("urgentes", g.URGENTE, "ruim", { prior: "URGENTE" }),
+    num("em atenção", g["ATENÇÃO"], "atento", { prior: "ATENÇÃO" }), num("sem mês escolhido", semMes.length, "azul", { mesFiltro: "SEM" }),
+    h("p", { className: "fftotais" }, h("b", {}, fbPlural(g.registros, "período", "períodos")), ` de ${fbPlural(new Set(l.map(r => ffNorm(r.nome))).size, "pessoa", "pessoas")} · ${ffNum(g.saldo)} dias de saldo`));
+  return [faixa, ffBlocoAtencao(l), ffBlocoPend(l), ffBlocoMeses(l), ffBlocoEmpresas(l, g), ffBlocoSemFolha()].filter(Boolean);
+}
+// quem precisa de férias logo: vencido, urgente e atenção, do prazo mais curto ao mais longo
+function ffBlocoAtencao(l) {
+  const MAX = 12, lista = l.filter(r => ["VENCIDO", "URGENTE", "ATENÇÃO"].includes(r.prioridade)).sort((a, b) => a.diasLimite - b.diasLimite || a.nome.localeCompare(b.nome, "pt-BR"));
+  const item = r => h("li", { className: FF_COR[r.prioridade] },
+    h("div", { className: "ffquem" }, h("b", {}, r.nome), h("small", {}, `${r.empresa} · período ${br(r.aqInicio)} a ${br(r.aqFim)}`)),
+    h("div", { className: "ffprazo" }, ffSelo(r.prioridade), h("small", {}, `começar até ${br(r.limite)} · ${ffPrazo(r.diasLimite)}`)),
+    h("div", { className: "ffferias" }, r.inicio ? h("span", {}, `Férias ${br(r.inicio)}${r.fim ? " a " + br(r.fim) : ""}`) : r.mes ? h("span", {}, "Mês: " + ffMesTexto(r.mes)) : h("span", { className: "ffsemdata" }, "Sem data marcada"),
+      h("small", {}, `saldo ${ffNum(r.restantes)} dias${r.status ? " · " + r.status : ""}`)),
+    fbBotao(r.inicio ? "Ver" : "Programar", () => ffJanela(r), r.inicio ? "sec" : ""));
+  const corpo = lista.length ? [h("ul", { className: "ffatencao" }, ...lista.slice(0, MAX).map(item)),
+    lista.length > MAX ? fbBotao(`Ver todos os ${lista.length}`, () => ffIrLista({ ordem: "urgencia", prior: "" })) : ""]
+    : [h("p", { className: "ffok" }, "Ninguém com o prazo de férias perto do limite.")];
+  return h("section", { className: "ffbloco ffprincipal" }, h("div", { className: "fftit" }, h("h3", {}, "Precisa de atenção"), h("small", { className: "dica" }, `do prazo mais curto ao mais longo · urgente: até ${FF_URGENTE} dias do limite; atenção: até ${FF_ATENCAO}`)), ...corpo);
+}
+function ffBlocoPend(l) {
+  const p = l.filter(r => r.conferencia !== "OK").sort((a, b) => ffCmpEmp(a.empresa, b.empresa) || a.nome.localeCompare(b.nome, "pt-BR"));
+  if (!p.length) return null;
+  return ffBloco(`Conferir (${p.length})`, h("small", { className: "dica" }, "as mesmas checagens da coluna Conferência da planilha"),
+    h("ul", { className: "ffpend" }, ...p.map(r => h("li", {}, h("div", { className: "ffquem" }, h("b", {}, r.nome), h("small", {}, `${r.empresa} · período ${br(r.aqInicio)}`)),
+      h("span", { className: "ffproblema" }, FF_CONF_TXT[r.conferencia] || r.conferencia), fbBotao("Corrigir", () => ffJanela(r))))));
+}
+// próximos 12 meses a partir do mês atual, pelo mês escolhido
+function ffBlocoMeses(l) {
+  const [a0, m0] = hoje.split("-").map(Number), meses = Array.from({ length: 12 }, (_, i) => { const d = new Date(Date.UTC(a0, m0 - 1 + i, 1)); return d.toISOString().slice(0, 10); });
+  const emps = [...new Set(l.map(r => r.empresa))].sort(ffCmpEmp), conta = (e, m) => l.filter(r => r.mes === m && (!e || r.empresa === e)).length;
+  const total = meses.reduce((s, m) => s + conta("", m), 0);
+  const titulo = `Férias por mês · ${ffMesTexto(meses[0])} a ${ffMesTexto(meses[11])}`;
+  if (!total) return ffBloco(titulo, null, h("p", { className: "dica" }, "Nenhuma férias com mês escolhido nos próximos 12 meses."));
+  const max = Math.max(1, ...emps.flatMap(e => meses.map(m => conta(e, m))));
+  const cel = (n, m, e) => (n ? h("td", { className: "ffcalor ffclic", style: `--a:${0.15 + 0.85 * Math.min(1, n / max)};color:${n / max > 0.5 ? "#fff" : "#123f73"}`, title: `${n} em ${ffMesTexto(m)}`,
+    tabIndex: 0, onclick: () => ffIrLista({ empresa: e, mesFiltro: m }), onkeydown: ev => { if (ev.key === "Enter") ffIrLista({ empresa: e, mesFiltro: m }); } }, String(n)) : h("td", {}, ffTraco(0)));
+  const rot = m => FF_MESES[+m.slice(5, 7) - 1].slice(0, 3) + "/" + m.slice(2, 4);
+  return ffBloco(titulo, null, ffTab(["Empresa", ...meses.map(rot), "Total"],
+    [...emps.map(e => h("tr", {}, h("td", {}, h("b", {}, e)), ...meses.map(m => cel(conta(e, m), m, e)), h("td", {}, h("b", {}, String(meses.reduce((s, m) => s + conta(e, m), 0)))))),
+      h("tr", { className: "fftotal" }, h("td", {}, "Total"), ...meses.map(m => h("td", {}, ffTraco(conta("", m)))), h("td", {}, String(total)))], "ffmeses"));
+}
+function ffBlocoEmpresas(l, g) {
+  const R = ffResumo(l), f = e => ({ empresa: e });
+  const lin = e => h("tr", { className: "ffclic", tabIndex: 0, onclick: () => ffIrLista(f(e.empresa)), onkeydown: ev => { if (ev.key === "Enter") ffIrLista(f(e.empresa)); } },
+    h("td", {}, h("b", {}, e.empresa)), ...[e.registros, e.saldo, e.VENCIDO, e.URGENTE, e["ATENÇÃO"], e.comMes].map(v => h("td", {}, ffTraco(v))));
+  return ffBloco("Por empresa", h("small", { className: "dica" }, "toque na empresa para ver os períodos"),
+    ffTab(["Empresa", "Períodos", "Dias de saldo", "Vencidos", "Urgentes", "Atenção", "Mês escolhido"],
+      [...R.empresas.map(lin), h("tr", { className: "fftotal" }, ...["Total", g.registros, ffNum(g.saldo), g.VENCIDO, g.URGENTE, g["ATENÇÃO"], g.comMes].map(c => h("td", {}, String(c))))]));
+}
+function ffBlocoSemFolha() {
   const sem = ffSemFolha();
-  const blocoSem = sem.length ? h("details", { className: "ffbloco ffsem" }, h("summary", {}, h("b", {}, `⚠️ CLT ativos sem período da folha (${sem.length})`), h("small", {}, " — aparecem aqui até a próxima importação da planilha")),
-    tab(["Empresa", "Nome", "Admissão", "Período atual (pela admissão)"], sem.map(p => h("tr", {}, h("td", {}, p.empresa), h("td", {}, p.nome), h("td", {}, p.admissao ? br(p.admissao) : "sem admissão"),
-      h("td", {}, p.aqInicio ? `${br(p.aqInicio)} a ${br(p.aqFim)}` : "—"))))) : "";
-  return [nums,
-    h("div", { className: "ffgrade" },
-      h("section", { className: "ffbloco" }, h("h3", {}, "Resumo por empresa"), porEmp),
-      h("section", { className: "ffbloco" }, h("h3", {}, "Prioridades"), prior, h("p", { className: "dica" }, "Dias até o limite para começar as férias: urgente até 30, atenção até 90."))),
-    h("section", { className: "ffbloco" }, h("div", { className: "fftit" }, h("h3", {}, "Programação por mês escolhido"), selAno), porMes),
-    h("section", { className: "ffbloco" }, h("h3", {}, "Pendências de conferência"), pend), blocoSem];
+  if (!sem.length) return null;
+  return h("details", { className: "ffbloco ffsem" }, h("summary", {}, h("b", {}, `CLT ativos sem período na folha (${sem.length})`), h("small", {}, " · aparecem aqui até a próxima importação da planilha")),
+    ffTab(["Empresa", "Nome", "Admissão", "Período atual (pela admissão)"], sem.map(p => h("tr", {}, h("td", {}, p.empresa), h("td", {}, p.nome), h("td", {}, p.admissao ? br(p.admissao) : "sem admissão"),
+      h("td", {}, p.aqInicio ? `${br(p.aqInicio)} a ${br(p.aqFim)}` : "—")))));
 }
 
 // ---- LISTA ----
@@ -186,7 +214,7 @@ function ffFiltradas() {
   const b = ffNorm(ffF.busca);
   const l = ffTodas().filter(r => (ffF.sairam || r.ativo) && (!ffF.empresa || r.empresa === ffF.empresa) && (!ffF.prior || r.prioridade === ffF.prior)
     && (!ffF.status || (ffF.status === "SEM" ? !r.status : r.status === ffF.status)) && (!ffF.conf || (ffF.conf === "PEND" ? r.conferencia !== "OK" : r.conferencia === ffF.conf))
-    && (!ffF.mesFiltro || r.mes === ffF.mesFiltro) && (!b || ffNorm([r.nome, r.nomeFolha, r.matricula, r.obs].join(" ")).includes(b)));
+    && (!ffF.mesFiltro || (ffF.mesFiltro === "SEM" ? !r.mes && r.prioridade !== "SEM SALDO" : r.mes === ffF.mesFiltro)) && (!b || ffNorm([r.nome, r.nomeFolha, r.matricula, r.obs].join(" ")).includes(b)));
   const porNome = (a, c) => ffCmpEmp(a.empresa, c.empresa) || a.nome.localeCompare(c.nome, "pt-BR") || a.aqInicio.localeCompare(c.aqInicio);
   return ffF.ordem === "urgencia" ? l.sort((a, c) => FF_PRIOR.indexOf(a.prioridade) - FF_PRIOR.indexOf(c.prioridade) || (a.diasLimite ?? 1e9) - (c.diasLimite ?? 1e9) || porNome(a, c)) : l.sort(porNome);
 }
@@ -206,10 +234,10 @@ function ffVerLista() {
   const filtros = h("div", { className: "cxfiltros fffiltros" },
     sel("prior", "Prioridade", [["", "Todas as prioridades"], ...FF_PRIOR.map(p => [p, p])]),
     sel("status", "Status", [["", "Todos os status"], ["SEM", "Sem status"], ...FF_STATUS.map(s => [s, s])]),
-    sel("conf", "Conferência", [["", "Conferência: todas"], ["PEND", "Só com pendência"], ...FF_CONF.map(c => [c, c])]),
+    sel("conf", "Conferência", [["", "Conferência: todas"], ["PEND", "Só com pendência"], ...FF_CONF.map(c => [c, FF_CONF_TXT[c]])]),
     sel("ordem", "Ordem", [["empresa", "Ordem: empresa e nome"], ["urgencia", "Ordem: mais urgente primeiro"]]),
     busca, h("label", { className: "ffchk" }, h("input", { type: "checkbox", checked: ffF.sairam, onchange: e => muda("sairam", e.target.checked) }), " Mostrar quem saiu"));
-  const mesF = ffF.mesFiltro ? h("p", { className: "dica" }, `Mostrando só o mês ${ffMesTexto(ffF.mesFiltro)}. `, fbBotao("Tirar filtro do mês", () => muda("mesFiltro", ""))) : "";
+  const mesF = ffF.mesFiltro ? h("p", { className: "dica" }, ffF.mesFiltro === "SEM" ? "Mostrando só quem tem saldo e ainda não tem mês escolhido. " : `Mostrando só o mês ${ffMesTexto(ffF.mesFiltro)}. `, fbBotao("Tirar filtro do mês", () => muda("mesFiltro", ""))) : "";
   return [chips, filtros, mesF, ffTabela()];
 }
 function ffTabela() {

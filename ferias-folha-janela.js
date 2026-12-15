@@ -141,7 +141,7 @@ function ffImprimir() {
   const w = window.open("", "_blank"); if (!w) return aviso("O navegador bloqueou a janela de impressão. Permita janelas para este site.", true);
   const e = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const g = ffResumo(l.filter(r => r.ativo)).geral, emps = [...new Set(l.map(r => r.empresa))].sort(ffCmpEmp);
-  const filtros = [ffF.empresa, ffF.prior, ffF.status && (ffF.status === "SEM" ? "sem status" : ffF.status), ffF.conf && (ffF.conf === "PEND" ? "com pendência" : ffF.conf), ffF.mesFiltro && ffMesTexto(ffF.mesFiltro), ffF.busca && `"${ffF.busca}"`].filter(Boolean);
+  const filtros = [ffF.empresa, ffF.prior, ffF.status && (ffF.status === "SEM" ? "sem status" : ffF.status), ffF.conf && (ffF.conf === "PEND" ? "com pendência" : ffF.conf), ffF.mesFiltro && (ffF.mesFiltro === "SEM" ? "sem mês escolhido" : ffMesTexto(ffF.mesFiltro)), ffF.busca && `"${ffF.busca}"`].filter(Boolean);
   const cols = [["Matr.", r => r.matricula], ["Funcionário", r => `<b>${e(r.nome)}</b>${r.ativo ? "" : " <i>(saiu)</i>"}`], ["Período aquisitivo", r => `${br(r.aqInicio)} a ${br(r.aqFim)}`], ["Rest.", r => ffNum(r.restantes)],
     ["Faltas", r => ffNum(r.faltas)], ["Limite", r => (r.limite ? br(r.limite) : "")], ["Dias p/ lim.", r => r.diasLimite ?? ""], ["Prioridade", r => `<span class="p ${FF_COR[r.prioridade]}">${e(r.prioridade)}</span>`],
     ["Mês", r => ffMesTexto(r.mes)], ["Início", r => (r.inicio ? br(r.inicio) : "")], ["Fim", r => (r.fim ? br(r.fim) : "")], ["Dias", r => r.programados ?? ""], ["Status", r => e(r.status)],
