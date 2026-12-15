@@ -696,7 +696,7 @@ tr.ffclic { cursor: pointer; } tr.ffclic:hover td, tr.ffclic:focus-visible td { 
 .fflista tr td:first-child { border-left: 5px solid var(--c, transparent); } .fflista td:nth-child(19) { white-space: normal; min-width: 180px; max-width: 280px; }
 .fflista tr.ffsaiu td { opacity: .55; }
 .ffresumo { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 10px; margin: 8px 0; border-radius: 10px; background: #f4f6f8; }
-.ffform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; } .ffcampo { display: grid; gap: 2px; margin: 0; } .ffcampo > span { font-weight: 600; font-size: 14px; }
+.ffform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; } .ffcampo { display: grid; gap: 2px; margin: 0; align-content: start; } .ffcampo > span { font-weight: 600; font-size: 14px; }
 .ffcampo input, .ffcampo select { width: 100%; margin: 2px 0; box-sizing: border-box; } .ffcampo small { font-size: 12px; } .ffjunto { display: flex; gap: 6px; align-items: center; } .ffjunto input { flex: 1; min-width: 0; } .ffjunto button { flex: none; }
 .ffdet { margin: 10px 0; border: 1px solid var(--borda); border-radius: 10px; padding: 0 12px; } .ffdet summary { padding: 9px 0; font-weight: 700; cursor: pointer; } .ffdet[open] { padding-bottom: 10px; }
 .ffimpnums { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .ffimpnums li { padding: 6px 8px; border-radius: 8px; background: var(--f); color: var(--c); font-size: 13px; } .ffimpnums b { display: block; font-size: 22px; }
@@ -715,6 +715,31 @@ tr.ffclic { cursor: pointer; } tr.ffclic:hover td, tr.ffclic:focus-visible td { 
   .fflista td::before { content: attr(data-r); color: #52606d; } .fflista td:empty { display: none; }
   .fflista td:nth-child(3) { grid-column: 1 / -1; order: -2; font-size: 15px; } .fflista td:nth-child(3)::before, .fflista td:nth-child(12)::before { content: none; } .fflista td:nth-child(12) { order: -1; grid-column: 1 / -1; justify-content: flex-start; }
   .fflista td:nth-child(19), .fflista td:nth-child(20), .fflista td:nth-child(5) { grid-column: 1 / -1; max-width: none; }
+}
+/* Segurança do Trabalho (a cor vem do mês: --cor do módulo e --mc da faixa) */
+.modcard .segaviso { position: absolute; top: 16px; right: 16px; background: #b91c1c; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; box-shadow: 0 2px 6px #b91c1c55; }
+.modcard .segmes { margin: 2px 0 0; font-size: 12px; font-weight: 700; color: var(--aco); } .modcard .segmes:empty { display: none; }
+.segmesfaixa { display: flex; gap: 14px; align-items: center; padding: 12px 16px; margin-bottom: 12px; border-radius: 12px; background: var(--mf); border: 1px solid color-mix(in srgb, var(--mc) 35%, #fff); border-left: 8px solid var(--mc); }
+.segmesfaixa b { display: block; font-size: 20px; color: var(--mc); } .segmesfaixa p { margin: 2px 0 0; color: #1f2933; } .segdds { font-size: 14px; } .segdds strong { color: var(--mc); }
+.seglaco { width: 34px; height: 48px; flex: none; }
+.segagenda { color: #136c34 !important; font-weight: 600; }
+.segquadro { max-height: 70vh; } .segquadro th { position: sticky; top: 0; z-index: 2; } .segquadro tbody th { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; display: grid; font-weight: 400; box-shadow: 1px 0 0 var(--borda); }
+.segquadro thead th:first-child { left: 0; z-index: 3; } .segquadro tbody th small { color: #52606d; font-size: 12px; }
+.segquadro td.segcel { background: var(--f); color: var(--c); font-weight: 700; cursor: pointer; font-size: 13px; } .segquadro td.segcel:hover, .segquadro td.segcel:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
+.segquadro td.segvazio button { min-height: 32px; min-width: 32px; padding: 0; background: none; border: 1px dashed #c8d2dd; border-radius: 8px; color: #6b7785; font-size: 18px; line-height: 1; } .segquadro td.segvazio button:hover, .segquadro td.segvazio button:focus-visible { border-color: var(--cor); color: var(--cor); background: var(--cor-claro); }
+[id^="seg"] .ffprincipal { border-top-color: var(--cor); } [id^="seg"] .ffbloco h3 { color: var(--cor); }
+.seglista td:nth-child(3), .segeflista td:nth-child(3), .segdoclista td:nth-child(3) { position: static; box-shadow: none; }
+.seglista td:nth-child(2) { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 var(--borda); } .seglista th:nth-child(2) { left: 0; z-index: 3; } .seglista th:nth-child(3) { left: auto; z-index: 2; }
+.segeflista th:nth-child(3), .segdoclista th:nth-child(3) { left: auto; z-index: 2; } .seglista td:nth-child(10), .segdoclista td:nth-child(8) { white-space: normal; min-width: 180px; max-width: 280px; }
+.segsug { justify-content: center; margin-top: 10px; } .segdados { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin: 8px 0 12px; } .segdados small { display: block; color: #52606d; font-size: 12px; }
+.segficha li { grid-template-columns: minmax(0, 1fr) auto 90px; border-left: 4px solid var(--c); padding-left: 8px; } .segficha li.ffsaiu { opacity: .6; }
+@media (max-width: 700px) {
+  .segmesfaixa { align-items: flex-start; } .segmesfaixa b { font-size: 17px; } .segdados { grid-template-columns: 1fr 1fr; } .segficha li { grid-template-columns: 1fr auto; } .segficha li > button { grid-column: 1 / -1; }
+  .seglista td:nth-child(3), .segeflista td:nth-child(3), .segdoclista td:nth-child(3) { grid-column: auto; order: 0; font-size: 13px; } .seglista td:nth-child(3)::before, .segeflista td:nth-child(3)::before, .segdoclista td:nth-child(3)::before { content: attr(data-r); }
+  .seglista td:nth-child(12)::before, .segeflista td:nth-child(12)::before { content: attr(data-r); } .seglista td:nth-child(12) { order: 0; grid-column: auto; }
+  .seglista td:nth-child(2), .segeflista td:nth-child(1), .segdoclista td:nth-child(1) { grid-column: 1 / -1; order: -2; font-size: 15px; } .seglista td:nth-child(2)::before, .segeflista td:nth-child(1)::before, .segdoclista td:nth-child(1)::before { content: none; }
+  .seglista td:nth-child(8), .segdoclista td:nth-child(6) { order: -1; grid-column: 1 / -1; justify-content: flex-start; } .seglista td:nth-child(8)::before, .segdoclista td:nth-child(6)::before { content: none; }
+  .seglista td:nth-child(10), .segdoclista td:nth-child(8), .seglista td:nth-child(4) { grid-column: 1 / -1; max-width: none; } .seglista td:nth-child(5) { grid-column: auto; }
 }
 @media (max-width: 1100px) { .fbnums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .fbnums { grid-template-columns: 1fr 1fr; } .fblin { grid-template-columns: 130px minmax(560px, 1fr); } .fbcal .fbnome { width: 130px; font-size: 12px; } .fblista li { flex-direction: column; align-items: stretch; } .fbetapas { grid-template-columns: 1fr; } .fbetapas div { border-radius: 8px !important; } .fbconf li { grid-template-columns: 1fr; } }
@@ -1254,6 +1279,10 @@ dialog::backdrop { background: #0f172a73; }
     <button data-aba="admcadastro" data-gestor data-mod="administracao">CADASTRO</button>
     <button data-aba="admaloj" data-gestor data-mod="administracao">ALOJAMENTOS</button>
     <button data-aba="admcaixa" data-mod="administracao">CAIXA</button>
+    <button data-aba="segpainel" data-mod="seguranca">PAINEL</button>
+    <button data-aba="segreg" data-mod="seguranca">ASOS E TREINAMENTOS</button>
+    <button data-aba="segdocs" data-mod="seguranca">DOCUMENTOS</button>
+    <button data-aba="segefe" data-mod="seguranca">EFETIVO</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
   </nav>
 </header>
@@ -1376,6 +1405,13 @@ dialog::backdrop { background: #0f172a73; }
       <span class="modicone"><img src="modulo-montagem.png" alt=""></span>
       <h3>Montagem</h3>
       <p>RDO de campo por obra, vínculo de peças e equipe (Obra Externa), horas extras e equipamentos.</p>
+      <span class="abrir">Abrir ›</span>
+    </button>
+    <button type="button" class="modcard sg" data-modulo="seguranca">
+      <span class="modicone"><img src="modulo-seguranca.png" alt=""></span>
+      <h3>Segurança do Trabalho</h3>
+      <p>ASOs e treinamentos com alerta de vencimento, documentos como PGR e PCMSO, e o efetivo da empresa.</p>
+      <p class="segmes"></p>
       <span class="abrir">Abrir ›</span>
     </button>
     <button type="button" class="modcard fin soon" data-modulo="financeiro" disabled aria-disabled="true">
@@ -1503,7 +1539,7 @@ dialog::backdrop { background: #0f172a73; }
   <form class="barra" id="fnovo">
     <input id="unome" placeholder="Novo usuário" autocomplete="off" autocapitalize="none" required>
     <input id="usenha" type="password" placeholder="Senha inicial" autocomplete="new-password" required>
-    <select id="uperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option></select>
+    <select id="uperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option><option value="SEGURANCA">SEGURANCA (Técnico de Segurança do Trabalho)</option></select>
     <input id="ufoto" type="file" accept="image/*" hidden>
     <div id="ufotoprev" class="avatar-prev" style="width:32px;height:32px;font-size:15px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#e2e8f0" hidden>👤</div>
     <button type="button" class="sec" id="ufotobtn">Foto (opcional)</button>
@@ -1516,7 +1552,7 @@ dialog::backdrop { background: #0f172a73; }
   </table></div>
   <h3>Convidar</h3>
   <div class="barra">
-    <select id="ivperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option></select>
+    <select id="ivperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option><option value="SEGURANCA">SEGURANCA (Técnico de Segurança do Trabalho)</option></select>
     <button id="ivgerar">Gerar link de convite</button>
   </div>
   <div class="barra" id="ivcaixa" hidden>
@@ -2041,6 +2077,10 @@ dialog::backdrop { background: #0f172a73; }
     </form>
   </dialog>
 </section>
+<section id="segpainel" hidden></section>
+<section id="segreg" hidden></section>
+<section id="segdocs" hidden></section>
+<section id="segefe" hidden></section>
 <section id="admaloj" hidden>
   <p class="dica" id="alaviso" role="alert" hidden></p>
   <div class="fbnums" id="alnums"></div>
@@ -2377,13 +2417,15 @@ dialog::backdrop { background: #0f172a73; }
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
 <script src="ferias-folha.js?v=v2.151226-3"></script>
 <script src="ferias-folha-janela.js?v=v2.151226-2"></script>
+<script src="seguranca.js?v=v2.151226-3"></script>
+<script src="seguranca-janela.js?v=v2.151226-3"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.141226-2"></script>
 <script src="qualidade.js"></script>
-<script src="atividade.js?v=v2.111226-1"></script>
+<script src="atividade.js?v=v2.151226-2"></script>
 <script src="pessoas-sinais.js?v=v2.111226-1"></script>
-<script src="supabase-api.js?v=v2.151226-1"></script>
+<script src="supabase-api.js?v=v2.151226-2"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -2596,6 +2638,7 @@ async function mostrarApp() {
   }
   if (!visitante()) egCarregar().catch(() => {}); // sem rede: só faltam as sugestões de empresa
   avEntrar();
+  segAplicarMes(); if (moduloPermitido("seguranca")) segMarcarCartao(); // sem await: o selo entra quando os dados chegam
   if (admin() || visitante()) atvCarregar(); // sem await: os cartões já estão na tela, o painel entra quando os dados chegam
 }
 // Quem ainda não tem nome e sobrenome vê um aviso fixo; ver tudo é livre, só gravar é barrado (temNome). O nome vem de "eu" (a sessão guardada no aparelho só tem usuário e perfil).
@@ -2761,6 +2804,7 @@ function mostrar(id) {
   if (id === "admcaixa") cxAbrir();
   if (id === "admferias") fbAbrir();
   if (id === "admaloj") alAbrir();
+  if (id.startsWith("seg")) segAbrir(id);
   if (id === "planejamento") plAbrir();
   if (id === "cmpropostas" || id === "cmkickoff") cmAbrir(id);
   if (id === "dashboard" && !dUlt) dashboard();
@@ -2781,12 +2825,12 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 // As alterações não salvas do apontamento ficam na memória ao trocar de módulo; só Equipes pede confirmação.
 let modAtual = "inicio";
 // cor de cada módulo = cor do seu ícone: [destaque escuro (texto branco >= 4,5:1), tom claro]
-const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"], montagem: ["#5b21b6", "#f3e8ff"], administracao: ["#4b5563", "#e5e7eb"] };
-const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? (gestorAdm() ? "administracao" : "admcaixa") : modAtual === "planejamento" ? "planejamento" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
+const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"], montagem: ["#5b21b6", "#f3e8ff"], administracao: ["#4b5563", "#e5e7eb"], seguranca: [segMes().cor, segMes().claro] };
+const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? (gestorAdm() ? "administracao" : "admcaixa") : modAtual === "planejamento" ? "planejamento" : modAtual === "seguranca" ? "segpainel" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
 // quem entra em qual módulo: APONTADOR só Apontamento Diário, FROTAS só Logística, QUALIDADE só Qualidade, MONTAGEM só Montagem, ADMIN em todos, VISITANTE (chefes) leitura
-const moduloPermitido = m => administrativo() || (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "administracao" ? admin() || !!(eu && eu.caixa) : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
+const moduloPermitido = m => administrativo() || (m === "seguranca" ? admin() || seguranca() : seguranca() ? false : m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "administracao" ? admin() || !!(eu && eu.caixa) : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
 function trocarModulo(m) {
-  if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "montagem", "planejamento", "comercial", "administracao"].includes(m)) m = "apontamento";
+  if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "montagem", "planejamento", "comercial", "administracao", "seguranca"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
   modAtual = m; svAplicar();
   const [cor, corClaro] = MODCOR[m];
@@ -2794,14 +2838,15 @@ function trocarModulo(m) {
   document.querySelector('meta[name="theme-color"]').content = cor;
   if (m === "logistica") { lgDados = null; lgXMeses = {}; lgXSel = null; } // entrar pelo cartão sempre busca a frota atualizada (e roda as migrações do servidor)
   if (m === "qualidade") { qlDados = null; qlPObra = qlTObra = ""; } // idem: sempre busca peças e instrumentos atualizados
-  if (m === "engenharia") enObras = null; // idem: a lista de obras vem sempre fresca do servidor
+  if (m === "engenharia") enObras = null;
+  if (m === "seguranca") segDados = null; // idem: vencimentos e efetivo sempre frescos // idem: a lista de obras vem sempre fresca do servidor
   if (m === "montagem") { mtCtx = null; mtRdoDia = ""; mtRdoObra = ""; mtRdoSujo = false; }
   const ini = m === "inicio";
   marcarDock();
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
   $("#binicio").hidden = ini; $("nav").hidden = ini;
-  $("#titulo").textContent = ini ? "" : m === "concreto" ? "Concreto" : m === "logistica" ? "Logística" : m === "qualidade" ? "Qualidade" : m === "engenharia" ? "Engenharia" : m === "montagem" ? "Montagem" : m === "planejamento" ? "Planejamento" : m === "comercial" ? "Comercial" : m === "administracao" ? "Administração" : "Apontamento Diário";
+  $("#titulo").textContent = ini ? "" : m === "concreto" ? "Concreto" : m === "logistica" ? "Logística" : m === "qualidade" ? "Qualidade" : m === "engenharia" ? "Engenharia" : m === "montagem" ? "Montagem" : m === "planejamento" ? "Planejamento" : m === "comercial" ? "Comercial" : m === "administracao" ? "Administração" : m === "seguranca" ? "Segurança do Trabalho" : "Apontamento Diário";
   if (ini) return mostrar("inicio");
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod || "apontamento";
@@ -4055,6 +4100,7 @@ const qualidade = () => eu && eu.perfil === "QUALIDADE"; // declarada junto de f
 const engenharia = () => eu && eu.perfil === "ENGENHARIA"; // idem
 const planejamento = () => eu && eu.perfil === "PLANEJAMENTO"; // idem
 const montagem = () => eu && eu.perfil === "MONTAGEM"; // idem
+const seguranca = () => eu && eu.perfil === "SEGURANCA"; // Técnico de Segurança: só o módulo Segurança do Trabalho
 const brl = n => (Number(n) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const brMes = m => m.slice(5) + "/" + m.slice(0, 4);
 let lgDados = null;    // {veiculos, motoristas, motoristasPessoas, obras}
@@ -6140,7 +6186,7 @@ async function acaoUsuario(usuario, perfil, ativo, senha, ok, foto) {
 async function listarUsuarios() {
   const l = await api("listarUsuarios");
   $("#ucorpo").replaceChildren(...l.map(u => {
-    const p = h("select", {}, ...["APONTADOR", "COORDENADOR", "ENCARREGADO", "MONTAGEM", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA", "PLANEJAMENTO", "ADMINISTRATIVO"].map(x => h("option", { value: x }, x)));
+    const p = h("select", {}, ...["APONTADOR", "COORDENADOR", "ENCARREGADO", "MONTAGEM", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA", "PLANEJAMENTO", "ADMINISTRATIVO", "SEGURANCA"].map(x => h("option", { value: x }, x)));
     p.value = u.perfil;
     p.onchange = () => acaoUsuario(u.usuario, p.value, u.ativo, "", "Perfil de " + u.usuario + " alterado.");
     const alterna = h("button", { className: "sec", onclick: () => acaoUsuario(u.usuario, u.perfil, !u.ativo, "", u.usuario + (u.ativo ? " desativado." : " ativado.")) }, u.ativo ? "Desativar" : "Ativar");
@@ -8070,7 +8116,7 @@ $("#admform").onsubmit = async e => {
 
 // ---- painel "O que a equipe fez" (ADMIN, tela inicial) ----
 const fmtDH = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7) + " " + iso.slice(11, 16);
-const ATV_MODULO = { apontamento: "Apontamento", concreto: "Concreto", logistica: "Logística", qualidade: "Qualidade", engenharia: "Engenharia", montagem: "Montagem", planejamento: "Planejamento", comercial: "Comercial" };
+const ATV_MODULO = { apontamento: "Apontamento", concreto: "Concreto", logistica: "Logística", qualidade: "Qualidade", engenharia: "Engenharia", montagem: "Montagem", planejamento: "Planejamento", comercial: "Comercial", seguranca: "Segurança" };
 const atvVerTudoBtn = () => h("button", { type: "button", className: "lnk", onclick: atvVerTudo }, "Ver tudo");
 function atvDesenhar(r) {
   const box = $("#atv"), pessoas = resumirAtividades(r.itens), s = selosAtiv(r.porModulo);
@@ -8114,8 +8160,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v2.151226-1";
+const VERSAO = "v2.151226-2";
 const NOVIDADES = [
+  ["v2.151226-2", "15/12/2026", ["Novo módulo SEGURANÇA DO TRABALHO, com o novo perfil SEGURANCA (Técnico de Segurança). Lança, edita, exclui e mostra os ASOs e os treinamentos (NR-01 a NR-35), juntos ou separados, em lista ou no quadro por pessoa, como na planilha.", "Segurança: alerta do que vence em 15 e em 30 dias e do que já venceu, no painel e no cartão da tela inicial. CLT ativos sem ASO aparecem para lançar.", "Segurança: documentos com validade (PGR, PCMSO, LTCAT, laudos, AVCB...) com alerta de renovação.", "Segurança: efetivo com função, empresa, nascimento, idade, admissão e desligados, ligado ao cadastro de Pessoas e à Administração.", "Segurança: a cor do módulo muda sozinha a cada mês, conforme a campanha de saúde do mês (Janeiro Branco, Abril Verde, Maio Amarelo, Outubro Rosa...), com uma ideia para o DDS.", "Segurança: imprimir em A4, Excel e CSV do que está na tela."]],
   ["v2.151226-1", "15/12/2026", ["Administração › Férias e baixada: nova parte Controle da folha, com a planilha de controle de férias das empresas do grupo (ARN, RB, MLR, Forma Fácil e Aquasolis) dentro do programa. Painel com vencidos, urgentes, atenção, resumo por empresa, programação por mês e pendências de conferência; lista com filtros e cores; janela para programar mês, datas, status e abono com a conferência na hora; importar a planilha (.xlsx) conferindo o que muda antes de gravar; imprimir em A4 deitado; exportar em Excel e CSV com as mesmas colunas da planilha."]],
   ["v2.141226-2", "14/12/2026", ["Caixa: coluna de saldo depois de cada lançamento, centro de custo e veículo em cada saída, com totais por centro e por veículo e as duas colunas no Excel.",
     "Caixa: agenda de pagamentos (uma vez, toda semana, a cada 15 dias ou todo mês). No dia, o pagamento aparece em \"A pagar\" e no sino, e dá para pagar vários de uma vez conferindo o valor.",

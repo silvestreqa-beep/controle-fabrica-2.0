@@ -1,0 +1,273 @@
+// MÓDULO SEGURANÇA DO TRABALHO: ASOs e treinamentos (juntos ou separados), documentos com validade (PGR, PCMSO...) e o efetivo.
+// Contas puras no começo (rodam no Node), telas depois. Janelas, impressão e exportação em seguranca-janela.js; banco em supabase/seguranca.sql.
+const SEG_URGENTE = 15, SEG_ALERTA = 30; // como na planilha do técnico: alerta de 15 dias e de 1 mês
+const SEG_ASO_DIAS = 365;
+const SEG_EXAMES = ["ADMISSIONAL", "PERIÓDICO", "MUDANÇA DE FUNÇÃO", "RETORNO AO TRABALHO", "DEMISSIONAL"];
+// treinamentos da planilha, com a validade (dias) que ela usa para calcular a reciclagem
+const SEG_TREINOS = [["NR-01 · Ordem de Serviço", 7300], ["NR-05 · CIPA", 365], ["NR-06 · EPI", 730], ["NR-07 e NR-09 · PCMSO e riscos ambientais", 365],
+  ["NR-10 · Eletricidade", 730], ["NR-11 · Movimentação de cargas", 730], ["NR-12 · Máquinas e ferramentas manuais", 365], ["NR-12 · Operação de PTA", 365],
+  ["NR-17 · Ergonomia", 365], ["NR-18 · Construção civil", 730], ["NR-23 · Proteção contra incêndios", 365], ["NR-25 · Resíduos industriais", 365],
+  ["NR-26 · Sinalização de segurança", 365], ["NR-33 · Espaço confinado", 365], ["NR-34 · Trabalho a quente", 730], ["NR-35 · Trabalho em altura", 730]];
+const SEG_DOCS = ["PGR · Programa de Gerenciamento de Riscos", "PCMSO · Programa de Controle Médico de Saúde Ocupacional", "LTCAT · Laudo Técnico das Condições Ambientais",
+  "Laudo de insalubridade", "Laudo de periculosidade", "AET · Análise Ergonômica do Trabalho", "PCA · Programa de Conservação Auditiva", "PPR · Programa de Proteção Respiratória",
+  "AVCB · Auto de Vistoria do Corpo de Bombeiros", "CIPA · mandato", "Plano de atendimento a emergências"];
+const SEG_SIT = ["VENCIDO", "VENCE EM 15 DIAS", "VENCE EM 30 DIAS", "SEM VENCIMENTO", "EM DIA", "DESLIGADO", "HISTÓRICO"];
+const SEG_ALERTAS = SEG_SIT.slice(0, 3);
+const SEG_COR = { VENCIDO: "ruim", "VENCE EM 15 DIAS": "ruim", "VENCE EM 30 DIAS": "atento", "SEM VENCIMENTO": "azul", "EM DIA": "bom", DESLIGADO: "neutro", "HISTÓRICO": "neutro" };
+
+const segNorm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+const segDias = (de, ate) => Math.round((Date.parse(ate + "T12:00:00Z") - Date.parse(de + "T12:00:00Z")) / 864e5);
+const segSoma = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+// validade em anos inteiros (365, 730...) vence no mesmo dia do ano; o resto conta em dias
+const segVence = (d, dias) => { if (dias % 365) return segSoma(d, dias); const [a, m, x] = d.split("-").map(Number), v = new Date(Date.UTC(a + dias / 365, m - 1, x)); if (v.getUTCDate() !== x) v.setUTCDate(0); return v.toISOString().slice(0, 10); };
+const segValidade = (tipo, item) => (tipo === "ASO" ? SEG_ASO_DIAS : (SEG_TREINOS.find(t => segNorm(t[0]) === segNorm(item)) || [])[1] || null);
+const segSituacao = dias => (dias == null ? "SEM VENCIMENTO" : dias < 0 ? "VENCIDO" : dias <= SEG_URGENTE ? "VENCE EM 15 DIAS" : dias <= SEG_ALERTA ? "VENCE EM 30 DIAS" : "EM DIA");
+// o ASO é um por pessoa (o próximo periódico conta do último exame, de qualquer tipo); o treinamento é um por pessoa e assunto
+const segChave = r => (r.tipo === "ASO" ? "ASO|" + segNorm(r.nome) : "TR|" + segNorm(r.nome) + "|" + segNorm(r.item));
+function segUltimos(lista, chave, data) {
+  const ult = new Map();
+  for (const r of lista) { const k = chave(r), a = ult.get(k); if (!a || (data(r) || "") > (data(a) || "") || ((data(r) || "") === (data(a) || "") && r.id > a.id)) ult.set(k, r); }
+  return ult;
+}
+// só o mais recente de cada chave vale; os anteriores ficam como histórico. Quem foi desligado não gera alerta.
+function segCalc(registros, efetivo, hoje) {
+  const desl = new Set(efetivo.filter(p => !p.ativo).map(p => segNorm(p.nome))), ult = segUltimos(registros, segChave, r => r.realizado || r.vencimento);
+  return registros.map(r => {
+    const dias = r.vencimento ? segDias(hoje, r.vencimento) : null;
+    const situacao = ult.get(segChave(r)) !== r ? "HISTÓRICO" : desl.has(segNorm(r.nome)) ? "DESLIGADO" : segSituacao(dias);
+    return { ...r, dias, situacao, vigente: situacao !== "HISTÓRICO" };
+  });
+}
+function segDocCalc(docs, hoje) {
+  const ch = d => segNorm(d.documento) + "|" + segNorm(d.empresa), ult = segUltimos(docs, ch, d => d.emissao || d.validade);
+  return docs.map(d => { const dias = d.validade ? segDias(hoje, d.validade) : null, situacao = ult.get(ch(d)) !== d ? "HISTÓRICO" : segSituacao(dias); return { ...d, dias, situacao, vigente: situacao !== "HISTÓRICO" }; });
+}
+const segConta = l => Object.fromEntries(SEG_SIT.map(s => [s, l.filter(r => r.situacao === s).length]));
+function segIdade(nasc, hoje) {
+  if (!nasc) return null;
+  const [a, m, d] = nasc.split("-").map(Number), [ha, hm, hd] = hoje.split("-").map(Number);
+  return ha - a - (hm < m || (hm === m && hd < d) ? 1 : 0);
+}
+
+// Calendário das cores da saúde: cada mês uma causa. O módulo pega a cor do mês sozinho.
+// [campanha, cor de destaque (texto branco >= 4,5:1), tom claro, cor do laço, causa, ideia para o DDS]
+const SEG_MESES = [
+  ["Janeiro Branco", "#334155", "#f1f5f9", "#ffffff", "Saúde mental e emocional", "Fale sobre estresse, sono e onde pedir ajuda. Cansaço e cabeça cheia aumentam o risco de acidente."],
+  ["Fevereiro Roxo e Laranja", "#6b21a8", "#f3e8ff", "#9333ea", "Roxo: Alzheimer, lúpus e fibromialgia. Laranja: leucemia e doação de medula óssea", "O cadastro de doador de medula é feito no hemocentro, com uma coleta simples de sangue."],
+  ["Março Lilás", "#6d28d9", "#f5f3ff", "#a78bfa", "Prevenção do câncer do colo do útero", "Incentive o exame preventivo e a vacina contra o HPV nas famílias da equipe."],
+  ["Abril Verde", "#15803d", "#dcfce7", "#22c55e", "Segurança e saúde no trabalho. 28 de abril: dia em memória das vítimas de acidentes de trabalho", "É o mês da nossa área: revise EPIs, ordens de serviço e treinamentos vencidos, e faça um DDS especial no dia 28."],
+  ["Maio Amarelo", "#854d0e", "#fef9c3", "#facc15", "Segurança no trânsito", "Cinto, velocidade e celular. Confira a CNH e os treinamentos de quem dirige ou opera veículos da empresa."],
+  ["Junho Vermelho", "#b91c1c", "#fee2e2", "#ef4444", "Doação de sangue", "Organize uma ida ao hemocentro. Quem doa sangue pode faltar 1 dia a cada 12 meses sem desconto (CLT, art. 473)."],
+  ["Julho Amarelo", "#854d0e", "#fef9c3", "#facc15", "Luta contra as hepatites virais", "Lembre a vacina contra a hepatite B e o teste rápido gratuito no posto de saúde."],
+  ["Agosto Dourado e Lilás", "#92400e", "#fef3c7", "#eab308", "Dourado: aleitamento materno. Lilás: fim da violência contra a mulher", "Fale sobre respeito no trabalho e sobre os canais de denúncia (Ligue 180)."],
+  ["Setembro Amarelo", "#854d0e", "#fef9c3", "#facc15", "Prevenção do suicídio e valorização da vida", "Fale com a equipe sobre pedir ajuda. O CVV atende de graça, 24 horas, pelo telefone 188."],
+  ["Outubro Rosa", "#be185d", "#fce7f3", "#f472b6", "Prevenção do câncer de mama", "Incentive o autoexame e a mamografia, e leve o assunto para as famílias da equipe."],
+  ["Novembro Azul", "#1d4ed8", "#dbeafe", "#3b82f6", "Saúde do homem e prevenção do câncer de próstata", "Incentive consulta e exames de rotina, a partir dos 50 anos (45 com caso na família)."],
+  ["Dezembro Vermelho e Laranja", "#b91c1c", "#fee2e2", "#ef4444", "Vermelho: prevenção do HIV/Aids e outras ISTs. Laranja: câncer de pele", "Trabalho ao sol: protetor solar, manga longa e chapéu com proteção na nuca. Lembre o teste rápido de HIV no posto."],
+];
+const segMes = (data = new Date()) => { const [nome, cor, claro, laco, causa, dds] = SEG_MESES[data.getMonth()]; return { nome, cor, claro, laco, causa, dds }; };
+
+if (typeof module !== "undefined") module.exports = { segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
+
+// ---------------------------------------------------------------- TELA ----------------------------------------------------------------
+var segDados = null, segCarregando = false, segAba = "segpainel", segModo = "lista";
+var segF = { tipo: "", sit: "", item: "", busca: "", hist: false, desl: false };
+var segEf = { sit: "ATIVOS", empresa: "", busca: "" };
+const segEdita = () => admin() || seguranca();
+const segSelo = s => h("span", { className: "fbselo " + (SEG_COR[s] || "neutro") }, s);
+const segPrazo = d => (d == null ? "sem vencimento" : d < 0 ? `venceu há ${-d} ${-d === 1 ? "dia" : "dias"}` : d === 0 ? "vence hoje" : `vence em ${d} ${d === 1 ? "dia" : "dias"}`);
+const segRegs = () => (segDados ? segCalc(segDados.registros, segDados.efetivo, hoje) : []);
+const segDocs = () => (segDados ? segDocCalc(segDados.documentos, hoje) : []);
+const segPessoa = nome => segDados?.efetivo.find(p => segNorm(p.nome) === segNorm(nome));
+const segFuncao = nome => segPessoa(nome)?.funcao || "";
+
+// laço da campanha do mês (desenho simples, na cor do mês)
+const segLaco = cor => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 40 56"); s.setAttribute("aria-hidden", "true"); s.classList.add("seglaco");
+  s.innerHTML = `<path d="M20 30 C8 16 8 4 20 4 C32 4 32 16 20 30 L33 52 L26 54 L20 40 L14 54 L7 52 Z" fill="${cor}" stroke="#1f2933" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 10 C17 7 23 7 25 10" stroke="#ffffff99" stroke-width="2" fill="none" stroke-linecap="round"/>`; return s; };
+// a cor do módulo acompanha o mês (cartão da tela inicial e tema dentro do módulo)
+function segAplicarMes() {
+  const m = segMes(), c = document.querySelector('.modcard[data-modulo="seguranca"]');
+  if (typeof MODCOR !== "undefined") MODCOR.seguranca = [m.cor, m.claro];
+  if (c) { c.style.borderTopColor = m.cor; const p = c.querySelector(".segmes"); if (p) p.textContent = m.nome + " · " + m.causa.split(".")[0]; }
+}
+
+async function segCarregar() {
+  if (segCarregando) return; segCarregando = true;
+  try { segDados = await api("getSeguranca"); } catch (e) { segDados = { erro: e.message || String(e), registros: [], documentos: [], efetivo: [] }; }
+  segCarregando = false; segDesenhar(); segMarcarCartao();
+}
+function segAbrir(id) { segAba = id; if (!segDados || segDados.erro) { $("#" + id).replaceChildren(h("p", { className: "dica" }, "Carregando a Segurança do Trabalho...")); segCarregar(); } else segDesenhar(); }
+function segDesenhar() {
+  const box = $("#" + segAba); if (!box || box.hidden) return;
+  if (segDados?.erro) return box.replaceChildren(h("p", { className: "dica", role: "alert" }, segDados.erro), fbBotao("Tentar de novo", () => { segDados = null; segAbrir(segAba); }));
+  const ver = { segpainel: segVerPainel, segreg: segVerRegistros, segdocs: segVerDocs, segefe: segVerEfetivo }[segAba];
+  box.replaceChildren(...ver().filter(Boolean));
+}
+// tela inicial: selo no cartão com o que vence em até 30 dias
+async function segMarcarCartao() {
+  const c = document.querySelector('.modcard[data-modulo="seguranca"]'); if (!c || c.hidden) return;
+  if (!segDados) { try { segDados = await api("getSeguranca"); } catch (e) { return; } }
+  if (segDados.erro) return;
+  const n = [...segRegs(), ...segDocs()].filter(r => SEG_ALERTAS.includes(r.situacao)).length;
+  c.querySelector(".segaviso")?.remove();
+  if (n) c.append(h("span", { className: "segaviso" }, n + (n === 1 ? " vencendo" : " vencendo ou vencidos")));
+}
+const segIrLista = f => { segF = { tipo: "", sit: "", item: "", busca: "", hist: false, desl: false, ...f }; segModo = "lista"; mostrar("segreg"); };
+
+// ---- PAINEL ----
+function segFaixaMes() {
+  const m = segMes();
+  return h("section", { className: "segmesfaixa", style: `--mc:${m.cor};--mf:${m.claro}` }, segLaco(m.laco),
+    h("div", {}, h("b", {}, m.nome), h("p", {}, m.causa), h("p", { className: "segdds" }, h("strong", {}, "Ideia para o DDS: "), m.dds)));
+}
+function segVerPainel() {
+  const regs = segRegs().filter(r => r.vigente), docs = segDocs().filter(d => d.vigente), c = segConta(regs), cd = segConta(docs);
+  const ativos = segDados.efetivo.filter(p => p.ativo);
+  const num = (rot, v, cor, fn) => h("button", { type: "button", className: "fbnum " + (v ? cor : "neutro"), onclick: fn }, h("b", {}, String(v)), h("small", {}, rot));
+  const faixa = h("div", { className: "fffaixa" },
+    num("vencidos", c.VENCIDO, "ruim", () => segIrLista({ sit: "VENCIDO" })), num("vencem em 15 dias", c["VENCE EM 15 DIAS"], "ruim", () => segIrLista({ sit: "VENCE EM 15 DIAS" })),
+    num("vencem em 30 dias", c["VENCE EM 30 DIAS"], "atento", () => segIrLista({ sit: "VENCE EM 30 DIAS" })),
+    num("documentos a renovar", cd.VENCIDO + cd["VENCE EM 15 DIAS"] + cd["VENCE EM 30 DIAS"], "azul", () => mostrar("segdocs")),
+    h("p", { className: "fftotais" }, h("b", {}, fbPlural(regs.filter(r => r.tipo === "ASO" && r.situacao !== "DESLIGADO").length, "ASO", "ASOs")), " e ",
+      h("b", {}, fbPlural(regs.filter(r => r.tipo === "TREINAMENTO" && r.situacao !== "DESLIGADO").length, "treinamento", "treinamentos")), ` em vigor · ${fbPlural(ativos.length, "pessoa ativa", "pessoas ativas")}`));
+  return [segFaixaMes(), faixa, segBlocoAtencao(regs, docs), segBlocoSemAso(regs), segBlocoItens(regs), segBlocoSemCadastro(regs)];
+}
+function segBlocoAtencao(regs, docs) {
+  const MAX = 15, l = [...regs, ...docs.map(d => ({ ...d, doc: true }))].filter(r => SEG_ALERTAS.includes(r.situacao)).sort((a, b) => a.dias - b.dias);
+  const item = r => h("li", { className: SEG_COR[r.situacao] },
+    h("div", { className: "ffquem" }, h("b", {}, r.doc ? r.documento : r.nome), h("small", {}, r.doc ? "Documento" + (r.empresa ? " · " + r.empresa : "") : segFuncao(r.nome) || "sem função no cadastro")),
+    h("div", { className: "ffprazo" }, segSelo(r.situacao), h("small", {}, `${r.doc ? "validade" : "vencimento"} ${br(r.doc ? r.validade : r.vencimento)} · ${segPrazo(r.dias)}`)),
+    h("div", { className: "ffferias" }, h("span", {}, r.doc ? "Renovar o documento" : r.tipo === "ASO" ? "ASO · " + r.item : r.item),
+      r.agendado ? h("small", { className: "segagenda" }, "Agendado para " + br(r.agendado)) : h("small", { className: "ffsemdata" }, "Sem data agendada")),
+    segEdita() ? fbBotao(r.doc ? "Renovar" : "Lançar novo", () => (r.doc ? segJanelaDoc({ documento: r.documento, empresa: r.empresa, responsavel: r.responsavel }) : segJanela({ tipo: r.tipo, nome: r.nome, item: r.tipo === "ASO" ? "PERIÓDICO" : r.item })), "")
+      : fbBotao("Ver", () => (r.doc ? segJanelaDoc(r) : segJanela(r))));
+  const corpo = l.length ? [h("ul", { className: "ffatencao" }, ...l.slice(0, MAX).map(item)), l.length > MAX ? fbBotao(`Ver todos os ${l.length}`, () => segIrLista({ sit: "ALERTAS" })) : ""]
+    : [h("p", { className: "ffok" }, "Nenhum ASO, treinamento ou documento vencendo nos próximos 30 dias.")];
+  return h("section", { className: "ffbloco ffprincipal" }, h("div", { className: "fftit" }, h("h3", {}, "Precisa de atenção"),
+    h("small", { className: "dica" }, `do mais atrasado ao mais distante · alertas de ${SEG_URGENTE} e de ${SEG_ALERTA} dias, como na planilha`)), ...corpo);
+}
+// CLT ativos sem nenhum ASO lançado
+function segBlocoSemAso(regs) {
+  const com = new Set(regs.filter(r => r.tipo === "ASO").map(r => segNorm(r.nome)));
+  const sem = segDados.efetivo.filter(p => p.ativo && p.tc === FB_TC && !com.has(segNorm(p.nome))).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  if (!sem.length) return null;
+  return h("details", { className: "ffbloco ffsem" }, h("summary", {}, h("b", {}, `CLT ativos sem ASO lançado (${sem.length})`), h("small", {}, " · lance o último exame de cada um")),
+    h("ul", { className: "ffpend" }, ...sem.map(p => h("li", {}, h("div", { className: "ffquem" }, h("b", {}, p.nome), h("small", {}, [p.funcao, p.empresa].filter(Boolean).join(" · "))),
+      h("span", { className: "dica" }, p.admissao ? "admissão " + br(p.admissao) : "sem admissão no cadastro"), segEdita() ? fbBotao("Lançar ASO", () => segJanela({ tipo: "ASO", nome: p.nome, item: "ADMISSIONAL", realizado: p.admissao || "" })) : ""))));
+}
+function segBlocoItens(regs) {
+  const v = regs.filter(r => r.situacao !== "DESLIGADO"), itens = ["ASO", ...[...new Set(v.filter(r => r.tipo === "TREINAMENTO").map(r => r.item))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }))];
+  if (v.length === 0) return null;
+  const de = i => v.filter(r => (i === "ASO" ? r.tipo === "ASO" : r.tipo === "TREINAMENTO" && r.item === i)), f = i => (i === "ASO" ? { tipo: "ASO" } : { tipo: "TREINAMENTO", item: i });
+  const lin = i => { const l = de(i), c = segConta(l);
+    return h("tr", { className: "ffclic", tabIndex: 0, onclick: () => segIrLista(f(i)), onkeydown: e => { if (e.key === "Enter") segIrLista(f(i)); } },
+      h("td", {}, h("b", {}, i === "ASO" ? "ASO (exame médico)" : i)), ...[l.length, c["EM DIA"], c["VENCE EM 30 DIAS"], c["VENCE EM 15 DIAS"], c.VENCIDO].map(n => h("td", {}, ffTraco(n)))); };
+  return ffBloco("Por exame e treinamento", h("small", { className: "dica" }, "toque na linha para ver as pessoas"), ffTab(["Exame / treinamento", "Pessoas", "Em dia", "Até 30 dias", "Até 15 dias", "Vencidos"], itens.map(lin)));
+}
+function segBlocoSemCadastro(regs) {
+  const nomes = [...new Set(regs.filter(r => !segPessoa(r.nome)).map(r => r.nome))].sort();
+  if (!nomes.length) return null;
+  return h("details", { className: "ffbloco ffsem" }, h("summary", {}, h("b", {}, `Nomes que não estão no cadastro de Pessoas (${nomes.length})`), h("small", {}, " · os alertas continuam; confira a grafia ou cadastre a pessoa")),
+    h("p", { className: "dica" }, nomes.join(" · ")));
+}
+
+// ---- ASOs E TREINAMENTOS ----
+function segFiltrados() {
+  const b = segNorm(segF.busca);
+  return segRegs().filter(r => (segF.hist || r.vigente) && (segF.desl || r.situacao !== "DESLIGADO") && (!segF.tipo || r.tipo === segF.tipo) && (!segF.item || r.item === segF.item)
+    && (!segF.sit || (segF.sit === "ALERTAS" ? SEG_ALERTAS.includes(r.situacao) : r.situacao === segF.sit)) && (!b || segNorm([r.nome, r.item, r.obs, segFuncao(r.nome)].join(" ")).includes(b)))
+    .sort((a, c) => a.nome.localeCompare(c.nome, "pt-BR") || (a.tipo === c.tipo ? 0 : a.tipo === "ASO" ? -1 : 1) || a.item.localeCompare(c.item, "pt-BR", { numeric: true }) || (c.realizado || "").localeCompare(a.realizado || ""));
+}
+function segBarra(modos, ...acoes) {
+  const exportar = h("details", { className: "ffmenu" }, h("summary", { className: "sec" }, "Exportar"),
+    h("div", { className: "ffmenucx" }, fbBotao("Imprimir (A4)", () => segExportar("imprimir")), fbBotao("Excel (.xlsx)", () => segExportar("xlsx")), fbBotao("CSV (outros programas)", () => segExportar("csv"))));
+  exportar.addEventListener("click", e => { if (e.target.closest(".ffmenucx button")) exportar.open = false; });
+  return h("div", { className: "ffbarra" }, modos || h("span"), h("div", { className: "ffacoes" }, ...(segEdita() ? acoes : []), exportar));
+}
+function segVerRegistros() {
+  const modos = h("div", { className: "ffseg", role: "group", "aria-label": "Ver como" }, ...[["lista", "Lista"], ["quadro", "Quadro por pessoa"]].map(([v, t]) =>
+    h("button", { type: "button", className: v === segModo ? "" : "sec", "aria-pressed": v === segModo, onclick: () => { segModo = v; segDesenhar(); } }, t)));
+  const barra = segBarra(modos, fbBotao("+ Novo ASO", () => segJanela({ tipo: "ASO" }), ""), fbBotao("+ Novo treinamento", () => segJanela({ tipo: "TREINAMENTO" }), ""));
+  const muda = (k, v) => { segF = { ...segF, [k]: v, ...(k === "tipo" && v === "ASO" ? { item: "" } : {}) }; segDesenhar(); };
+  const chips = h("div", { className: "ffchips", role: "group", "aria-label": "Mostrar" }, ...[["", "ASOs e treinamentos"], ["ASO", "Só ASOs"], ["TREINAMENTO", "Só treinamentos"]].map(([v, t]) =>
+    h("button", { type: "button", className: segF.tipo === v ? "" : "sec", "aria-pressed": segF.tipo === v, onclick: () => muda("tipo", v) }, t)));
+  const itens = [...new Set(segRegs().filter(r => r.tipo === "TREINAMENTO").map(r => r.item))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
+  const sel = (k, rot, ops) => h("select", { "aria-label": rot, onchange: e => muda(k, e.target.value) }, ...ops.map(([v, t]) => h("option", { value: v, selected: segF[k] === v }, t)));
+  const busca = h("input", { type: "search", id: "segbusca", placeholder: "Buscar nome, função ou observação", value: segF.busca, "aria-label": "Buscar" });
+  busca.oninput = () => { segF.busca = busca.value; const t = $("#segtabela"); if (t) t.replaceWith(segModo === "quadro" ? segQuadro() : segTabela()); };
+  const chk = (k, t) => h("label", { className: "ffchk" }, h("input", { type: "checkbox", checked: segF[k], onchange: e => muda(k, e.target.checked) }), " " + t);
+  const filtros = h("div", { className: "cxfiltros fffiltros" },
+    sel("sit", "Situação", [["", "Todas as situações"], ["ALERTAS", "Só vencidos e vencendo"], ...SEG_SIT.filter(s => s !== "HISTÓRICO").map(s => [s, s.charAt(0) + s.slice(1).toLowerCase()])]),
+    segF.tipo === "ASO" ? "" : sel("item", "Treinamento", [["", "Todos os treinamentos"], ...itens.map(i => [i, i])]),
+    busca, chk("hist", "Mostrar exames e treinamentos antigos"), chk("desl", "Mostrar desligados"));
+  return [barra, chips, filtros, segModo === "quadro" ? segQuadro() : segTabela()];
+}
+const SEG_TAB = [["Tipo", r => (r.tipo === "ASO" ? "ASO" : "Treinamento")], ["Funcionário", r => h("b", {}, r.nome)], ["Função", r => segFuncao(r.nome)], ["Exame / treinamento", r => r.item],
+  ["Realizado", r => (r.realizado ? br(r.realizado) : "")], ["Vencimento", r => (r.vencimento ? br(r.vencimento) : "")], ["Dias", r => (r.dias == null || !r.vigente ? "" : String(r.dias))],
+  ["Situação", r => segSelo(r.situacao)], ["Agendado", r => (r.agendado ? br(r.agendado) : "")], ["Observação", r => r.obs]];
+function segTabela() {
+  const l = segFiltrados();
+  const linha = r => h("tr", { className: "ffclic " + (SEG_COR[r.situacao] || "") + (r.vigente ? "" : " ffsaiu"), tabIndex: 0, title: "Abrir " + r.nome,
+    onclick: () => segJanela(r), onkeydown: e => { if (e.key === "Enter") segJanela(r); } }, ...SEG_TAB.map(([rot, f]) => h("td", { "data-r": rot }, f(r))));
+  return h("div", { id: "segtabela" }, h("p", { className: "dica ffconta" }, `${fbPlural(l.length, "registro", "registros")} de ${fbPlural(new Set(l.map(r => segNorm(r.nome))).size, "pessoa", "pessoas")} · toque na linha para ${segEdita() ? "editar" : "ver"}`),
+    l.length ? h("div", { className: "rolagem fflista seglista" }, h("table", {}, h("thead", {}, h("tr", {}, ...SEG_TAB.map(([rot]) => h("th", {}, rot)))), h("tbody", {}, ...l.map(linha))))
+      : h("div", { className: "fbvazio" }, segDados.registros.length ? "Nenhum registro com esses filtros." : "Nenhum ASO ou treinamento lançado ainda."));
+}
+// o quadro da planilha: uma linha por pessoa, uma coluna por exame/treinamento, a data de vencimento na cor da situação
+function segQuadro() {
+  const l = segFiltrados().filter(r => r.vigente), pessoas = [...new Set(l.map(r => r.nome))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const cols = [...(segF.tipo !== "TREINAMENTO" && !segF.item ? ["ASO"] : []), ...[...new Set(l.filter(r => r.tipo === "TREINAMENTO").map(r => r.item))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }))];
+  if (!pessoas.length || !cols.length) return h("div", { id: "segtabela", className: "fbvazio" }, "Nada para mostrar com esses filtros.");
+  const acha = (n, c) => l.find(r => r.nome === n && (c === "ASO" ? r.tipo === "ASO" : r.tipo === "TREINAMENTO" && r.item === c));
+  const cel = (n, c) => { const r = acha(n, c);
+    if (!r) return h("td", { className: "segvazio" }, segEdita() ? h("button", { type: "button", className: "lnk", "aria-label": `Lançar ${c} de ${n}`, onclick: () => segJanela({ tipo: c === "ASO" ? "ASO" : "TREINAMENTO", nome: n, item: c === "ASO" ? "PERIÓDICO" : c }) }, "+") : "");
+    return h("td", { className: "segcel " + SEG_COR[r.situacao], tabIndex: 0, title: `${c}: ${r.situacao.toLowerCase()}`, onclick: () => segJanela(r), onkeydown: e => { if (e.key === "Enter") segJanela(r); } }, r.vencimento ? br(r.vencimento) : "sem data"); };
+  const rot = c => (c === "ASO" ? "ASO" : c.split(" · ")[0]);
+  return h("div", { id: "segtabela" }, h("p", { className: "dica ffconta" }, "Data de vencimento de cada um · vermelho: vencido ou até 15 dias · laranja: até 30 dias · verde: em dia"),
+    h("div", { className: "rolagem fftab segquadro" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Funcionário"), ...cols.map(c => h("th", { scope: "col", title: c }, rot(c))))),
+      h("tbody", {}, ...pessoas.map(n => h("tr", {}, h("th", { scope: "row" }, h("b", {}, n), h("small", {}, segFuncao(n))), ...cols.map(c => cel(n, c))))))));
+}
+
+// ---- DOCUMENTOS ----
+function segVerDocs() {
+  const l = segDocs().filter(d => d.vigente || segF.hist).sort((a, b) => (a.dias ?? 1e9) - (b.dias ?? 1e9) || a.documento.localeCompare(b.documento, "pt-BR"));
+  const barra = segBarra(null, fbBotao("+ Novo documento", () => segJanelaDoc({}), ""));
+  if (!segDados.documentos.length) return [barra, h("div", { className: "fbvazio" }, h("b", {}, "Nenhum documento cadastrado ainda."),
+    h("p", {}, "Cadastre os documentos com validade para receber o alerta antes de vencer." + (segEdita() ? " Toque num dos mais comuns para começar:" : "")),
+    segEdita() ? h("div", { className: "ffchips segsug" }, ...SEG_DOCS.map(d => fbBotao(d.split(" · ")[0], () => segJanelaDoc({ documento: d })))) : "")];
+  const cols = [["Documento", d => h("b", {}, d.documento)], ["Empresa", d => d.empresa], ["Emissão", d => (d.emissao ? br(d.emissao) : "")], ["Validade", d => (d.validade ? br(d.validade) : "")],
+    ["Prazo", d => (d.vigente ? segPrazo(d.dias) : "substituído")], ["Situação", d => segSelo(d.situacao)], ["Responsável", d => d.responsavel], ["Observação", d => d.obs]];
+  return [barra, h("label", { className: "ffchk" }, h("input", { type: "checkbox", checked: segF.hist, onchange: e => { segF.hist = e.target.checked; segDesenhar(); } }), " Mostrar versões antigas"),
+    h("div", { className: "rolagem fflista segdoclista" }, h("table", {}, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c[0])))),
+      h("tbody", {}, ...l.map(d => h("tr", { className: "ffclic " + SEG_COR[d.situacao] + (d.vigente ? "" : " ffsaiu"), tabIndex: 0, onclick: () => segJanelaDoc(d), onkeydown: e => { if (e.key === "Enter") segJanelaDoc(d); } },
+        ...cols.map(([r, f]) => h("td", { "data-r": r }, f(d)))))))),
+    h("p", { className: "dica" }, "Renovou um documento? Cadastre a versão nova (o botão Renovar já copia o nome): a anterior vira histórico.")];
+}
+
+// ---- EFETIVO ----
+function segEfetivoFiltrado() {
+  const b = segNorm(segEf.busca);
+  return segDados.efetivo.filter(p => (segEf.sit === "TODOS" || (segEf.sit === "ATIVOS") === p.ativo) && (!segEf.empresa || p.empresa === segEf.empresa) && (!b || segNorm([p.nome, p.funcao, p.equipe].join(" ")).includes(b)));
+}
+function segVerEfetivo() {
+  const regs = segRegs().filter(r => r.vigente), empresas = [...new Set(segDados.efetivo.map(p => p.empresa).filter(Boolean))].sort();
+  const muda = (k, v) => { segEf = { ...segEf, [k]: v }; segDesenhar(); };
+  const chips = h("div", { className: "ffchips", role: "group", "aria-label": "Situação" }, ...[["ATIVOS", "Ativos"], ["DESLIGADOS", "Desligados"], ["TODOS", "Todos"]].map(([v, t]) =>
+    h("button", { type: "button", className: segEf.sit === v ? "" : "sec", "aria-pressed": segEf.sit === v, onclick: () => muda("sit", v) }, t)));
+  const busca = h("input", { type: "search", id: "segefbusca", placeholder: "Buscar nome, função ou equipe", value: segEf.busca, "aria-label": "Buscar" });
+  busca.oninput = () => { segEf.busca = busca.value; const t = $("#segeftab"); if (t) t.replaceWith(segEfTabela(regs)); };
+  const filtros = h("div", { className: "cxfiltros fffiltros" }, h("select", { "aria-label": "Empresa", onchange: e => muda("empresa", e.target.value) },
+    h("option", { value: "" }, "Todas as empresas"), ...empresas.map(e => h("option", { value: e, selected: segEf.empresa === e }, e))), busca);
+  return [segBarra(null), chips, filtros, segEfTabela(regs), h("p", { className: "dica" }, "Nome, função, admissão e desligamento vêm do Apontamento e da Administração; corrija por lá.")];
+}
+function segEfTabela(regs) {
+  const l = segEfetivoFiltrado(), de = n => regs.filter(r => segNorm(r.nome) === segNorm(n));
+  const cols = [["Funcionário", p => h("b", {}, p.nome)], ["Função", p => p.funcao], ["Empresa", p => p.empresa], ["Contrato", p => p.tc], ["Nascimento", p => (p.nascimento ? br(p.nascimento) : "")],
+    ["Idade", p => { const i = segIdade(p.nascimento, hoje); return i == null ? "" : i + " anos"; }], ["Admissão", p => (p.admissao ? br(p.admissao) : "")], ["Situação", p => (p.ativo ? "Ativo" : "Desligado" + (p.desligadoEm ? " em " + br(p.desligadoEm) : ""))],
+    ["ASO", p => { const a = de(p.nome).find(r => r.tipo === "ASO"); return a ? segSelo(a.situacao) : p.ativo ? h("span", { className: "ffsemdata" }, "sem ASO") : ""; }],
+    ["Treinamentos", p => { const t = de(p.nome).filter(r => r.tipo === "TREINAMENTO"), al = t.filter(r => SEG_ALERTAS.includes(r.situacao)).length; return t.length ? `${t.length} em vigor${al ? ` · ${al} vencendo` : ""}` : ""; }]];
+  return h("div", { id: "segeftab" }, h("p", { className: "dica ffconta" }, fbPlural(l.length, "pessoa", "pessoas") + " · toque para ver os exames e treinamentos"),
+    h("div", { className: "rolagem fflista segeflista" }, h("table", {}, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c[0])))),
+      h("tbody", {}, ...l.map(p => h("tr", { className: "ffclic" + (p.ativo ? "" : " ffsaiu"), tabIndex: 0, onclick: () => segFicha(p.nome), onkeydown: e => { if (e.key === "Enter") segFicha(p.nome); } },
+        ...cols.map(([r, f]) => h("td", { "data-r": r }, f(p)))))))));
+}

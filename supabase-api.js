@@ -1613,6 +1613,39 @@
       chkFolha(await sb.from("ferias_folha").delete().eq("id", args[0]));
       await registrarLog("Administração", acao, "excluiu um período do controle de férias"); return true;
     }
+
+    // --- Segurança do Trabalho: supabase/seguranca.sql (ASOs, treinamentos, documentos e o efetivo só com os dados básicos) ---
+    const chkSeg = res => { if (res.error && ["PGRST205", "PGRST202", "42P01", "42883"].includes(res.error.code)) throw err("Módulo Segurança ainda não ativado no servidor: rode supabase/seguranca.sql no Supabase."); return chk(res); };
+    const segOk = res => { if (res.error?.code === "23514") throw err("Alguma data está fora do permitido (o vencimento não pode ser antes da realização)."); return chkSeg(res); };
+    const segTudo = async (tabela, ordem) => { const r = []; for (let off = 0; ; off += 1000) { const l = chkSeg(await sb.from(tabela).select("*").order(ordem).range(off, off + 999)); r.push(...l); if (l.length < 1000) break; } return r; };
+    if (acao === "getSeguranca") {
+      const [reg, docs, efe] = await Promise.all([segTudo("seg_registros", "id"), segTudo("seg_documentos", "id"), sb.rpc("seg_efetivo").then(chkSeg)]);
+      return {
+        registros: reg.map(x => ({ id: x.id, tipo: x.tipo, nome: x.nome, item: x.item, realizado: iso(x.realizado), vencimento: iso(x.vencimento), agendado: iso(x.agendado), obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
+        documentos: docs.map(x => ({ id: x.id, documento: x.documento, empresa: x.empresa || "", emissao: iso(x.emissao), validade: iso(x.validade), responsavel: x.responsavel || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
+        efetivo: efe.map(x => ({ nome: x.nome, funcao: x.funcao || "", empresa: x.empresa || "", equipe: x.equipe || "", tc: x.tc || "", ativo: x.ativo !== false, desligadoEm: iso(x.desligado_em), nascimento: iso(x.data_nascimento), admissao: iso(x.data_admissao) })),
+      };
+    }
+    if (acao === "salvarSegRegistro") { // sem id = novo, com id = atualiza
+      const d = args[0], linha = { tipo: d.tipo, nome: String(d.nome || "").trim(), item: String(d.item || "").trim(), realizado: d.realizado || null, vencimento: d.vencimento || null, agendado: d.agendado || null, obs: txt(d.obs) || null };
+      if (d.id) { if (!segOk(await sb.from("seg_registros").update(linha).eq("id", d.id).select("id")).length) throw err("Registro não encontrado. Atualize a tela."); }
+      else segOk(await sb.from("seg_registros").insert(linha));
+      await registrarLog("Segurança", acao, `${d.id ? "atualizou" : "lançou"} ${d.tipo === "ASO" ? "um ASO" : "um treinamento"}`); return true;
+    }
+    if (acao === "excluirSegRegistro") {
+      chkSeg(await sb.from("seg_registros").delete().eq("id", args[0]));
+      await registrarLog("Segurança", acao, "excluiu um ASO ou treinamento"); return true;
+    }
+    if (acao === "salvarSegDocumento") {
+      const d = args[0], linha = { documento: String(d.documento || "").trim(), empresa: txt(d.empresa) || null, emissao: d.emissao || null, validade: d.validade || null, responsavel: txt(d.responsavel) || null, obs: txt(d.obs) || null };
+      if (d.id) { if (!segOk(await sb.from("seg_documentos").update(linha).eq("id", d.id).select("id")).length) throw err("Documento não encontrado. Atualize a tela."); }
+      else segOk(await sb.from("seg_documentos").insert(linha));
+      await registrarLog("Segurança", acao, `${d.id ? "atualizou" : "cadastrou"} o documento ${linha.documento}`); return true;
+    }
+    if (acao === "excluirSegDocumento") {
+      chkSeg(await sb.from("seg_documentos").delete().eq("id", args[0]));
+      await registrarLog("Segurança", acao, "excluiu um documento"); return true;
+    }
     if (acao === "registrarAusencia") {
       const a = args[0], ferias = a.tipo === "FERIAS";
       const r = chkFerias(await sb.from("ferias_registros").insert({ nome: a.nome, tipo: a.tipo, inicio: a.inicio, dias: a.dias, abono: ferias ? a.abono || 0 : 0, periodo: ferias ? a.periodo : null }).select().single());
