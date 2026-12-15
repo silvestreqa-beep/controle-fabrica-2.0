@@ -296,6 +296,7 @@
   .rfinst.bad { color: #9b1c1c; font-weight: 700; }
   .rfsel { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; }
   .qlcard .acoes { display: flex; gap: 4px; flex: none; }
+  .rfaltas ol { columns: 2 260px; column-gap: 24px; margin: 4px 0 0; padding-left: 22px; } .rfaltas li { break-inside: avoid; padding: 3px 0; } .rfaltas li b { color: #9b1c1c; } .rfaltas li small { color: #52606d; }
   .qlresumo { background: #fde2e2; color: #9b1c1c; font-weight: 700; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
   .qlcarga { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .qlcarga input { flex: 1 1 110px; min-width: 0; }
@@ -3146,6 +3147,10 @@ async function resumo() {
       ...aus.pessoas.map(p => { const m = h("span", {}, p.motivo); pintar(m, p.motivo);
         return h("div", {}, p.nome + " — ", m, p.foraDaTaxa ? h("small", {}, " (fora da taxa)") : "", p.falta && p.equipe ? h("small", { className: "dica" }, " · " + p.equipe) : ""); })));
   }
+  // lista sempre visível de quem faltou (só falta; atestado e férias continuam no cartão Ausências)
+  const faltaram = aus.pessoas.filter(p => p.falta).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const blocoFaltas = h("div", { className: "rbloco rfaltas" }, h("h3", {}, `🚫 Quem faltou (${faltaram.length})`),
+    faltaram.length ? h("ol", {}, ...faltaram.map(p => h("li", {}, h("b", {}, p.nome), p.equipe ? h("small", {}, " · " + p.equipe) : ""))) : h("p", { className: "dica" }, "Ninguém faltou neste turno."));
   $("#rsaida").replaceChildren(
     h("div", { className: "rtopo" }, h("h2", {}, "Resumo do dia"), h("span", { className: "chip" }, `${br(dataR)} · ${turnoR}`)),
     h("div", { className: "cards" },
@@ -3154,6 +3159,7 @@ async function resumo() {
       cartaoAus,
       card("Taxa de presença", pct(r.cards.taxa), `${r.cards.presentes} de ${r.porTC.TOTAL.total} disponíveis (férias/afast. não entram)`, r.porTC.TOTAL.total ? tom(r.cards.taxa) : "azul",
         h("div", { className: "barrinha" }, h("i", { style: `width:${Math.min(100, (r.cards.taxa || 0) * 100)}%` })))),
+    blocoFaltas,
     h("div", { className: "rbloco" }, h("h3", {}, "Presença por tipo de contrato"),
       tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "ATESTADO", "OUTRAS AUS.", "FÉRIAS/AFAST. (fora)", "% PRESENÇA"]],
         tcs.map(t => linhaTC(t, r.porTC[t])), linhaTC("TOTAL GERAL", r.porTC.TOTAL))),
@@ -8046,6 +8052,7 @@ const NOVIDADES = [
     "Novo: Reembolsos no menu Conta. Qualquer usuário pede com a foto da nota, o ADMIN ou o Administrativo aprova, e quem tem o caixa paga. Cada etapa avisa pelo sino.",
     "Frota: botão Gastos pelo caixa no cartão do veículo, para quem tem acesso ao caixa.",
     "Alojamentos com desenhos novos: casa tradicional, casa container, casa pré-moldada, kitnet e os outros tipos, além de desenhos para manutenção, itens e morador. Novo item obrigatório: colchão. Novo tipo Casa pré-moldada (CASA PRE1) e Container moradia (09C a 12C).",
+    "Apontamento › Resumo: lista com o nome de quem faltou no turno, logo abaixo dos cartões.",
     "Caixa com tela nova: saldo em destaque no topo, ações logo abaixo, filtros com o menu Ajustes, e no celular e tablet os lançamentos em cartões, sem rolar para o lado."]],
   ["v2.141226-1", "14/12/2026", ["Administração: nova aba ALOJAMENTOS para alojamentos e casas de locação, cada um com seu código. Mostra quem mora em cada unidade e o histórico de estadias, a manutenção elétrica, hidráulica e de limpeza com datas, e os itens obrigatórios (armário, cama, ventilador, roupa de cama e tampa da privada).", "Novidades: a janela abre no topo, já na versão mais nova."]],
   ["v2.111226-1", "11/12/2026", ["Novo perfil ADMINISTRATIVO: edita todo o módulo Administração e só visualiza os outros. O link sai em Usuários › Convidar.", "Administração › Cadastro: empresas do grupo, empreiteiros e outros em abas separadas. Todas podem ter logomarca, e a classificação muda na própria linha.", "Equipes: escolha uma data passada para ver como eram as equipes naquele dia, com Excel e Imagem.", "Logística: nova categoria Caminhão betoneira, que entra em Pesados. Digitar só Betoneira também funciona.", "Equipes: o botão Imagem agora gera uma folha A2 pronta para imprimir, com todas as equipes, função e tipo de contrato de cada pessoa.", "Administração › Cadastro: novo cadastro único das empresas do grupo (CNPJ, endereço, logotipo, responsáveis e regra da baixada). Ele alimenta pessoas, obras, propostas, relatórios e férias.", "Engenharia: o botão Empresas virou Clientes, e a obra nova já sugere o próximo código de cada empresa.", "Apontamento: a barra de rolagem horizontal fica sempre visível no pé da tela.", "Bandeira de atenção: no computador, clique com o botão direito em cima da pessoa; no celular, toque na bandeirinha ao lado do nome. Escreva o motivo. Aparece no Apontamento e nos cartões de Equipes.", "Quem está preso, afastado, de férias ou de baixada aparece com a etiqueta no Apontamento e nos cartões de Equipes, com a data da última situação lançada.", "Engenharia › Empresas: a janela voltou a abrir (a tela travava sem mostrar nada).", "Telas revistas em 10 tamanhos, do celular pequeno ao monitor grande: tabelas largas rolam dentro da caixa no tablet, cabeçalho menor no celular deitado, boletins legíveis no celular, Kick-off alinhado e nomes inteiros em Cadastros.", "Administração: nova aba FÉRIAS E BAIXADA. Mostra o que fazer primeiro, até quando cada pessoa precisa sair de férias, o calendário de quem estará fora e confere as regras da CLT na hora de marcar. Comece respondendo quais férias antigas já foram tiradas e qual é a regra da baixada.", "Cadastros › Pessoas e Administração: quem não está ativo aparece em outra cor, levemente apagado.", "Nome e sobrenome agora são obrigatórios: quem ainda não informou vê a janela ao salvar pela primeira vez, preenche ali mesmo e o salvamento continua. Dá para mudar depois em Minha conta.", "Logística › RDA: nas solicitações de compras e serviços, o veículo é escolhido na lista do cadastro. Uma solicitação pode ter mais de um veículo, e os textos antigos são reconhecidos pela placa."]],
