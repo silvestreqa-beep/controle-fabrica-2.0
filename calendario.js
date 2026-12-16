@@ -1,11 +1,11 @@
 // CALENDÁRIO DA EMPRESA: feriados nacionais (calculados aqui), feriados da cidade/estado, pontes, eventos, datas da Segurança e aniversários.
-// Obras: assinatura de contrato, início e kick-off das propostas aprovadas no Comercial (lá é que se mudam).
+// Obras: assinatura de contrato, início e kick-off das propostas aprovadas no Comercial (lá é que se mudam), e as datas de Medições e pleitos.
 // Todos os usuários veem (menos visitante); ADMIN e ADMINISTRATIVO cadastram (o servidor confere: supabase/calendario.sql).
 
 // ---- CONTAS (sem tela; testadas fora do navegador) ----
 const CAL_TIPOS = {
   NACIONAL: ["Feriado nacional", "calnac"], FERIADO: ["Feriado da cidade", "calfer"], PONTE: ["Ponte ou folga", "calponte"],
-  EVENTO: ["Evento da empresa", "calev"], OBRA: ["Obras (contrato, início, kick-off)", "calobra"], SEGURANCA: ["Segurança do Trabalho", "calseg"], PRAZO: ["Data importante", "calprazo"], ANIVERSARIO: ["Aniversários", "calani"]
+  EVENTO: ["Evento da empresa", "calev"], OBRA: ["Obras (contrato, início, kick-off, medições e pleitos)", "calobra"], SEGURANCA: ["Segurança do Trabalho", "calseg"], PRAZO: ["Data importante", "calprazo"], ANIVERSARIO: ["Aniversários", "calani"]
 };
 const CAL_GRAVAVEIS = ["EVENTO", "FERIADO", "PONTE", "SEGURANCA", "PRAZO"];
 const CAL_ORDEM = Object.keys(CAL_TIPOS);
@@ -124,7 +124,7 @@ function calLista(itens, inicio) {
     const doDia = vis.filter(x => x.data === data), ani = doDia.filter(x => x.tipo === "ANIVERSARIO");
     const quando = h("b", { className: "calquando" }, `${CAL_SEMANA[calSemana(data)]} ${br(data).slice(0, 5)}`);
     for (const x of doDia.filter(x => x.tipo !== "ANIVERSARIO")) {
-      const det = [calHora(x.ev), calPeriodo(x), x.parado ? "fábrica parada" : "", x.publico ? "vale só para repartições públicas" : x.facultativo ? "ponto facultativo" : "", x.cidade ? CAL_CIDADE + " · " + x.lei : "", x.tipo === "OBRA" ? "do módulo Comercial" : "", x.ev?.local || "", x.ev?.anual ? "todo ano" : ""].filter(Boolean).join(" · ");
+      const det = [calHora(x.ev), calPeriodo(x), x.parado ? "fábrica parada" : "", x.publico ? "vale só para repartições públicas" : x.facultativo ? "ponto facultativo" : "", x.cidade ? CAL_CIDADE + " · " + x.lei : "", x.tipo === "OBRA" ? (["MEDICAO", "PLEITO"].includes(x.etapa) ? "de Medições e pleitos" : "do módulo Comercial") : "", x.ev?.local || "", x.ev?.anual ? "todo ano" : ""].filter(Boolean).join(" · ");
       ul.append(h("li", { className: CAL_TIPOS[x.tipo][1] }, quando.cloneNode(true), h("div", { className: "calinfo" }, h("small", {}, CAL_TIPOS[x.tipo][0]), h("strong", {}, x.titulo), det ? h("small", {}, det) : "", x.ev?.obs ? h("small", { className: "calobs" }, x.ev.obs) : ""),
         x.ev && calPode() ? fbBotao("Editar", () => calJanela(x.ev)) : ""));
     }

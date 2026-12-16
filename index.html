@@ -1068,6 +1068,15 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
 #avisoversao button.sec{background:#e4e7eb;color:#1f2933}
 #versaobanner{position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;background:#1f6feb;color:#fff;padding:8px 16px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .segddsfs textarea,.ffform textarea{font:inherit}
+.medalertas{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:6px}.medalertas button{width:100%;text-align:left;background:#fff7ed;color:#7c2d12;border:1px solid #fdba74;border-left:5px solid #ea580c;border-radius:8px;padding:8px 10px;font:inherit;font-weight:400;white-space:normal;cursor:pointer}
+.medalertas li.ruim button{background:#fef2f2;color:#7f1d1d;border-color:#fca5a5;border-left-color:#b91c1c}
+.medcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:10px 0}.medcard{display:grid;gap:2px;padding:8px 12px;border:1px solid #d0d7de;border-radius:10px;background:#fff}
+.medcard b{font-size:18px;color:var(--mc)}.medcard small{color:#52606d}.medfisico{margin:4px 0 12px}
+.medtab{width:100%;border-collapse:collapse;font-size:14px}.medtab th,.medtab td{padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}.medtab td.num,.medtab th.num{text-align:right;white-space:nowrap}
+.medtab tfoot td{font-weight:700;border-top:2px solid #cbd2d9}.medtab tr.clicavel{cursor:pointer}.medtab tr.clicavel:hover,.medtab tr.clicavel:focus{background:#f1f5f9;outline:2px solid transparent}.medtab tr.clicavel:focus-visible{outline:2px solid var(--mc)}
+.medselo{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:#e5e7eb;color:#1f2933}.medselo.alerta{background:#fef3c7;color:#78350f}.medselo.bom{background:#dbeafe;color:#1e3a8a}.medselo.pago{background:#dcfce7;color:#14532d}.medselo.ruim{background:#fee2e2;color:#7f1d1d}.medselo.riscado{text-decoration:line-through}
+.medform .medsug,.medform .medliq,.medform>small.dica{grid-column:1/-1}.medliq{font-weight:700;margin:2px 0}.medsug{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.medsug p{margin:0;flex:1 1 260px}.medchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.medform fieldset{grid-column:1/-1}
+@media (max-width:600px){.medcards{grid-template-columns:repeat(2,minmax(0,1fr))}.medcard b{font-size:16px}}
 .segddsmes{display:flex;align-items:center;gap:8px;font-weight:600}.segddslista{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
 .segddslista button{width:100%;display:flex;gap:14px;align-items:flex-start;text-align:left;background:#fff;color:inherit;border:1px solid #d0d7de;border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer}
 .segddslista button:hover{border-color:#94a3b8}.segddsdata{display:flex;flex-direction:column;min-width:56px}.segddsdata b{font-size:18px}.segddsinfo{display:flex;flex-direction:column;gap:2px}.segddsinfo small,.segddsdata small{color:#52606d}
@@ -1322,6 +1331,7 @@ dialog::backdrop { background: #0f172a73; }
     <button data-aba="lgmot" data-mod="logistica" data-escrita>MOTORISTAS</button>
     <button data-aba="lgcust" data-mod="logistica">CUSTOS</button>
     <button data-aba="lgrat" data-mod="logistica">RATEIO</button>
+    <button data-aba="obmed" data-mod="logistica" data-semvisitante>MEDIÇÕES E PLEITOS</button>
     <button data-aba="lgexp" data-mod="logistica" data-escrita>EXPORTAR</button>
     <button data-aba="qlpecas" data-mod="qualidade">PEÇAS</button>
     <button data-aba="qlromp" data-mod="qualidade">ROMPIMENTOS</button>
@@ -1329,13 +1339,17 @@ dialog::backdrop { background: #0f172a73; }
     <button data-aba="qlinst" data-mod="qualidade">INSTRUMENTOS</button>
     <button data-aba="qlexp" data-mod="qualidade">EXPORTAR</button>
     <button data-aba="engenharia" data-mod="engenharia">OBRAS</button>
+    <button data-aba="obmed" data-mod="engenharia">MEDIÇÕES E PLEITOS</button>
     <button data-aba="mtrdo" data-mod="montagem">RDO MONTAGEM</button>
     <button data-aba="mtpecas" data-mod="montagem">PEÇAS DA OBRA</button>
     <button data-aba="mthe" data-mod="montagem">APROPRIAÇÃO &amp; H.E.</button>
     <button data-aba="mtobras" data-mod="montagem">OBRAS MONTAGEM</button>
+    <button data-aba="obmed" data-mod="montagem" data-semvisitante>MEDIÇÕES E PLEITOS</button>
     <button data-aba="planejamento" data-mod="planejamento">PLANEJAMENTO</button>
+    <button data-aba="obmed" data-mod="planejamento">MEDIÇÕES E PLEITOS</button>
     <button data-aba="cmpropostas" data-mod="comercial">PROPOSTAS</button>
     <button data-aba="cmkickoff" data-mod="comercial">KICK-OFF</button>
+    <button data-aba="obmed" data-mod="comercial">MEDIÇÕES E PLEITOS</button>
     <button data-aba="administracao" data-gestor data-mod="administracao">ADMINISTRAÇÃO</button>
     <button data-aba="admferias" data-gestor data-mod="administracao">FÉRIAS E BAIXADA</button>
     <button data-aba="admcadastro" data-gestor data-mod="administracao">CADASTRO</button>
@@ -2313,6 +2327,7 @@ dialog::backdrop { background: #0f172a73; }
   </dialog>
 </section>
 
+<section id="obmed" hidden></section>
 <section id="cmpropostas" hidden>
   <div class="barra">
     <select id="cmstatus" aria-label="Situação"><option value="">Todas as situações</option><option value="EM ABERTO">Em aberto</option><option value="APROVADA">Aprovadas</option><option value="PERDIDA">Perdidas</option><option value="CANCELADA">Canceladas</option></select>
@@ -2492,14 +2507,16 @@ dialog::backdrop { background: #0f172a73; }
 <script src="seguranca-itens.js?v=v2.151226-5"></script>
 <script src="seguranca-fichas.js?v=v2.151226-5"></script>
 <script src="seguranca-dds.js?v=v2.161226-1"></script>
-<script src="calendario.js?v=v2.161226-1"></script>
+<script src="calendario.js?v=v2.161226-2"></script>
+<script src="medicoes.js?v=v2.161226-1"></script>
+<script src="medicoes-janelas.js?v=v2.161226-1"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.141226-2"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.151226-2"></script>
 <script src="pessoas-sinais.js?v=v2.161226-1"></script>
-<script src="supabase-api.js?v=v2.161226-1"></script>
+<script src="supabase-api.js?v=v2.161226-2"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -2883,6 +2900,7 @@ function mostrar(id) {
   if (id.startsWith("seg")) segAbrir(id);
   if (id === "planejamento") plAbrir();
   if (id === "cmpropostas" || id === "cmkickoff") cmAbrir(id);
+  if (id === "obmed") medAbrir();
   if (id === "dashboard" && !dUlt) dashboard();
   if (id === "resumo" && !rUlt && $("#rdata").value) resumo();
 }
@@ -8238,7 +8256,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.161226-1";
 const NOVIDADES = [
-  ["v2.161226-1", "16/12/2026", ["Férias e baixada › Controle da folha: o perfil Administrativo volta a salvar e excluir os períodos (antes aparecia \"Aqui é só para ver\").", "MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
+  ["v2.161226-1", "16/12/2026", ["MEDIÇÕES E PLEITOS: nova aba por obra no Comercial e na Engenharia, que lançam. Montagem, Planejamento, Logística e Administração consultam.", "Medição: tipo (fabricação, entrega, montagem, marco ou extra), corte, valor, glosa com motivo, retenção, desconto do adiantamento, valor líquido, situação, nota fiscal e pagamento.", "Medição: o botão Sugerir calcula o m³ e o valor a partir do que a obra já produziu, enviou ou montou, com o preço do m³ e a porcentagem de cada etapa.", "Pleito: motivo, data do fato, prazo para notificar o cliente (calculado pelo contrato), valor e dias pedidos e aprovados, aditivo e os dias de RDO que servem de prova.", "Resumo da obra: contratado mais aditivos, medido, a medir, recebido, retenção a receber, adiantamento a descontar e pleitos abertos. Também há o Excel.", "Alertas no alto da aba: prazo de notificar pleito chegando ou vencido, medição sem resposta do cliente, pagamento atrasado e medido acima do contratado. As datas também aparecem no Calendário.", "Férias e baixada › Controle da folha: o perfil Administrativo volta a salvar e excluir os períodos (antes aparecia \"Aqui é só para ver\").", "MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
     "Quando a internet volta, o que estava guardado vai sozinho para o servidor (ou pelo botão Enviar agora). Se outra pessoa mudou o mesmo registro nesse meio tempo, o programa pergunta qual fica antes de enviar: o do servidor ou o do aparelho.",
     "As outras telas precisam de internet e avisam quando ela falta. Ao Sair com envios guardados, o programa avisa antes.",
     "Calendário: o evento pode ter horário de início e de fim (opcionais). O horário aparece no dia, na lista, na impressão, no Excel e na agenda do celular.",

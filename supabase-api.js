@@ -1705,12 +1705,72 @@
       chkSeg(await sb.from("seg_documentos").delete().eq("id", args[0]));
       await registrarLog("Segurança", acao, "excluiu um documento"); return true;
     }
+    // --- Medições e pleitos das obras: supabase/medicoes.sql ---
+    const medFalta = e => e && ["PGRST205", "PGRST202", "42P01", "42883"].includes(e.code);
+    const chkMed = res => {
+      const c = res.error?.code;
+      if (medFalta(res.error)) throw err("Medições e pleitos ainda não ativados no servidor: rode supabase/medicoes.sql no Supabase.");
+      if (c === "23505") throw err("Já existe uma medição com esse número nesta obra.");
+      if (c === "23514") throw err("Confira os valores: a glosa e o desconto do adiantamento não podem passar do valor medido, as porcentagens das etapas somam no máximo 100 e as datas não podem vir antes do fato.");
+      if (c === "42501") throw err("Só o Comercial (ADMIN) e a Engenharia lançam medições e pleitos.");
+      return chk(res);
+    };
+    const nOu = v => (v === "" || v == null ? null : Number(v));
+    const dOu = v => (v ? String(v).slice(0, 10) : null);
+    const medOut = r => ({ id: r.id, obra: r.obra, numero: r.numero, tipo: r.tipo, setor: r.setor, periodoIni: iso(r.periodo_ini), corte: iso(r.corte), descricao: r.descricao || "",
+      m3: nOu(r.quantidade_m3), bruto: Number(r.valor_bruto), glosa: Number(r.glosa || 0), glosaMotivo: r.glosa_motivo || "", retencao: Number(r.retencao_pct || 0), amortizacao: Number(r.amortizacao || 0),
+      liquido: Number(r.valor_liquido), status: r.status, enviadaEm: iso(r.enviada_em), aprovadaEm: iso(r.aprovada_em), nf: r.nf || "", pagPrevisto: iso(r.pagamento_previsto), pagoEm: iso(r.pago_em),
+      obs: r.obs || "", por: r.atualizado_por || "", em: r.atualizado_em || "" });
+    const pleOut = r => ({ id: r.id, obra: r.obra, titulo: r.titulo, motivo: r.motivo, setor: r.setor, fatoEm: iso(r.fato_em), notificarAte: iso(r.notificar_ate), notificadoEm: iso(r.notificado_em),
+      valorPleiteado: Number(r.valor_pleiteado || 0), diasPleiteados: Number(r.dias_pleiteados || 0), valorAprovado: nOu(r.valor_aprovado), diasAprovados: nOu(r.dias_aprovados), status: r.status,
+      aditivo: r.aditivo || "", rdoDatas: (r.rdo_datas || []).map(iso), descricao: r.descricao || "", provas: r.provas || "", por: r.atualizado_por || "", em: r.atualizado_em || "" });
+    const ctrOut = r => ({ obra: r.obra, valor: nOu(r.valor_contrato), valorM3: nOu(r.valor_m3), retencao: Number(r.retencao_pct || 0), adiantamento: Number(r.adiantamento || 0),
+      pctFab: Number(r.pct_fabricacao || 0), pctEnt: Number(r.pct_entrega || 0), pctMont: Number(r.pct_montagem || 0), prazoNotif: Number(r.prazo_notificacao || 15), obs: r.obs || "" });
+    if (acao === "getMedicoes") {
+      const [m, p, c, pr] = await Promise.all([sb.from("obra_medicoes").select("*").order("obra").order("numero"), sb.from("obra_pleitos").select("*").order("fato_em", { ascending: false }),
+        sb.from("obra_contratos").select("*"), sb.rpc("med_contratos")]);
+      if ([m, p, c, pr].some(x => medFalta(x.error))) return { faltaTabela: true, medicoes: [], pleitos: [], contratos: [], propostas: [] };
+      return { faltaTabela: false, medicoes: chkMed(m).map(medOut), pleitos: chkMed(p).map(pleOut), contratos: chkMed(c).map(ctrOut),
+        propostas: chkMed(pr).map(x => ({ obra: x.obra, cliente: x.cliente || "", valor: nOu(x.valor), volume: nOu(x.volume_m3), valorM3: nOu(x.valor_m3) })) };
+    }
+    if (acao === "salvarMedicao") {
+      const d = args[0], obra = String(d.obra || "").trim().toUpperCase();
+      if (!obra) throw err("Escolha a obra.");
+      const linha = { obra, numero: Number(d.numero), tipo: d.tipo, setor: d.setor, periodo_ini: dOu(d.periodoIni), corte: dOu(d.corte), descricao: txt(d.descricao), quantidade_m3: nOu(d.m3),
+        valor_bruto: Number(d.bruto || 0), glosa: Number(d.glosa || 0), glosa_motivo: txt(d.glosaMotivo), retencao_pct: Number(d.retencao || 0), amortizacao: Number(d.amortizacao || 0),
+        status: d.status || "RASCUNHO", enviada_em: dOu(d.enviadaEm), aprovada_em: dOu(d.aprovadaEm), nf: txt(d.nf), pagamento_previsto: dOu(d.pagPrevisto), pago_em: dOu(d.pagoEm), obs: txt(d.obs) };
+      const r = d.id ? chkMed(await sb.from("obra_medicoes").update(linha).eq("id", d.id).select().single()) : chkMed(await sb.from("obra_medicoes").insert(linha).select().single());
+      await registrarLog("Medições", acao, `${d.id ? "atualizou" : "lançou"} a medição nº ${r.numero} da obra ${obra}`); return medOut(r);
+    }
+    if (acao === "salvarPleito") {
+      const d = args[0], obra = String(d.obra || "").trim().toUpperCase();
+      if (!obra) throw err("Escolha a obra.");
+      const linha = { obra, titulo: String(d.titulo || "").trim(), motivo: d.motivo, setor: d.setor, fato_em: dOu(d.fatoEm), notificar_ate: dOu(d.notificarAte), notificado_em: dOu(d.notificadoEm),
+        valor_pleiteado: Number(d.valorPleiteado || 0), dias_pleiteados: Number(d.diasPleiteados || 0), valor_aprovado: nOu(d.valorAprovado), dias_aprovados: nOu(d.diasAprovados),
+        status: d.status || "ELABORACAO", aditivo: txt(d.aditivo), rdo_datas: (d.rdoDatas || []).filter(Boolean), descricao: txt(d.descricao), provas: txt(d.provas) };
+      const r = d.id ? chkMed(await sb.from("obra_pleitos").update(linha).eq("id", d.id).select().single()) : chkMed(await sb.from("obra_pleitos").insert(linha).select().single());
+      await registrarLog("Medições", acao, `${d.id ? "atualizou" : "abriu"} o pleito "${r.titulo}" da obra ${obra}`); return pleOut(r);
+    }
+    if (acao === "salvarMedContrato") {
+      const d = args[0], obra = String(d.obra || "").trim().toUpperCase();
+      if (!obra) throw err("Escolha a obra.");
+      const linha = { obra, valor_contrato: nOu(d.valor), valor_m3: nOu(d.valorM3), retencao_pct: Number(d.retencao || 0), adiantamento: Number(d.adiantamento || 0),
+        pct_fabricacao: Number(d.pctFab || 0), pct_entrega: Number(d.pctEnt || 0), pct_montagem: Number(d.pctMont || 0), prazo_notificacao: Number(d.prazoNotif || 15), obs: txt(d.obs) };
+      const r = chkMed(await sb.from("obra_contratos").upsert(linha, { onConflict: "obra" }).select().single());
+      await registrarLog("Medições", acao, `atualizou os dados do contrato da obra ${obra}`); return ctrOut(r);
+    }
+    if (acao === "excluirMedicao" || acao === "excluirPleito") {
+      const med = acao === "excluirMedicao";
+      if (!chkMed(await sb.from(med ? "obra_medicoes" : "obra_pleitos").delete().eq("id", args[0]).select("id")).length) throw err("Não encontrado. Atualize a tela.");
+      await registrarLog("Medições", acao, med ? "excluiu uma medição" : "excluiu um pleito"); return true;
+    }
+
     // --- Calendário da empresa: supabase/calendario.sql (feriados nacionais são calculados no navegador) ---
     const chkCal = res => { if (res.error && ["PGRST205", "PGRST202", "42P01", "42883"].includes(res.error.code)) throw err("Calendário ainda não ativado no servidor: rode supabase/calendario.sql no Supabase."); if (res.error?.code === "23514") throw err("Confira as datas: o fim não pode ser antes do início."); return chk(res); };
     if (acao === "getCalendario") {
-      const [ev, ani, com] = await Promise.all([sb.from("calendario_eventos").select("*").order("inicio").then(chkCal), sb.rpc("cal_aniversarios").then(chkCal), sb.rpc("cal_comercial").then(chkCal)]);
+      const [ev, ani, com, med] = await Promise.all([sb.from("calendario_eventos").select("*").order("inicio").then(chkCal), sb.rpc("cal_aniversarios").then(chkCal), sb.rpc("cal_comercial").then(chkCal), sb.rpc("med_calendario").then(r => (r.error ? [] : r.data || []))]); // sem medicoes.sql (ou sem acesso), o calendário segue sem essas datas
       return { eventos: ev.map(x => ({ id: x.id, titulo: x.titulo, tipo: x.tipo, inicio: iso(x.inicio), fim: iso(x.fim), parado: !!x.dia_parado, anual: !!x.anual, horaIni: (x.hora_inicio || "").slice(0, 5), horaFim: (x.hora_fim || "").slice(0, 5), local: x.local || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
-        aniversarios: ani.map(x => ({ nome: x.nome, dia: x.dia, mes: x.mes })), obras: com.map(x => ({ data: iso(x.data), tipo: x.tipo, titulo: x.titulo, obra: x.obra || "" })) };
+        aniversarios: ani.map(x => ({ nome: x.nome, dia: x.dia, mes: x.mes })), obras: [...com, ...med].map(x => ({ data: iso(x.data), tipo: x.tipo, titulo: x.titulo, obra: x.obra || "" })) };
     }
     if (acao === "salvarEvento") {
       const d = args[0], linha = { titulo: String(d.titulo || "").trim(), tipo: d.tipo || "EVENTO", inicio: d.inicio, fim: d.fim && d.fim !== d.inicio ? d.fim : null, dia_parado: !!d.parado, anual: !!d.anual, hora_inicio: d.horaIni || null, hora_fim: d.horaIni && d.horaFim ? d.horaFim : null, local: txt(d.local) || null, obs: txt(d.obs) || null };
