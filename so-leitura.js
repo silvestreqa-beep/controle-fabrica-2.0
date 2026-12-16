@@ -6,7 +6,7 @@ const soVer = () => visitante() || (administrativo() && modAtual !== "administra
 
 // o que o Administrativo pode gravar; qualquer outra gravação é recusada antes de sair do aparelho
 const SV_GRAVA = /^(salvar|excluir|importar|renomear|reabrir|finalizar|aprovar|set[A-Z]|mudar|cancelar|criar|gerar|revogar|marcar|passar|registrar)/;
-const SV_LIVRE = /^(salvar(MeuNome|MinhaFoto|RH|EmpresaRH|NomeEmpresa|EmpresaGrupo|Caixa|CaixaCategoria|CaixaLote|CaixaAgenda|CaixaCentro|Pedido|FeriasPessoas|FeriasRegra)|excluir(Ausencia|CaixaCategoria|CaixaAgenda|CaixaCentro|Pedido)|cancelarCaixa|marcarFerias|passarFerias|registrarAusencia|marcarAtividadesVistas|(salvar|excluir)Aloj[A-Za-z]+|(salvar|excluir)Evento)$/;
+const SV_LIVRE = /^(salvar(MeuNome|MinhaFoto|RH|EmpresaRH|NomeEmpresa|EmpresaGrupo|Caixa|CaixaCategoria|CaixaLote|CaixaAgenda|CaixaCentro|Pedido|FeriasPessoas|FeriasRegra|FeriasFolha)|excluir(Ausencia|FeriasFolha|CaixaCategoria|CaixaAgenda|CaixaCentro|Pedido)|cancelarCaixa|marcarFerias|passarFerias|registrarAusencia|marcarAtividadesVistas|(salvar|excluir)Aloj[A-Za-z]+|(salvar|excluir)Evento)$/;
 const svRecusa = acao => administrativo() && SV_GRAVA.test(acao) && !SV_LIVRE.test(acao);
 
 const SV_BOTAO = /^\s*(\+|salvar|excluir|importar|adicionar|aprovar|finalizar|reabrir|remover|renomear|desfazer|duplicar|copiar dia|completar|tirar foto|escolher da galeria|marcar todos|selecionar todas as ativas|inativar|ativar|[↑↓×]\s*$)/i;
