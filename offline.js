@@ -1,9 +1,9 @@
-// Modo sem internet (celular no campo): Apontamento Diário, apontamento do dia da Logística e RDO da Montagem.
+// Modo sem internet (celular no campo): Apontamento Diário, apontamento do dia da Logística, RDO da Montagem e DDS da Segurança.
 // Leitura: guarda no aparelho a última resposta do servidor; sem rede, usa essa cópia.
 // Gravação: sem rede, guarda na fila do aparelho. Com rede, antes de enviar, compara o que está no servidor com o que
 // a pessoa tinha visto: se alguém mudou a mesma pessoa/veículo/RDO nesse meio tempo, pergunta qual fica.
 
-const OFF_LER = new Set(["getSinaisPessoas", "getCadastros", "getDia", "getEquipesDia", "getFrota", "getFrotaDia", "getFrotaMes", "getMontagemContexto", "getMontagemRDO"]);
+const OFF_LER = new Set(["getSeguranca", "getSinaisPessoas", "getCadastros", "getDia", "getEquipesDia", "getFrota", "getFrotaDia", "getFrotaMes", "getMontagemContexto", "getMontagemRDO"]);
 const OFF_FILA = "cf2:fila", OFF_CACHE = "cf2:off:", OFF_MAX_CACHE = 80;
 let offUltimoGuardado = false; // a última gravação foi para a fila (sem internet)?
 let offEnviando = false;
@@ -143,6 +143,19 @@ const OFF_TIPOS = {
     },
   },
 };
+// DDS: cada um tem código próprio (uid). Novo: só envia. Editado: conflito se alguém salvou o mesmo DDS depois que ele foi aberto.
+OFF_TIPOS.salvarDds = {
+  chave: ([d]) => d.uid, rotulo: i => "DDS de " + br(i.local.data) + " · " + i.local.tema, ler: i => ["getDds", [i.chave]],
+  guardar(item, [d]) { item.local = item.local?.foto !== undefined && d.foto === undefined ? { ...d, foto: item.local.foto } : d; },
+  resposta: () => true,
+  conferir(item, srv) {
+    const d = item.local, enviar = () => [d];
+    if (!srv || !d.vistoEm || srv.em === d.vistoEm) return { conflitos: [], enviar };
+    let usar = false;
+    return { conflitos: [{ titulo: "DDS inteiro", servidor: "salvo por " + (srv.por || "outra pessoa") + (srv.em ? " em " + offDataHora(srv.em) : "") + " · " + srv.presentes.length + " presentes",
+      aparelho: "o que você preencheu neste aparelho em " + offDataHora(item.em) + " · " + d.presentes.length + " presentes", usar: () => { usar = true; } }], enviar: () => (usar ? enviar() : null) };
+  },
+};
 const OFF_LER_DE = { salvarDia: "getDia", salvarFrotaDia: "getFrotaDia", salvarMontagemRDO: "getMontagemRDO" };
 
 // Mostra na tela o que está esperando envio, por cima do que veio do servidor (ou da cópia).
@@ -158,6 +171,12 @@ function offSobrepor(acao, args, dados) {
     return { ...dados, apontamentos: ap };
   }
   if (acao === "getMontagemRDO") { const i = de("salvarMontagemRDO", args[0] + "|" + args[1]); return i ? OFF_TIPOS.salvarMontagemRDO.sobrepor(i, dados) : dados; }
+  if (acao === "getSeguranca") { // DDS guardados aparecem na lista, marcados como pendentes
+    const pend = meus.filter(i => i.acao === "salvarDds").map(i => ({ ...i.local, temFoto: !!i.local.foto, foto: undefined, pendente: true, por: i.usuario, em: i.local.vistoEm }));
+    if (!pend.length) return dados;
+    const uids = new Set(pend.map(d => d.uid));
+    return { ...dados, dds: [...pend, ...(dados.dds || []).filter(d => !uids.has(d.uid))].sort((a, b) => b.data.localeCompare(a.data)) };
+  }
   return dados;
 }
 
@@ -234,8 +253,8 @@ async function offEnviar() {
   try {
     for (const item of meus) {
       const tipo = OFF_TIPOS[item.acao];
-      const leArgs = item.acao === "salvarMontagemRDO" ? [item.local.data, item.local.obra] : [item.chave];
-      const servidor = await window.sbApi(OFF_LER_DE[item.acao], ...leArgs);
+      const [leAcao, leArgs] = tipo.ler ? tipo.ler(item) : [OFF_LER_DE[item.acao], item.acao === "salvarMontagemRDO" ? [item.local.data, item.local.obra] : [item.chave]];
+      const servidor = await window.sbApi(leAcao, ...leArgs);
       const plano = tipo.conferir(item, servidor);
       if (plano.conflitos.length && !(await offResolver(tipo.rotulo(item), plano.conflitos))) { adiados.push(tipo.rotulo(item)); continue; }
       const args = plano.enviar();

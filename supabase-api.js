@@ -1622,9 +1622,16 @@
     // --- Segurança do Trabalho: supabase/seguranca.sql (ASOs, treinamentos, documentos e o efetivo só com os dados básicos) ---
     const chkSeg = res => { if (res.error && ["PGRST205", "PGRST202", "42P01", "42883"].includes(res.error.code)) throw err("Módulo Segurança ainda não ativado no servidor: rode supabase/seguranca.sql no Supabase."); return chk(res); };
     const segOk = res => { if (res.error?.code === "23514") throw err("Alguma data está fora do permitido (o vencimento não pode ser antes da realização)."); return chkSeg(res); };
+    const ddsLer = async uid => { // sem a tabela ainda (dds.sql não rodou): a Segurança abre do mesmo jeito, só sem DDS
+      let q = sb.from("seg_dds").select("uid,data,hora_inicio,hora_fim,local,conduzido_por,tema,resumo,riscos,equipes,presentes,ausentes,tem_foto,atualizado_por,atualizado_em");
+      q = uid ? q.eq("uid", uid) : q.gte("data", new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10)).order("data", { ascending: false }).limit(2000);
+      const r = await q; if (r.error && ["PGRST205", "42P01"].includes(r.error.code)) return [];
+      return chk(r).map(x => ({ uid: x.uid, data: iso(x.data), horaIni: (x.hora_inicio || "").slice(0, 5), horaFim: (x.hora_fim || "").slice(0, 5), local: x.local || "", conduzidoPor: x.conduzido_por, tema: x.tema,
+        resumo: x.resumo || "", riscos: x.riscos || "", equipes: x.equipes || [], presentes: x.presentes || [], ausentes: x.ausentes || [], temFoto: !!x.tem_foto, por: x.atualizado_por || "", em: x.atualizado_em || "" }));
+    };
     const segTudo = async (tabela, ordem) => { const r = []; for (let off = 0; ; off += 1000) { const l = chkSeg(await sb.from(tabela).select("*").order(ordem).range(off, off + 999)); r.push(...l); if (l.length < 1000) break; } return r; };
     if (acao === "getSeguranca") {
-      const [reg, docs, efe, ctl, epi] = await Promise.all([segTudo("seg_registros", "id"), segTudo("seg_documentos", "id"), sb.rpc("seg_efetivo").then(chkSeg), segTudo("seg_controles", "id"), segTudo("seg_epis", "id")]);
+      const [reg, docs, efe, ctl, epi, dds] = await Promise.all([segTudo("seg_registros", "id"), segTudo("seg_documentos", "id"), sb.rpc("seg_efetivo").then(chkSeg), segTudo("seg_controles", "id"), segTudo("seg_epis", "id"), ddsLer()]);
       return {
         registros: reg.map(x => ({ id: x.id, tipo: x.tipo, nome: x.nome, item: x.item, realizado: iso(x.realizado), vencimento: iso(x.vencimento), agendado: iso(x.agendado), obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
         documentos: docs.map(x => ({ id: x.id, documento: x.documento, empresa: x.empresa || "", emissao: iso(x.emissao), validade: iso(x.validade), responsavel: x.responsavel || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
@@ -1632,8 +1639,25 @@
           vencimento: iso(x.vencimento), aviso: x.aviso || 30, responsavel: x.responsavel || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
         epis: epi.map(x => ({ id: x.id, nome: x.nome, epi: x.epi, ca: x.ca || "", caValidade: iso(x.ca_validade), quantidade: x.quantidade || 1, entregue: iso(x.entregue), troca: iso(x.troca),
           devolvido: iso(x.devolvido), motivo: x.motivo || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
+        dds,
         efetivo: efe.map(x => ({ nome: x.nome, funcao: x.funcao || "", empresa: x.empresa || "", equipe: x.equipe || "", tc: x.tc || "", ativo: x.ativo !== false, desligadoEm: iso(x.desligado_em), nascimento: iso(x.data_nascimento), admissao: iso(x.data_admissao) })),
       };
+    }
+    // DDS: supabase/dds.sql. Lista dos últimos 400 dias sem a foto (a foto vem só quando abre o DDS)
+    if (acao === "getDdsFoto") return chk(await sb.from("seg_dds").select("foto").eq("uid", args[0]).maybeSingle())?.foto || "";
+    if (acao === "getDds") return (await ddsLer(args[0]))[0] || null; // o modo sem internet confere se alguém mudou o mesmo DDS
+    if (acao === "salvarDds") {
+      const d = args[0], lista = v => [...new Set((v || []).map(x => String(x).trim()).filter(Boolean))];
+      const linha = { uid: d.uid, data: d.data, hora_inicio: d.horaIni || null, hora_fim: d.horaIni && d.horaFim ? d.horaFim : null, local: txt(d.local) || null, conduzido_por: String(d.conduzidoPor || "").trim(),
+        tema: String(d.tema || "").trim(), resumo: txt(d.resumo) || null, riscos: txt(d.riscos) || null, equipes: lista(d.equipes), presentes: lista(d.presentes), ausentes: lista(d.ausentes) };
+      if (d.foto !== undefined) linha.foto = d.foto || null; // undefined: não mexe na foto que já está lá
+      if (!/^[0-9a-f-]{36}$/i.test(String(linha.uid))) throw err("DDS sem código. Atualize a tela e tente de novo.");
+      segOk(await sb.from("seg_dds").upsert(linha, { onConflict: "uid" }));
+      await registrarLog("Segurança", acao, `registrou o DDS de ${String(d.data).split("-").reverse().join("/")} (${linha.tema})`); return true;
+    }
+    if (acao === "excluirDds") {
+      chkSeg(await sb.from("seg_dds").delete().eq("uid", args[0]));
+      await registrarLog("Segurança", acao, "excluiu um DDS"); return true;
     }
     if (acao === "salvarSegRegistro") { // sem id = novo, com id = atualiza
       const d = args[0], linha = { tipo: d.tipo, nome: String(d.nome || "").trim(), item: String(d.item || "").trim(), realizado: d.realizado || null, vencimento: d.vencimento || null, agendado: d.agendado || null, obs: txt(d.obs) || null };

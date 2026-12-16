@@ -187,7 +187,7 @@ function segAbrir(id) { segAba = id; if (!segDados || segDados.erro) { $("#" + i
 function segDesenhar() {
   const box = $("#" + segAba); if (!box || box.hidden) return;
   if (segDados?.erro) return box.replaceChildren(h("p", { className: "dica", role: "alert" }, segDados.erro), fbBotao("Tentar de novo", () => { segDados = null; segAbrir(segAba); }));
-  const ver = { segpainel: segVerPainel, segreg: segVerRegistros, segdocs: segVerDocs, segctl: segVerControles, segepi: segVerEpis, segefe: segVerEfetivo }[segAba];
+  const ver = { segpainel: segVerPainel, segdds: segVerDds, segreg: segVerRegistros, segdocs: segVerDocs, segctl: segVerControles, segepi: segVerEpis, segefe: segVerEfetivo }[segAba];
   box.replaceChildren(...ver().filter(Boolean));
 }
 // tela inicial: selo no cartão com o que vence em até 30 dias

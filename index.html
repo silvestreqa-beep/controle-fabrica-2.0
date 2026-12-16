@@ -1067,6 +1067,16 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
 #avisoversao .avisoversao-botoes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 #avisoversao button.sec{background:#e4e7eb;color:#1f2933}
 #versaobanner{position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;background:#1f6feb;color:#fff;padding:8px 16px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.segddsfs textarea,.ffform textarea{font:inherit}
+.segddsmes{display:flex;align-items:center;gap:8px;font-weight:600}.segddslista{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.segddslista button{width:100%;display:flex;gap:14px;align-items:flex-start;text-align:left;background:#fff;color:inherit;border:1px solid #d0d7de;border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer}
+.segddslista button:hover{border-color:#94a3b8}.segddsdata{display:flex;flex-direction:column;min-width:56px}.segddsdata b{font-size:18px}.segddsinfo{display:flex;flex-direction:column;gap:2px}.segddsinfo small,.segddsdata small{color:#52606d}
+.segddspend{color:#b45309!important;font-weight:600}.segddsblocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.segddsbloco h3{margin:8px 0}
+.segddsequipes{list-style:none;padding:0;margin:0}.segddsequipes li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #e5e7eb}
+.segddsfs{border:1px solid #d0d7de;border-radius:10px;margin:10px 0;padding:8px 10px}.segddsfs legend{font-weight:700;padding:0 4px}.segddschips{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 8px}
+.segddsmais{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.segddsmais input{flex:1 1 200px;min-width:0}.segddspres{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 12px;max-height:300px;overflow:auto;margin-top:6px}
+.segddspessoa{display:flex;gap:8px;align-items:flex-start;padding:6px 2px;cursor:pointer}.segddspessoa input{width:22px;height:22px;flex:none;margin:0}.segddspessoa span{display:flex;flex-direction:column}.segddspessoa small{color:#52606d}
+.segddspessoa.falta span{color:#b91c1c;text-decoration:line-through}.segddsfotobox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.segddsfoto{display:block;max-width:100%;max-height:220px;border-radius:8px;flex-basis:100%;object-fit:contain}
 #offbarra{position:fixed;left:0;right:0;bottom:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#b45309;color:#fff;padding:8px 14px;font-size:14px;box-shadow:0 -2px 8px rgba(0,0,0,.25)}
 #offbarra button{font-size:14px;font-weight:600;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#b45309;cursor:pointer}
 .offdlg{max-width:560px}.offdlg h3{margin:0 0 8px}.offconf{border:1px solid #d0d7de;border-radius:10px;margin:10px 0;padding:8px 10px}.offconf legend{font-weight:700;padding:0 4px}
@@ -1332,6 +1342,7 @@ dialog::backdrop { background: #0f172a73; }
     <button data-aba="admaloj" data-gestor data-mod="administracao">ALOJAMENTOS</button>
     <button data-aba="admcaixa" data-mod="administracao">CAIXA</button>
     <button data-aba="segpainel" data-mod="seguranca">PAINEL</button>
+    <button data-aba="segdds" data-mod="seguranca">DDS</button>
     <button data-aba="segreg" data-mod="seguranca">ASOS E TREINAMENTOS</button>
     <button data-aba="segepi" data-mod="seguranca">EPIS</button>
     <button data-aba="segctl" data-mod="seguranca">EQUIPAMENTOS</button>
@@ -2132,6 +2143,7 @@ dialog::backdrop { background: #0f172a73; }
   </dialog>
 </section>
 <section id="segpainel" hidden></section>
+<section id="segdds" hidden></section>
 <section id="segreg" hidden></section>
 <section id="segepi" hidden></section>
 <section id="segctl" hidden></section>
@@ -2471,14 +2483,15 @@ dialog::backdrop { background: #0f172a73; }
 <script src="equipes-a2.js?v=v2.111226-1"></script>
 <script src="equipes-dia.js?v=v2.111226-1"></script>
 <script src="so-leitura.js?v=v2.151226-6"></script>
-<script src="offline.js?v=v2.161226-3"></script>
+<script src="offline.js?v=v2.161226-4"></script>
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
 <script src="ferias-folha.js?v=v2.151226-3"></script>
 <script src="ferias-folha-janela.js?v=v2.151226-2"></script>
-<script src="seguranca.js?v=v2.151226-5"></script>
+<script src="seguranca.js?v=v2.161226-1"></script>
 <script src="seguranca-janela.js?v=v2.151226-5"></script>
 <script src="seguranca-itens.js?v=v2.151226-5"></script>
 <script src="seguranca-fichas.js?v=v2.151226-5"></script>
+<script src="seguranca-dds.js?v=v2.161226-1"></script>
 <script src="calendario.js?v=v2.161226-1"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
@@ -8230,6 +8243,9 @@ const NOVIDADES = [
     "As outras telas precisam de internet e avisam quando ela falta. Ao Sair com envios guardados, o programa avisa antes.",
     "Calendário: o evento pode ter horário de início e de fim (opcionais). O horário aparece no dia, na lista, na impressão, no Excel e na agenda do celular.",
     "Novidades: depois de uma atualização, a janela mostra só o que mudou nela. O histórico completo continua no link Novidades, no rodapé.",
+    "Segurança: nova aba DDS (Diálogo Diário de Segurança). Registra data, horário, local, quem conduziu e o tema (lista com 30 temas de pré-moldados e montagem), o que foi falado e os riscos e sugestões da equipe. A presença sai das equipes do efetivo: marque a equipe e desmarque quem faltou. Dá para juntar a foto do grupo.",
+    "DDS: ata para imprimir e assinar, painel do mês (quantos DDS, presença das equipes e quem mais faltou), lista do mês para imprimir. Funciona também sem internet no celular.",
+    "Caixa: ao tocar no nome de uma pessoa, aparece \"Mostrando só...\" com o botão Voltar para todos. A coluna de saldo acumulado saiu da lista e do Excel.",
     "Caixa: os lançamentos vindos da planilha sem número de item não mostram mais \"item null\".",
   ]],
   ["v2.151226-3", "15/12/2026", ["Novo CALENDÁRIO DA EMPRESA (botão com o desenho de calendário no alto da tela, para todos os usuários): feriados nacionais calculados sozinhos, feriados da cidade e do estado, pontes, férias coletivas, eventos da empresa, datas da Segurança e aniversários (discretos, só dia e mês).", "Calendário: o Administrador e o Administrativo cadastram, editam e excluem; um evento pode repetir todo ano e marcar se a fábrica para.", "Calendário: filtrar por tipo, exportar para Excel, baixar para a agenda do celular (Google Agenda, Outlook) e imprimir o mês ou o ano em vários tamanhos de papel.", "Calendário: um pontinho no botão avisa quando há algo hoje ou amanhã.", "Calendário: já traz os feriados de Mário Campos - MG (São Sebastião, Nossa Senhora da Conceição e o Dia do Município), conforme a Câmara Municipal.", "Calendário: mostra as obras aprovadas no Comercial: assinatura do contrato, início da obra e prazos do kick-off."]],
