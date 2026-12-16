@@ -28,15 +28,9 @@ function cxExtenso(valor) {
   return r && ce ? r + " e " + ce : r || ce || "zero reais";
 }
 
-// ---- datas e saldo de cada linha ----
+// ---- datas ----
 const CX_REPETE = { NAO: "Uma vez", SEMANAL: "Toda semana", QUINZENAL: "A cada 15 dias", MENSAL: "Todo mês" };
 const cxDias = (de, ate) => Math.round((Date.parse(ate) - Date.parse(de)) / 864e5);
-// lista do mais novo para o mais antigo: o saldo depois de cada linha é o saldo do fim do período menos o que veio depois dela
-function cxSaldos(linhas, saldoAte) {
-  let atual = Math.round(saldoAte * 100); const m = new Map();
-  linhas.forEach(l => { m.set(l.id, atual / 100); if (!l.cancelado) atual -= Math.round(l.valor * 100) * (l.tipo === "ENTRADA" ? 1 : -1); });
-  return m;
-}
 // centro de custo sugerido: o último usado com a mesma categoria
 const cxCentroDe = (categoria, linhas) => (linhas.find(l => l.categoria === categoria && l.centro) || {}).centro || "";
 
@@ -224,4 +218,4 @@ async function cxGastosVeiculo(veiculo, titulo) {
       h("tbody", {}, ...ls.map(x => h("tr", {}, h("td", {}, br(x.data)), h("td", { className: "cxv" }, brl(x.valor)), h("td", {}, x.favorecido), h("td", {}, x.categoria), h("td", { className: "cxdesc" }, x.descricao))))))] : [])], () => []);
 }
 
-if (typeof module !== "undefined") module.exports = { cxExtenso, cxSaldos, cxCentroDe };
+if (typeof module !== "undefined") module.exports = { cxExtenso, cxCentroDe };

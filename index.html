@@ -508,6 +508,8 @@ label.chk { display: flex; gap: 8px; align-items: center; }
 .cxfiltros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 8px; }
 .cxfiltros .cxsub { margin: 0 auto 0 0; font-size: 17px; }
 .cxfiltros #cxbusca { flex: 1 1 220px; min-width: 0; }
+.cxfiltrado { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: #e8f0fb; border: 1px solid #b9cde8; }
+.cxfiltrado button { min-height: 40px; }
 .cxmenu { position: relative; }
 .cxmenu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--borda); border-radius: 10px; background: #fff; font-weight: 500; }
 .cxmenu > summary::-webkit-details-marker { display: none; }
@@ -527,7 +529,7 @@ label.chk { display: flex; gap: 8px; align-items: center; }
 .cxlinha button { min-height: 40px; padding: 0; }
 .cxlinha input { min-width: 0; width: 100%; }
 .cxlista td:last-child .barra { flex-wrap: nowrap; gap: 6px; } .cxlista td:last-child button { min-height: 34px; padding: 0 10px; white-space: nowrap; }
-.cxlista td:nth-child(8) { white-space: normal; min-width: 10em; }
+.cxlista td:nth-child(7) { white-space: normal; min-width: 10em; }
 .cxpagar > b { display: block; font-size: 15px; } .cxpagar .lgcampos { margin-top: 6px; }
 .cxtotal { font-size: 17px; margin: 8px 0 0; text-align: right; }
 @media (max-width: 420px) { .cxlinha, .cxlinhas-cab { grid-template-columns: minmax(0, 1fr) 6.5em 40px; } .cxacoes .cxprinc { font-size: 15px; padding-inline: 8px; } }
@@ -551,15 +553,13 @@ label.chk { display: flex; gap: 8px; align-items: center; }
   .cxlista td:empty { display: none; }
   .cxlista td:nth-child(1) { grid-area: 1 / 1; font-size: 13px; color: #52606d; }
   .cxlista td:nth-child(2) { grid-area: 1 / 2 / 3 / 3; font-size: 19px; font-weight: 700; align-self: center; }
-  .cxlista td:nth-child(3) { grid-area: 3 / 2; font-size: 12px; color: #52606d; }
-  .cxlista td:nth-child(3)::before { content: "saldo "; }
-  .cxlista td:nth-child(4) { grid-area: 2 / 1; font-weight: 600; }
-  .cxlista td:nth-child(n+5) { grid-column: 1 / -1; font-size: 14px; }
-  .cxlista td:nth-child(5)::before { content: "🏗️ "; }
-  .cxlista td:nth-child(6)::before { content: "🗂️ "; }
-  .cxlista td:nth-child(8)::before { content: "📎 Comprovante: "; color: #52606d; }
-  .cxlista td:nth-child(9) { font-size: 12px; color: #52606d; }
-  .cxlista td:nth-child(10) { margin-top: 6px; }
+  .cxlista td:nth-child(3) { grid-area: 2 / 1; font-weight: 600; }
+  .cxlista td:nth-child(n+4) { grid-column: 1 / -1; font-size: 14px; }
+  .cxlista td:nth-child(4)::before { content: "🏗️ "; }
+  .cxlista td:nth-child(5)::before { content: "🗂️ "; }
+  .cxlista td:nth-child(7)::before { content: "📎 Comprovante: "; color: #52606d; }
+  .cxlista td:nth-child(8) { font-size: 12px; color: #52606d; }
+  .cxlista td:nth-child(9) { margin-top: 6px; }
   .cxlista td[colspan] { grid-column: 1 / -1; }
   .cxlista .cxinfo { display: inline; margin-left: 8px; }
 }
@@ -2184,7 +2184,8 @@ dialog::backdrop { background: #0f172a73; }
       </div>
     </details>
   </div>
-  <div class="rolagem cxlistabox"><table class="cxtab cxlista"><thead><tr><th>DATA</th><th class="cxv">VALOR</th><th class="cxv" title="Dinheiro no caixa depois deste lançamento">SALDO</th><th>PARA / DE QUEM</th><th>OBRA</th><th>CATEGORIA</th><th>DESCRIÇÃO</th><th>COMPROVANTE</th><th>LANÇADO POR</th><th></th></tr></thead><tbody id="cxcorpo"></tbody></table></div>
+  <div class="cxfiltrado" id="cxfiltrado" hidden></div>
+  <div class="rolagem cxlistabox"><table class="cxtab cxlista"><thead><tr><th>DATA</th><th class="cxv">VALOR</th><th>PARA / DE QUEM</th><th>OBRA</th><th>CATEGORIA</th><th>DESCRIÇÃO</th><th>COMPROVANTE</th><th>LANÇADO POR</th><th></th></tr></thead><tbody id="cxcorpo"></tbody></table></div>
   <div class="cxrastro" id="cxrastro"></div>
   <dialog id="cxdlg" class="pergunta">
     <form id="cxform">
@@ -2461,8 +2462,8 @@ dialog::backdrop { background: #0f172a73; }
 <script src="concreto.js?v=v2.111226-1"></script>
 <script src="frota.js?v=v2.111226-1"></script>
 <script src="frota-mapa.js?v=v2.111226-1"></script>
-<script src="caixa.js?v=v2.161226-1"></script>
-<script src="caixa-mais.js?v=v2.141226-2"></script>
+<script src="caixa.js?v=v2.161226-2"></script>
+<script src="caixa-mais.js?v=v2.161226-1"></script>
 <script src="caixa-pedidos.js?v=v2.141226-2"></script>
 <script src="ferias.js?v=v2.111226-1"></script>
 <script src="ferias-tela.js?v=v2.151226-1"></script>
