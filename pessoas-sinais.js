@@ -24,7 +24,7 @@ let psDoDia = {}, psDeHoje = {}; // última situação antes do dia do Apontamen
 
 async function psCarregar(data, incluiODia) {
   try {
-    const r = await window.sbApi("getSinaisPessoas", data, PS_DIAS);
+    const r = await offApi("getSinaisPessoas", [data, PS_DIAS], () => window.sbApi("getSinaisPessoas", data, PS_DIAS)); // com cópia no aparelho e prazo sem internet
     psAtencao = r.atencao;
     return psUltimas(incluiODia ? r.linhas : r.linhas.filter(l => l.data < data));
   } catch (e) { flutuar("Não foi possível carregar férias, afastados e bandeiras.", "Verifique a internet e toque em Recarregar."); return {}; }

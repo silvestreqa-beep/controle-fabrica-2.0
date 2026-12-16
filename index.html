@@ -1067,6 +1067,10 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
 #avisoversao .avisoversao-botoes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 #avisoversao button.sec{background:#e4e7eb;color:#1f2933}
 #versaobanner{position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;background:#1f6feb;color:#fff;padding:8px 16px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#offbarra{position:fixed;left:0;right:0;bottom:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#b45309;color:#fff;padding:8px 14px;font-size:14px;box-shadow:0 -2px 8px rgba(0,0,0,.25)}
+#offbarra button{font-size:14px;font-weight:600;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#b45309;cursor:pointer}
+.offdlg{max-width:560px}.offdlg h3{margin:0 0 8px}.offconf{border:1px solid #d0d7de;border-radius:10px;margin:10px 0;padding:8px 10px}.offconf legend{font-weight:700;padding:0 4px}
+.offopc{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}.offopc input{width:20px;height:20px;margin-top:2px;flex:none}.offopc span{display:flex;flex-direction:column}.offopc small{color:#555}.offerro{color:#b91c1c;min-height:1em;margin:4px 0}
 #versaobanner button{font-size:14px;font-weight:600;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#1f6feb;cursor:pointer}
 .avatar{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid #fff6;vertical-align:middle;flex:none;background:#e2e8f0}
 .avatar.escuro{border-color:#cbd5e1}
@@ -2466,6 +2470,7 @@ dialog::backdrop { background: #0f172a73; }
 <script src="equipes-a2.js?v=v2.111226-1"></script>
 <script src="equipes-dia.js?v=v2.111226-1"></script>
 <script src="so-leitura.js?v=v2.151226-6"></script>
+<script src="offline.js?v=v2.161226-3"></script>
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
 <script src="ferias-folha.js?v=v2.151226-3"></script>
 <script src="ferias-folha-janela.js?v=v2.151226-2"></script>
@@ -2473,14 +2478,14 @@ dialog::backdrop { background: #0f172a73; }
 <script src="seguranca-janela.js?v=v2.151226-5"></script>
 <script src="seguranca-itens.js?v=v2.151226-5"></script>
 <script src="seguranca-fichas.js?v=v2.151226-5"></script>
-<script src="calendario.js?v=v2.151226-3"></script>
+<script src="calendario.js?v=v2.161226-1"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.141226-2"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.151226-2"></script>
-<script src="pessoas-sinais.js?v=v2.111226-1"></script>
-<script src="supabase-api.js?v=v2.151226-6"></script>
+<script src="pessoas-sinais.js?v=v2.161226-1"></script>
+<script src="supabase-api.js?v=v2.161226-1"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -2574,7 +2579,7 @@ function pedirNome() { // uma janela só, mesmo com duas gravações ao mesmo te
 }
 async function temNome() {
   if (!eu || visitante()) return true;
-  if (eu.nome === undefined) { try { eu.nome = (await window.sbApi("eu")).nome || ""; } catch (e) { return true; } } // sem rede: a própria gravação avisa
+  if (eu.nome === undefined) { try { eu.nome = (await offComPrazo(() => window.sbApi("eu"), offSemRede ? OFF_PRAZO_SEM_REDE : OFF_PRAZO_LER)).nome || ""; } catch (e) { return true; } } // sem rede: a própria gravação avisa
   return nomeCompleto(eu.nome) || pedirNome();
 }
 async function api(acao, ...args) {
@@ -2586,8 +2591,8 @@ async function api(acao, ...args) {
   const segundoPlano = acao === "getResumoAtividades" || acao === "eu" || (acao === "listarUsuarios" && modAtual === "inicio"); // tela inicial: não trava a tela
   if (!segundoPlano) carga.inicio();
   try {
-    const dados = await window.sbApi(acao, ...args);
-    if (/^(salvar|importar|criar|trocar|excluir)/.test(acao) && btnSalvar && /salvar|importar|enviar|trocar senha/i.test(btnSalvar.textContent)) confirmarSalvo(btnSalvar);
+    const dados = await offApi(acao, args, () => window.sbApi(acao, ...args)); // offline.js: sem internet, usa a cópia do aparelho ou guarda na fila
+    if (/^(salvar|importar|criar|trocar|excluir)/.test(acao) && !offUltimoGuardado && btnSalvar && /salvar|importar|enviar|trocar senha/i.test(btnSalvar.textContent)) confirmarSalvo(btnSalvar);
     return dados;
   } catch (e) {
     const msg = e && e.message ? e.message : "Erro ao comunicar com o servidor.";
@@ -2757,6 +2762,8 @@ $("#fprimeiro").onsubmit = async e => {
 };
 $("#bsair").onclick = async () => {
   if (sujo() && !(await confirmar("Há alterações não salvas. Sair mesmo?"))) return;
+  const guardados = offMeus().length;
+  if ((guardados || !navigator.onLine) && !(await confirmar((guardados ? `Há ${guardados} envio(s) guardado(s) neste aparelho que ainda não foram para o servidor. Eles continuam guardados e vão ser enviados quando você entrar de novo. ` : "") + (navigator.onLine ? "" : "Sem internet, você só consegue entrar de novo quando a conexão voltar. ") + "Sair mesmo assim?"))) return;
   try { await api("sair"); } catch (e) { /* sem rede ou sessão já vencida: sai do mesmo jeito */ }
   localStorage.removeItem("cf2:token"); localStorage.removeItem("cf2:eu");
   linhas = []; tab.sujo = false; lgSujo = false; lgRdaSujo = false; rdfSujo = false; mtRdoSujo = false; eqZerar(); // sem aviso de "alterações não salvas" no reload
@@ -3202,7 +3209,7 @@ async function salvarLinha(r) {
     await api("salvarDia", dataCarregada, [dados]);
     r._orig = s; // o que foi enviado; se mexeram na linha durante o envio, ela continua marcada
     if (desligou([dados])) cad = await api("getCadastros"); // a lista já reflete o desligamento
-    aviso(r.NOME + " salvo.");
+    aviso(offTexto(r.NOME + " salvo."));
   } catch (e) { /* api() já mostrou o erro; a linha continua pendente */ }
   r._salvando = false; sync(r);
   avisarSemApont();
@@ -3218,7 +3225,7 @@ async function salvar() {
   linhas = []; // já salvo: recarregar sem pedir confirmação
   $("#data").value = dataCarregada;
   await carregar();
-  aviso(`Salvo: ${n.atualizadas} atualizada(s), ${n.inseridas} inserida(s), ${n.removidas} removida(s).`);
+  aviso(offTexto(`Salvo: ${n.atualizadas} atualizada(s), ${n.inseridas} inserida(s), ${n.removidas} removida(s).`));
 }
 
 $("#bcarregar").onclick = carregar;
@@ -4608,7 +4615,7 @@ $("#lgsalvar").onclick = async () => {
     if (encs.length) { await api("salvarEncerramentos", encs); lgEnc = {}; lgAbertas = { ...lgAbertas, noPrazo: lgAbertas.noPrazo.filter(a => !encs.some(x => x.DATA_ORIGEM === a.DATA && x["VEÍCULO"] === a["VEÍCULO"])) }; lgDesenhar(); } // gravado: não reenviar se o dia falhar
     const n = await api("salvarFrotaDia", d, linhas);
     lgMeses = {}; lgSujo = false; await lgCarregarDia(d);
-    aviso(n + " veículo(s) apontado(s) em " + br(d) + "." + (encs.length ? " " + encs.length + " atividade(s) em andamento encerrada(s)." : "") + (descartados.length ? " Removido(s) por ter(em) sido vendido(s) antes deste dia: " + descartados.join(", ") + "." : ""));
+    aviso(offUltimoGuardado ? offTexto("") : n + " veículo(s) apontado(s) em " + br(d) + "." + (encs.length ? " " + encs.length + " atividade(s) em andamento encerrada(s)." : "") + (descartados.length ? " Removido(s) por ter(em) sido vendido(s) antes deste dia: " + descartados.join(", ") + "." : ""));
   } finally { $("#lgsalvar").disabled = false; }
 };
 
@@ -7696,7 +7703,7 @@ $("#mtrdo_salvar").onclick = async () => {
       ocorrencias: m.ocorrencias, pendencias: m.pendencias, fotosOcorrencias: m.fotosOcorrencias || {},
       salvas: new Set(m.ocorrencias.map(o => o.id)), existe: true,
     });
-    mtRdoSujo = false; mtRdoDesenhar(); aviso(`RDO de montagem (${r.obra} · ${br(r.data)}) salvo.`);
+    mtRdoSujo = false; mtRdoDesenhar(); aviso(offTexto(`RDO de montagem (${r.obra} · ${br(r.data)}) salvo.`));
   } catch (e) { /* api() já avisou */ }
 };
 $("#mtrdo_copia").onclick = async () => {
@@ -8215,8 +8222,15 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v2.151226-3";
+const VERSAO = "v2.161226-1";
 const NOVIDADES = [
+  ["v2.161226-1", "16/12/2026", ["MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
+    "Quando a internet volta, o que estava guardado vai sozinho para o servidor (ou pelo botão Enviar agora). Se outra pessoa mudou o mesmo registro nesse meio tempo, o programa pergunta qual fica antes de enviar: o do servidor ou o do aparelho.",
+    "As outras telas precisam de internet e avisam quando ela falta. Ao Sair com envios guardados, o programa avisa antes.",
+    "Calendário: o evento pode ter horário de início e de fim (opcionais). O horário aparece no dia, na lista, na impressão, no Excel e na agenda do celular.",
+    "Novidades: depois de uma atualização, a janela mostra só o que mudou nela. O histórico completo continua no link Novidades, no rodapé.",
+    "Caixa: os lançamentos vindos da planilha sem número de item não mostram mais \"item null\".",
+  ]],
   ["v2.151226-3", "15/12/2026", ["Novo CALENDÁRIO DA EMPRESA (botão com o desenho de calendário no alto da tela, para todos os usuários): feriados nacionais calculados sozinhos, feriados da cidade e do estado, pontes, férias coletivas, eventos da empresa, datas da Segurança e aniversários (discretos, só dia e mês).", "Calendário: o Administrador e o Administrativo cadastram, editam e excluem; um evento pode repetir todo ano e marcar se a fábrica para.", "Calendário: filtrar por tipo, exportar para Excel, baixar para a agenda do celular (Google Agenda, Outlook) e imprimir o mês ou o ano em vários tamanhos de papel.", "Calendário: um pontinho no botão avisa quando há algo hoje ou amanhã.", "Calendário: já traz os feriados de Mário Campos - MG (São Sebastião, Nossa Senhora da Conceição e o Dia do Município), conforme a Câmara Municipal.", "Calendário: mostra as obras aprovadas no Comercial: assinatura do contrato, início da obra e prazos do kick-off."]],
   ["v2.151226-2", "15/12/2026", ["Novo módulo SEGURANÇA DO TRABALHO, com o novo perfil SEGURANCA (Técnico de Segurança). Lança, edita, exclui e mostra os ASOs e os treinamentos (NR-01 a NR-35), juntos ou separados, em lista ou no quadro por pessoa, como na planilha.", "Segurança: alerta do que vence em 15 e em 30 dias e do que já venceu, no painel e no cartão da tela inicial. CLT ativos sem ASO aparecem para lançar.", "Segurança: documentos com validade (PGR, PCMSO, LTCAT, laudos, AVCB...) com alerta de renovação.", "Segurança: efetivo com função, empresa, nascimento, idade, admissão e desligados, ligado ao cadastro de Pessoas e à Administração.", "Segurança: a cor do módulo muda sozinha a cada mês, conforme a campanha de saúde do mês (Janeiro Branco, Abril Verde, Maio Amarelo, Outubro Rosa...), com uma ideia para o DDS.", "Segurança: EPIs, com a ficha de entrega para assinar (NR-06): CA e validade do CA, quantidade, troca prevista, devolução e o kit da admissão de uma vez (Salvar e entregar outro).", "Segurança: Equipamentos e controles que o técnico cria (extintores, talhas, cintos, compressores, andaimes...), cada um com a sua periodicidade e com quantos dias antes avisar.", "Segurança: toda tabela ordena pelo título da coluna (no celular, em Ordenar por); filtros, Excel, CSV e impressão saem na mesma ordem.", "Segurança: imprimir em A4, A3, A5, Carta ou Ofício, deitado ou em pé; o papel escolhido fica guardado.", "Segurança: importar a planilha de exames e treinamentos (.xlsx) sem duplicar o que já existe.", "Segurança: fichas para preencher e assinar: Ordem de Serviço (NR-01), entrega de EPI, recebimento do ASO, certificado de treinamento, lista de presença de treinamento ou DDS e ficha de inspeção de equipamento.", "Segurança: comprovantes de cada funcionário numa pasta do computador (Chrome ou Edge): nada sobe para a internet.", "Segurança: a janela mostra o que a norma diz de cada treinamento, exame e documento.", "Segurança: o administrador gera o link de cadastro do Técnico de Segurança direto no painel."]],
   ["v2.151226-1", "15/12/2026", ["Administração › Férias e baixada: nova parte Controle da folha, com a planilha de controle de férias das empresas do grupo (ARN, RB, MLR, Forma Fácil e Aquasolis) dentro do programa. Painel com vencidos, urgentes, atenção, resumo por empresa, programação por mês e pendências de conferência; lista com filtros e cores; janela para programar mês, datas, status e abono com a conferência na hora; importar a planilha (.xlsx) conferindo o que muda antes de gravar; imprimir em A4 deitado; exportar em Excel e CSV com as mesmas colunas da planilha."]],
@@ -8462,20 +8476,28 @@ const NOVIDADES = [
     "App instalável no celular e no PC, com o logo da empresa e as cores das legendas.",
   ]],
 ];
-function abrirNovidades() {
+// lista = só as versões a mostrar (depois de uma atualização, só as novas); sem lista, o histórico inteiro
+function abrirNovidades(lista) {
+  const so = Array.isArray(lista) && lista.length < NOVIDADES.length ? lista : null;
   const fechar = h("button", { type: "button" }, "Fechar");
-  const d = h("dialog", { className: "pergunta novidades" }, h("h3", { tabIndex: -1, autofocus: true, style: "outline: none" }, "Novidades"), // foco no título: no Fechar, a janela abria rolada no fim
-    ...NOVIDADES.map(([v, dt, itens]) => h("div", {}, h("b", {}, v + " — " + dt), h("ul", {}, ...itens.map(t => h("li", {}, t))))),
-    h("div", { className: "barra" }, fechar));
+  const todas = so ? h("button", { type: "button", className: "link" }, "Ver todas as novidades") : "";
+  const d = h("dialog", { className: "pergunta novidades" }, h("h3", { tabIndex: -1, autofocus: true, style: "outline: none" }, so ? "O que mudou nesta atualização" : "Novidades"), // foco no título: no Fechar, a janela abria rolada no fim
+    ...(so || NOVIDADES).map(([v, dt, itens]) => h("div", {}, h("b", {}, v + " — " + dt), h("ul", {}, ...itens.map(t => h("li", {}, t))))),
+    h("div", { className: "barra" }, fechar, todas));
+  if (todas) todas.onclick = () => { d.close(); d.remove(); abrirNovidades(); };
   fechar.onclick = () => { d.close(); d.remove(); };
   d.oncancel = () => d.remove();
   document.body.append(d); d.showModal();
 }
 document.body.append(h("footer", { id: "rodape" }, `Controle Fábrica · ${VERSAO} · atualizado em ${NOVIDADES[0][1]} · By Silvestre · `,
-  h("button", { type: "button", className: "link", onclick: abrirNovidades }, "Novidades")));
-if (localStorage.getItem("cf2:versaoVista") !== VERSAO) { // mostra as novidades uma vez depois de cada atualização
-  localStorage.setItem("cf2:versaoVista", VERSAO);
-  setTimeout(abrirNovidades, 800);
+  h("button", { type: "button", className: "link", onclick: () => abrirNovidades() }, "Novidades")));
+{ // depois de cada atualização mostra uma vez só o que é novo desde a última versão vista neste aparelho (nunca viu: só a mais recente)
+  const vista = localStorage.getItem("cf2:versaoVista");
+  if (vista !== VERSAO) {
+    localStorage.setItem("cf2:versaoVista", VERSAO);
+    const ate = NOVIDADES.findIndex(([v]) => v === vista);
+    setTimeout(() => abrirNovidades(NOVIDADES.slice(0, ate > 0 ? ate : 1)), 800);
+  }
 }
 
 // Aviso de atualização: se o site publicou outra VERSAO, a tela fica bloqueada até o usuário sair e entrar de novo.
@@ -8519,11 +8541,15 @@ $("#dturno").value = new Date().getHours() < 12 ? "MANHÃ" : "TARDE";
 $("#hmes").value = hoje.slice(0, 7);
 $("#xde").value = hoje.slice(0, 8) + "01"; $("#xate").value = hoje;
 (async () => {
-  const { data: { session } } = await window.sb.auth.getSession();
+  // sem sinal, confirmar o login demora mais de um minuto: com alguém já logado no aparelho, abre com o que está guardado
+  const r = await Promise.race([window.sb.auth.getSession(), new Promise(ok => setTimeout(() => ok({ data: {}, error: new TypeError("Failed to fetch (sem resposta)") }), 4000))]);
+  const { data: { session }, error } = r;
   if (session && token && eu) {
     token = session.access_token;
     localStorage.setItem("cf2:token", token);
-    mostrarApp();
+    mostrarApp(); offEnviar();
+  } else if (token && eu && offRede(error)) { // sem internet o login não se renova: entra com o que está no aparelho; com a rede de volta, renova sozinho
+    mostrarApp(); offRedeCaiu();
   } else {
     token = ""; eu = null;
     localStorage.removeItem("cf2:token"); localStorage.removeItem("cf2:eu");

@@ -60,10 +60,13 @@
     return j.dados;
   }
 
+  // sem internet o Supabase não confirma o login: isso não é sessão vencida (que mandaria a pessoa para a tela de entrar)
+  const semSessao = e => err(e && (e.name === "AuthRetryableFetchError" || e.status === 0 || !navigator.onLine) ? "Failed to fetch" : "SESSAO_EXPIRADA");
+
   async function meuPerfil(forcar = false) {
     if (!forcar && window._cfPerfilCache) return window._cfPerfilCache;
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) throw err("SESSAO_EXPIRADA");
+    const { data: { user }, error } = await sb.auth.getUser();
+    if (!user) throw semSessao(error);
     const data = chk(await sb.from("perfis").select("*").eq("user_id", user.id).maybeSingle());
     if (!data || !data.ativo) throw err("SESSAO_EXPIRADA");
     window._cfPerfilCache = data;
@@ -600,8 +603,8 @@
     if (acao === "trocarSenha") {
       const [atual, nova] = args;
       if (String(nova || "").length < 6) throw err("A nova senha deve ter pelo menos 6 caracteres.");
-      const { data: { user } } = await sb.auth.getUser();
-      if (!user?.email) throw err("SESSAO_EXPIRADA");
+      const { data: { user }, error } = await sb.auth.getUser();
+      if (!user?.email) throw semSessao(error);
       const { error: vErr } = await sb.auth.signInWithPassword({ email: user.email, password: String(atual || "") });
       if (vErr) throw err("Senha atual incorreta.");
       const { error: uErr } = await sb.auth.updateUser({ password: String(nova) });
@@ -899,7 +902,6 @@
 
     if (acao === "salvarFrotaDia") {
       const [dataISO, linhas] = args;
-      chk(await sb.from("frota_apontamentos").delete().eq("data", dataISO));
       const rows = (linhas || []).map(l => ({
         data: dataISO,
         veiculo: l["VEÍCULO"],
@@ -919,7 +921,10 @@
         data_fim: txt(l.DATA_FIM),
         atividade: txt(l.ATIV),
       }));
+      // grava primeiro e só depois apaga quem saiu do dia: se a conexão cair no meio, o dia não fica vazio
       if (rows.length) chk(await sb.from("frota_apontamentos").upsert(rows, { onConflict: "data,veiculo" }));
+      const fora = rows.map(r => '"' + String(r.veiculo).replace(/"/g, '\\"') + '"').join(",");
+      chk(await (rows.length ? sb.from("frota_apontamentos").delete().eq("data", dataISO).not("veiculo", "in", `(${fora})`) : sb.from("frota_apontamentos").delete().eq("data", dataISO)));
       const [, dm, dd] = dataISO.split("-");
       await registrarLog("Logística", "salvarFrotaDia", `apontou veículos em ${dd}/${dm}`);
       return rows.length;
@@ -1680,11 +1685,11 @@
     const chkCal = res => { if (res.error && ["PGRST205", "PGRST202", "42P01", "42883"].includes(res.error.code)) throw err("Calendário ainda não ativado no servidor: rode supabase/calendario.sql no Supabase."); if (res.error?.code === "23514") throw err("Confira as datas: o fim não pode ser antes do início."); return chk(res); };
     if (acao === "getCalendario") {
       const [ev, ani, com] = await Promise.all([sb.from("calendario_eventos").select("*").order("inicio").then(chkCal), sb.rpc("cal_aniversarios").then(chkCal), sb.rpc("cal_comercial").then(chkCal)]);
-      return { eventos: ev.map(x => ({ id: x.id, titulo: x.titulo, tipo: x.tipo, inicio: iso(x.inicio), fim: iso(x.fim), parado: !!x.dia_parado, anual: !!x.anual, local: x.local || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
+      return { eventos: ev.map(x => ({ id: x.id, titulo: x.titulo, tipo: x.tipo, inicio: iso(x.inicio), fim: iso(x.fim), parado: !!x.dia_parado, anual: !!x.anual, horaIni: (x.hora_inicio || "").slice(0, 5), horaFim: (x.hora_fim || "").slice(0, 5), local: x.local || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
         aniversarios: ani.map(x => ({ nome: x.nome, dia: x.dia, mes: x.mes })), obras: com.map(x => ({ data: iso(x.data), tipo: x.tipo, titulo: x.titulo, obra: x.obra || "" })) };
     }
     if (acao === "salvarEvento") {
-      const d = args[0], linha = { titulo: String(d.titulo || "").trim(), tipo: d.tipo || "EVENTO", inicio: d.inicio, fim: d.fim && d.fim !== d.inicio ? d.fim : null, dia_parado: !!d.parado, anual: !!d.anual, local: txt(d.local) || null, obs: txt(d.obs) || null };
+      const d = args[0], linha = { titulo: String(d.titulo || "").trim(), tipo: d.tipo || "EVENTO", inicio: d.inicio, fim: d.fim && d.fim !== d.inicio ? d.fim : null, dia_parado: !!d.parado, anual: !!d.anual, hora_inicio: d.horaIni || null, hora_fim: d.horaIni && d.horaFim ? d.horaFim : null, local: txt(d.local) || null, obs: txt(d.obs) || null };
       if (d.id) { if (!chkCal(await sb.from("calendario_eventos").update(linha).eq("id", d.id).select("id")).length) throw err("Evento não encontrado. Atualize a tela."); }
       else chkCal(await sb.from("calendario_eventos").insert(linha));
       await registrarLog("Calendário", acao, `${d.id ? "atualizou" : "cadastrou"} o evento ${linha.titulo}`); return true;
@@ -1849,8 +1854,8 @@
     }
     if (acao === "caixaDrive") { // args: ação da função, id do lançamento, arquivo (Blob)
       const [oQue, id, arquivo] = args;
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) throw err("SESSAO_EXPIRADA");
+      const { data: { session }, error } = await sb.auth.getSession();
+      if (!session) throw semSessao(error);
       let r;
       try {
         r = await fetch(`${SUPABASE_URL}/functions/v1/caixa-drive?acao=${oQue}${id ? "&id=" + id : ""}`, { method: oQue === "estado" || oQue === "ver" ? "GET" : "POST",
@@ -2225,6 +2230,7 @@
         climaTarde: row?.clima_tarde || "Tempo bom",
         horarioPadrao: row?.horario_padrao || "07:00 - 17:00",
         status: row?.status || "ABERTO",
+        atualizadoPor: row?.atualizado_por || "", atualizadoEm: row?.atualizado_em || "", // o modo offline compara para achar conflito
         pessoas: Array.isArray(dd.pessoas) ? dd.pessoas : [],
         pecas: Array.isArray(dd.pecas) ? dd.pecas : [],
         equipamentos: Array.isArray(dd.equipamentos) ? dd.equipamentos : [],

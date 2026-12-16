@@ -22,6 +22,12 @@ create table if not exists public.calendario_eventos (
   check (not anual or fim is null or fim - inicio < 366)
 );
 create index if not exists calendario_eventos_inicio on public.calendario_eventos (inicio);
+-- horário do evento (opcional; vazio = dia inteiro). Pode rodar de novo: não mexe no que já existe.
+alter table public.calendario_eventos add column if not exists hora_inicio time;
+alter table public.calendario_eventos add column if not exists hora_fim time;
+alter table public.calendario_eventos drop constraint if exists calendario_eventos_hora_chk;
+alter table public.calendario_eventos add constraint calendario_eventos_hora_chk
+  check ((hora_fim is null or hora_inicio is not null) and (hora_fim is null or (fim is not null and fim > inicio) or hora_fim >= hora_inicio));
 
 create or replace function public.cal_ver() returns boolean
 language sql stable security definer set search_path = public as $$
