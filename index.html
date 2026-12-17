@@ -1080,6 +1080,7 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   #cmkolista .cmlinha input[type=checkbox] { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; }
   .cmsec { border: 1px solid #d9d2c5; border-radius: 10px; padding: 8px; margin: 8px 0; display: grid; gap: 6px; }
   .cmsec { min-width: 0; }
+  .cmcli { display: flex; gap: 6px; align-items: flex-end; min-width: 0; } .cmcli > label { flex: 1; min-width: 0; } .cmcli > button { min-height: 44px; white-space: nowrap; }
   .cmsechead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; }
   .cmsechead input { min-width: 0; }
   .cmsec textarea { width: 100%; box-sizing: border-box; }
@@ -2645,7 +2646,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="seguranca-dds.js?v=v2.161226-1"></script>
 <script src="calendario.js?v=v2.161226-2"></script>
 <script src="medicoes.js?v=v2.171226-13"></script>
-<script src="medicoes-janelas.js?v=v2.161226-1"></script>
+<script src="medicoes-janelas.js?v=v2.171226-13"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.141226-2"></script>
@@ -6753,6 +6754,21 @@ function cmSelect(opcoes, valor) {
   if (valor && !opcoes.includes(valor)) lista.push(valor);
   return h("select", {}, ...lista.map(o => h("option", { value: o, selected: o === valor }, o === "" ? "— escolha —" : opcoes.includes(o) ? o : o + " (não cadastrado)")));
 }
+// Cliente novo direto da proposta: grava no mesmo cadastro de Clientes da Engenharia
+async function cmNovoCliente(sel) {
+  const nome = String(await perguntar("Nome do cliente novo (como deve sair na proposta):", false, true) || "").trim().replace(/\s+/g, " ");
+  if (!nome) return;
+  const igual = cmDados.empresas.clientes.find(c => c.toLowerCase() === nome.toLowerCase());
+  if (!igual) {
+    try { await api("salvarEmpresa", { NOME: nome, TIPO: "CLIENTE", "OBSERVAÇÃO": "", ATIVA: "SIM" }, ""); }
+    catch (x) { return; /* o aviso já aparece em api() */ }
+    cmDados = { ...cmDados, empresas: { ...cmDados.empresas, clientes: [...cmDados.empresas.clientes, nome].sort((a, b) => a.localeCompare(b, "pt-BR")) } };
+    enEmpresas = null; // Engenharia relê o cadastro na próxima abertura
+  }
+  const novo = cmSelect(cmDados.empresas.clientes, igual || nome);
+  novo.dataset.c = sel.dataset.c; sel.replaceWith(novo);
+  aviso(igual ? "Esse cliente já estava cadastrado: selecionado." : "Cliente " + nome + " cadastrado e selecionado.");
+}
 // Campo do formulário; a chave fica em dataset.c para cmLerCampos
 function cmCampo([chave, rotulo, tipo = "txt"], valor) {
   const v = valor == null ? "" : String(valor);
@@ -6766,6 +6782,7 @@ function cmCampo([chave, rotulo, tipo = "txt"], valor) {
   }
   controle.dataset.c = chave;
   if (chave === "PREVISAO_INICIO" || chave === "PRAZO_FABRICACAO_DIAS") controle.addEventListener("input", cmAtualizarPrazoInfo);
+  if (tipo === "cli") return h("div", { className: "cmcli" }, h("label", {}, rotulo, " ", controle), h("button", { type: "button", className: "sec", onclick: () => cmNovoCliente(controle) }, "+ Novo cliente"));
   return h("label", { className: tipo === "area" || tipo === "cheio" ? "cheio" : "" }, rotulo, " ", controle);
 }
 // As seções não vêm na lista (são o maior campo): pedem-se ao abrir a proposta
@@ -6888,7 +6905,10 @@ function cmHtmlProposta(p) {
   const local = [p.LOCAL_EMISSAO, p.DATA_EMISSAO ? br(p.DATA_EMISSAO) : ""].filter(Boolean).join(", ");
   const destinatario = "<p><b>" + cmEsc(p.CLIENTE || "—") + "</b>" + (cliente ? "<br>A/C: " + cmEsc(cliente.NOME) + (cliente.FUNCAO ? " (" + cmEsc(cliente.FUNCAO) + ")" : "") + [cliente.TELEFONE && "Fone: " + cmEsc(cliente.TELEFONE), cliente.EMAIL && "E-mail: " + cmEsc(cliente.EMAIL)].filter(Boolean).map(x => "<br>" + x).join("") : "") + "</p>";
   const obra = "<p><b>Obra:</b> " + cmEsc(p.OBRA || "—") + "</p>";
-  const assinaturaNossa = "<div class=\"assina\"><div><b>" + cmEsc(p.EMPRESA || "") + "</b><br>" + cmEsc(p.RESPONSAVEL || eg?.RESP_LEGAL || "") + (eg?.RESP_TECNICO ? "<br>Responsável técnico: " + cmEsc([eg.RESP_TECNICO, eg.CREA && "CREA " + eg.CREA.replace(/^CREA\s*/i, "")].filter(Boolean).join(" · ")) : "") + (nosso ? "<br>" + [nosso.TELEFONE, nosso.EMAIL].filter(Boolean).map(cmEsc).join(" · ") : "") + "</div>"
+  // assinatura como no papel: razão social, CNPJ e o responsável uma vez só (técnico com CREA, se for a mesma pessoa)
+  const tecnico = eg?.RESP_TECNICO ? [eg.RESP_TECNICO, eg.CREA && (/^\s*CREA/i.test(eg.CREA) ? eg.CREA.trim() : "CREA " + eg.CREA.trim())].filter(Boolean).join(" · ") : "";
+  const quem = p.RESPONSAVEL || eg?.RESP_LEGAL || "", mesmo = quem && eg?.RESP_TECNICO && quem.trim().toLowerCase() === eg.RESP_TECNICO.trim().toLowerCase();
+  const assinaturaNossa = "<div class=\"assina\"><div><b>" + cmEsc(eg?.RAZAO_SOCIAL || p.EMPRESA || "") + "</b>" + [eg?.CNPJ && "CNPJ " + eg.CNPJ, mesmo ? "" : quem, tecnico && (mesmo ? "" : "Responsável técnico: ") + tecnico, nosso && [nosso.TELEFONE, nosso.EMAIL].filter(Boolean).join(" · ")].filter(Boolean).map(x => "<br>" + cmEsc(x)).join("") + "</div>"
     + "<div><b>De acordo: " + cmEsc(p.CLIENTE || "") + "</b><br>Nome:<br>Cargo:<br>Data:</div></div>";
   return "<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><title>" + cmEsc(p.REF) + " REV " + cmEsc(p.REV) + "</title><style>"
     + "@page{size:A4;margin:16mm 18mm 20mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#111;line-height:1.45;margin:0}"

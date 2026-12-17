@@ -207,7 +207,7 @@ function medJanelaContrato(obra) {
   const fechar = fbJanela("Dados do contrato · " + medNomeObra(obra),
     h("p", { className: "dica" }, "Em branco, o valor e o preço do m³ vêm das propostas aprovadas no Comercial."),
     h("div", { className: "ffform medform" }, ffCampo("Valor contratado (R$)", valor), ffCampo("Preço do m³ (R$)", vm3), ffCampo("Retenção (%)", ret, "garantia descontada de cada medição"),
-      ffCampo("Adiantamento recebido (R$)", adi, "descontado aos poucos nas medições"), ffCampo("Fabricação (% do valor)", fab), ffCampo("Entrega (% do valor)", ent), ffCampo("Montagem (% do valor)", mont),
+      ffCampo("Adiantamento recebido (R$)", adi, "descontado aos poucos nas medições"), ffCampo("Fabricação (% do valor)", fab), ffCampo("Entrega (% do valor)", ent, "nota de venda a cada carga fabricada e entregue: 100 aqui e 0 em Fabricação"), ffCampo("Montagem (% do valor)", mont),
       ffCampo("Prazo para notificar pleitos (dias)", prazo, "o que o contrato manda; costuma ser de 5 a 30"), ffCampo("Observação", obs)),
     erro, h("div", { className: "barra fim" }, salvar, fbBotao("Cancelar", () => fechar())));
 }
