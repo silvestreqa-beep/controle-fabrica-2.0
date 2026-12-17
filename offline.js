@@ -186,7 +186,7 @@ function offVazio(acao, args) {
   if (acao === "getMontagemRDO") {
     const [d, obra] = args, outro = Object.keys(localStorage).find(k => k.startsWith(offChave("getMontagemRDO", []).slice(0, -2)) && k.includes(JSON.stringify(obra)));
     const cat = outro ? (JSON.parse(localStorage.getItem(outro)).dados.auto || {}).catalogoPecas || [] : rascPecasDe(obra); // senão, a lista guardada para o rascunho
-    return { existe: false, id: "", data: d, obra, frente: "", empresa: "RB PRÉ-FABRICADOS", responsavel: "", climaManha: "Tempo bom", climaTarde: "Tempo bom", horarioPadrao: "07:00 - 17:00", status: "ABERTO", pessoas: [], pecas: [], equipamentos: [], atividades: [], ocorrencias: [], pendencias: [], fotos: { enviados: false, naoSeAplica: false, pendentes: false }, observacoesGerais: "", fiscalizacaoCliente: "", fotosOcorrencias: {}, auto: { externosDia: [], catalogoPecas: cat, frotaDia: [] } };
+    return { existe: false, id: "", data: d, obra, frente: "", empresa: "RB PRÉ-FABRICADOS", responsavel: "", climaManha: "Tempo bom", climaTarde: "Tempo bom", horarioPadrao: "07:00 - 17:00", status: "ABERTO", pessoas: [], pecas: [], equipamentos: [], atividades: [], ocorrencias: [], pendencias: [], fotos: { enviados: false, naoSeAplica: false, pendentes: false }, observacoesGerais: "", fiscalizacaoCliente: "", assinaturaCliente: {}, fotosOcorrencias: {}, auto: { externosDia: [], catalogoPecas: cat, frotaDia: [] } };
   }
   return undefined;
 }

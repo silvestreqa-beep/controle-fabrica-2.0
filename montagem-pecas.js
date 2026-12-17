@@ -1,9 +1,12 @@
 // MONTAGEM · peças uma a uma e horas paradas.
-// Cada unidade de uma peça (P3 PILAR nº 2) ganha marcas no RDO do dia: recebida, montada, solidarizada, acabamento, reprovada ou resolvida.
+// Cada unidade de uma peça (P3 PILAR nº 2) ganha marcas no RDO do dia: recebida, montada, solidarizada, acabamento, reprovada,
+// reparada (consertada em campo), resolvida (liberada sem reparo) ou devolvida (voltou para a fábrica: as etapas recomeçam).
 // As marcas ficam no próprio RDO (dados.pecas); a situação da unidade é a soma de todos os RDOs da obra, em ordem de data.
 // RDO antigo: peça sem "marcas" vale como "qtd" unidades montadas, nas primeiras ainda sem montagem.
 const MP_ETAPAS = ["Recebida", "Montada", "Solidarizada", "Acabamento"];
-const MP_MARCAS = [...MP_ETAPAS, "Reprovada", "Resolvida"];
+const MP_MARCAS = [...MP_ETAPAS, "Reprovada", "Reparada", "Resolvida", "Devolvida"];
+const MP_OK = ["Reparada", "Resolvida"]; // tiram a reprovação
+const MP_MOTIVO = ["Reprovada", "Devolvida"]; // pedem motivo e viram ocorrência ligada à peça (fotos)
 const MP_RESP = ["—", "Cliente", "Nossa empresa", "Terceiro", "Clima"];
 const MP_LIMITE_LISTA = 300; // na janela de escolher: acima disso pede para buscar
 
@@ -11,10 +14,10 @@ const mpChave = (nome, etapa) => `${String(nome || "").trim().toUpperCase()}|${S
 const mpUid = (nome, etapa, n) => `${mpChave(nome, etapa)}#${n}`;
 const mpRot = p => (p.n ? `${p.nomePeca} nº ${p.n}` : p.nomePeca);
 
-// regs: [{data, n, marcas, qtd, motivo}] em ordem de data → unidades [{n, m:{Recebida: data…}, rep:{data, motivo}|null, hist:[…]}]
+// regs: [{data, n, marcas, qtd, motivo}] em ordem de data → unidades [{n, m:{Recebida: data…}, rep:{data, motivo}|null, dev:{data, motivo}|null, hist:[…]}]
 function mpSituacao(total, regs) {
   const un = [];
-  const pega = n => { while (un.length < n) un.push({ n: un.length + 1, m: {}, rep: null, hist: [] }); return un[n - 1]; };
+  const pega = n => { while (un.length < n) un.push({ n: un.length + 1, m: {}, rep: null, dev: null, hist: [] }); return un[n - 1]; };
   pega(total);
   for (const r of regs) {
     if (!Array.isArray(r.marcas)) { // RDO antigo: qtd montadas
@@ -25,16 +28,18 @@ function mpSituacao(total, regs) {
       continue;
     }
     const u = pega(Number(r.n) || 1);
-    for (const mc of r.marcas) {
+    for (const mc of MP_MARCAS.filter(x => r.marcas.includes(x))) { // devolvida por último: a peça sai no fim do dia
+      if (mc === "Recebida" && u.dev) { u.dev = null; u.m = {}; } // voltou da fábrica: recomeça
       if (MP_ETAPAS.includes(mc)) u.m[mc] = u.m[mc] || r.data;
       else if (mc === "Reprovada") u.rep = { data: r.data, motivo: r.motivo || "" };
-      else if (mc === "Resolvida") u.rep = null;
+      else if (MP_OK.includes(mc)) u.rep = null;
+      else if (mc === "Devolvida") { u.dev = { data: r.data, motivo: r.motivo || "" }; u.m = {}; u.rep = null; }
     }
     u.hist.push({ data: r.data, marcas: r.marcas, motivo: r.motivo || "" });
   }
   return un;
 }
-const mpContar = un => Object.fromEntries([...MP_ETAPAS.map(e => [e, un.filter(u => u.m[e]).length]), ["Reprovada", un.filter(u => u.rep).length]]);
+const mpContar = un => Object.fromEntries([...MP_ETAPAS.map(e => [e, un.filter(u => u.m[e]).length]), ["Reprovada", un.filter(u => u.rep).length], ["Devolvida", un.filter(u => u.dev).length]]);
 
 // impedimentos com hora parada de uma lista de RDOs {data, obra, dados}
 const mpPessoas = (oc, nRdo) => (oc.pessoasParadas == null || oc.pessoasParadas === "" ? nRdo : Number(oc.pessoasParadas) || 0);
@@ -59,7 +64,7 @@ function mpAcertar(p) {
 }
 // Peça reprovada vira ocorrência de Qualidade ligada a ela: é onde vão as fotos.
 function mpOcDaPeca(r, p) {
-  const desc = `Peça ${mpRot(p)} reprovada${p.motivo ? ": " + p.motivo : ""}`;
+  const desc = `Peça ${mpRot(p)} ${p.marcas.includes("Devolvida") ? "devolvida à fábrica" : "reprovada"}${p.motivo ? ": " + p.motivo : ""}`;
   const oc = p.ocId && r.ocorrencias.find(o => o.id === p.ocId);
   if (oc) { oc.descricao = desc; return; }
   const nova = { id: lgOcId(), tipo: "Qualidade / Ajuste", descricao: desc, acao: "", responsavel: "—", impactoHoras: 0, pessoasParadas: 0 };
@@ -75,7 +80,10 @@ function mpMapaUnidades(cat) {
   for (const e of cat) (e.unidades || []).forEach(u => m.set(mpUid(e.nomePeca, e.etapa, u.n), { e, u }));
   return m;
 }
-const mpAntes = u => [...MP_ETAPAS.filter(e => u.m[e]).map(e => `${e} ${br(u.m[e])}`), ...(u.rep ? [`Reprovada ${br(u.rep.data)}`] : [])].join(" · ");
+const mpAntes = u => [...MP_ETAPAS.filter(e => u.m[e]).map(e => `${e} ${br(u.m[e])}`), ...(u.rep ? [`Reprovada ${br(u.rep.data)}`] : []), ...(u.dev ? [`Devolvida ${br(u.dev.data)}`] : [])].join(" · ");
+const mpTemMotivo = p => MP_MOTIVO.some(x => p.marcas.includes(x));
+// junta a marca mc às do dia: reprovada e reparada/resolvida se excluem, e reparada e resolvida também
+const mpJuntar = (marcas, mc) => MP_MARCAS.filter(x => x === mc || (marcas.includes(x) && !(mc === "Reprovada" && MP_OK.includes(x)) && !(MP_OK.includes(mc) && (x === "Reprovada" || MP_OK.includes(x)))));
 
 // corpo da seção 2. mudou(): marca o RDO como alterado; redesenhar(): desenha o RDO todo de novo (ocorrências ligadas mudaram).
 function mpSecaoPecas(r, ro, cat, mudou, redesenhar) {
@@ -102,23 +110,23 @@ function mpLinha(r, p, i, mapa, mudou, redesenhar, desenha) {
     return h("div", { className: "mppeca" }, h("div", { className: "mptit" }, h("b", {}, p.nomePeca), h("small", {}, `${p.etapa || "—"} · ${p.qtd || 0} un. · ${p.status || "Montada"} (lançada no modelo antigo)`)),
       h("button", { type: "button", className: "sec mptira", "aria-label": "Tirar " + p.nomePeca, onclick: () => { r.pecas.splice(i, 1); mudou(); desenha(); } }, "×"));
   }
-  const podeResolver = (antes && antes.u.rep) || p.marcas.includes("Resolvida");
+  const podeResolver = (antes && antes.u.rep) || MP_OK.some(x => p.marcas.includes(x));
   const chips = h("div", { className: "mpchips", role: "group", "aria-label": "O que aconteceu hoje com " + mpRot(p) },
-    ...MP_MARCAS.filter(mc => mc !== "Resolvida" || podeResolver).map(mc => h("button", {
-      type: "button", className: "mpchip" + (mc === "Reprovada" ? " ruim" : ""), "aria-pressed": String(p.marcas.includes(mc)), "data-mc": mc,
+    ...MP_MARCAS.filter(mc => !MP_OK.includes(mc) || podeResolver).map(mc => h("button", {
+      type: "button", className: "mpchip" + (MP_MOTIVO.includes(mc) ? " ruim" : ""), "aria-pressed": String(p.marcas.includes(mc)), "data-mc": mc,
       onclick: () => {
         const tinha = p.marcas.includes(mc);
-        p.marcas = tinha ? p.marcas.filter(x => x !== mc) : MP_MARCAS.filter(x => x === mc || p.marcas.includes(x)).filter(x => !(mc === "Reprovada" && x === "Resolvida") && !(mc === "Resolvida" && x === "Reprovada"));
+        p.marcas = tinha ? p.marcas.filter(x => x !== mc) : mpJuntar(p.marcas, mc);
         mpAcertar(p); mudou();
-        if (mc === "Reprovada" || (mc === "Resolvida" && !tinha)) { if (p.marcas.includes("Reprovada")) mpOcDaPeca(r, p); else mpTirarOc(r, p); redesenhar(); return document.querySelector(`[aria-label="Motivo de ${mpRot(p)}"]`)?.focus(); }
+        if (MP_MOTIVO.includes(mc) || (MP_OK.includes(mc) && !tinha)) { if (mpTemMotivo(p)) mpOcDaPeca(r, p); else mpTirarOc(r, p); redesenhar(); return document.querySelector(`[aria-label="Motivo de ${mpRot(p)}"]`)?.focus(); }
         const nova = mpLinha(r, p, i, mapa, mudou, redesenhar, desenha); // só esta peça: o foco fica no botão tocado
         linha.replaceWith(nova); nova.querySelector(`[data-mc="${mc}"]`)?.focus();
       },
     }, mc)));
   const campo = (k, ph, rot) => { const e = h("input", { value: p[k] || "", maxLength: 200, placeholder: ph, "aria-label": rot + " de " + mpRot(p) }); e.oninput = () => { p[k] = e.value; mudou(); }; return e; };
-  const motivo = p.marcas.includes("Reprovada") ? campo("motivo", "Motivo da reprovação (obrigatório)", "Motivo") : null;
+  const motivo = mpTemMotivo(p) ? campo("motivo", `Motivo da ${p.marcas.includes("Devolvida") ? "devolução" : "reprovação"} (obrigatório)`, "Motivo") : null;
   if (motivo) motivo.onchange = () => { mpOcDaPeca(r, p); redesenhar(); };
-  const linha = h("div", { className: "mppeca" + (p.marcas.includes("Reprovada") ? " reprovada" : "") },
+  const linha = h("div", { className: "mppeca" + (mpTemMotivo(p) ? " reprovada" : "") },
     h("div", { className: "mptit" }, h("b", {}, mpRot(p)), h("small", {}, [p.etapa ? "Etapa " + p.etapa : "", antes ? (mpAntes(antes.u) ? "Antes: " + mpAntes(antes.u) : "Nada antes") : "Fora da lista"].filter(Boolean).join(" · "))),
     h("button", { type: "button", className: "sec mptira", "aria-label": "Tirar " + mpRot(p) + " do RDO", onclick: () => { mpTirarOc(r, p); r.pecas.splice(i, 1); mudou(); redesenhar(); } }, "×"),
     chips, ...(motivo ? [motivo] : []), campo("obs", "Observação", "Observação"));
@@ -133,7 +141,7 @@ function mpEscolher(r, cat, pronto) {
   const busca = h("input", { type: "search", placeholder: "Buscar peça (ex.: P12, viga)", "aria-label": "Buscar peça" });
   const etapas = [...new Set(cat.map(e => e.etapa).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
   const fEtapa = h("select", { "aria-label": "Etapa" }, h("option", { value: "" }, "Todas as etapas"), ...etapas.map(x => h("option", { value: x }, "Etapa " + x)));
-  const FALTA = { "": "Todas", Recebida: "Falta receber", Montada: "Falta montar", Solidarizada: "Falta solidarizar", Acabamento: "Falta acabamento", rep: "Reprovadas" };
+  const FALTA = { "": "Todas", Recebida: "Falta receber", Montada: "Falta montar", Solidarizada: "Falta solidarizar", Acabamento: "Falta acabamento", rep: "Reprovadas", dev: "Devolvidas à fábrica" };
   const fSit = h("select", { "aria-label": "Situação" }, ...Object.entries(FALTA).map(([v, t]) => h("option", { value: v }, t)));
   const marca = h("select", { "aria-label": "Marcar as escolhidas como" }, ...MP_MARCAS.map(m => h("option", { value: m }, m)));
   marca.value = "Montada";
@@ -142,7 +150,7 @@ function mpEscolher(r, cat, pronto) {
   const atualiza = () => { lancar.textContent = escolhidas.size ? `Lançar ${escolhidas.size} como ${marca.value}` : "Escolha as peças"; lancar.disabled = !escolhidas.size; };
   const desenha = () => {
     const q = busca.value.trim().toUpperCase(), et = fEtapa.value, st = fSit.value;
-    const ok = unidades.filter(x => (!q || `${x.e.nomePeca} ${x.u.n}`.toUpperCase().includes(q)) && (!et || x.e.etapa === et) && (!st || (st === "rep" ? x.u.rep : !x.u.m[st])));
+    const ok = unidades.filter(x => (!q || `${x.e.nomePeca} ${x.u.n}`.toUpperCase().includes(q)) && (!et || x.e.etapa === et) && (!st || (st === "rep" ? x.u.rep : st === "dev" ? x.u.dev : !x.u.m[st])));
     cont.textContent = ok.length > MP_LIMITE_LISTA ? `${ok.length} peças: mostrando as ${MP_LIMITE_LISTA} primeiras. Use a busca ou os filtros.` : `${ok.length} peça(s)`;
     lista.replaceChildren(...ok.slice(0, MP_LIMITE_LISTA).map(x => {
       const cb = h("input", { type: "checkbox", checked: escolhidas.has(x.uid), onchange: () => { cb.checked ? escolhidas.add(x.uid) : escolhidas.delete(x.uid); atualiza(); } });
@@ -172,21 +180,21 @@ function mpAplicar(r, pecas, mc) {
     const uid = mpUid(x.nomePeca, x.etapa, x.n);
     let p = r.pecas.find(y => y.uid === uid);
     if (!p) { p = { uid, ...x, marcas: [], motivo: "", obs: "" }; r.pecas.push(p); }
-    if (!p.marcas.includes(mc)) p.marcas = MP_MARCAS.filter(y => y === mc || p.marcas.includes(y)).filter(y => !(mc === "Reprovada" && y === "Resolvida") && !(mc === "Resolvida" && y === "Reprovada"));
+    if (!p.marcas.includes(mc)) p.marcas = mpJuntar(p.marcas, mc);
     mpAcertar(p);
-    if (mc === "Reprovada") mpOcDaPeca(r, p); else if (mc === "Resolvida") mpTirarOc(r, p);
+    if (mpTemMotivo(p)) mpOcDaPeca(r, p); else mpTirarOc(r, p);
   }
 }
-const mpFaltaMotivo = r => r.pecas.filter(p => p.marcas && p.marcas.includes("Reprovada") && !String(p.motivo || "").trim());
+const mpFaltaMotivo = r => r.pecas.filter(p => p.marcas && mpTemMotivo(p) && !String(p.motivo || "").trim());
 
 // ---- aba Peças da obra: unidades de uma peça ----
 function mpVerPeca(e) {
-  const cols = ["Nº", ...MP_ETAPAS, "Reprovada"];
+  const cols = ["Nº", ...MP_ETAPAS, "Reprovada", "Devolvida"];
   const d = h("dialog", { className: "pergunta mpdlg", "aria-label": e.nomePeca }, h("h3", { tabIndex: -1, autofocus: true }, e.nomePeca + (e.etapa ? " · Etapa " + e.etapa : "")), // sem isso o foco ia para a tabela e a janela abria rolada
     h("p", { className: "dica" }, `${(e.unidades || []).length} unidade(s). Data em que cada etapa foi marcada no RDO.`),
     h("div", { className: "rolagem" }, h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(t => h("th", {}, t)))),
       h("tbody", {}, ...(e.unidades || []).map(u => h("tr", { className: u.rep ? "mprep" : "" }, h("td", {}, "nº " + u.n),
-        ...MP_ETAPAS.map(et => h("td", {}, u.m[et] ? br(u.m[et]) : "—")), h("td", {}, u.rep ? `${br(u.rep.data)}${u.rep.motivo ? " · " + u.rep.motivo : ""}` : "—")))))),
+        ...MP_ETAPAS.map(et => h("td", {}, u.m[et] ? br(u.m[et]) : "—")), ...[u.rep, u.dev].map(x => h("td", {}, x ? `${br(x.data)}${x.motivo ? " · " + x.motivo : ""}` : "—"))))))),
     h("div", { className: "barra" }, h("button", { type: "button", onclick: () => d.close() }, "Fechar")));
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }

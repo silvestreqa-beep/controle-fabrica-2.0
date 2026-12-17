@@ -252,6 +252,16 @@
   .mppeca > .mpchips, .mppeca > input, .mppeca > .rasccampos { grid-column: 1 / -1; }
   .mptit b { display: block; } .mptit small { color: #52606d; }
   .mptira { min-width: 40px; min-height: 40px; padding: 0; }
+  .mfgrade { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+  .asbloco { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .asbloco > .rasccampos { flex: 1 1 100%; margin: 0; }
+  .asbloco.assinado img { width: min(260px, 70vw); height: 90px; object-fit: contain; background: #fff; border: 1px solid var(--borda); border-radius: 8px; }
+  .asbloco.assinado small { display: block; color: #52606d; }
+  .asdlg { width: auto; max-width: 96vw; max-height: 96vh; overflow: auto; }
+  .asdlg h3 { padding-right: 36px; }
+  .asquadro { display: block; width: 80vw; max-width: 80vw; height: clamp(140px, calc(80vh - 190px), 60vw); touch-action: none; cursor: crosshair; border: 2px dashed #94a3b8; border-radius: 10px;
+    background: #fff linear-gradient(transparent calc(78% - 1px), #cbd5e1 calc(78% - 1px), #cbd5e1 78%, transparent 78%); }
+  .asdica { margin: 4px 0 0; }
   .mpchips { display: flex; flex-wrap: wrap; gap: 6px; }
   .mpchip { background: #fff; color: #1f2933; border: 1px solid var(--borda); border-radius: 999px; padding: 6px 12px; min-height: 40px; font-weight: 600; }
   .mpchip[aria-pressed="true"] { background: #5b21b6; border-color: #5b21b6; color: #fff; }
@@ -2454,6 +2464,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
       <option value="solid">Falta solidarizar</option>
       <option value="acab">Falta acabamento</option>
       <option value="reprovada">Com peça reprovada</option>
+      <option value="devolvida">Com peça devolvida à fábrica</option>
       <option value="montada">100% montadas</option>
     </select>
     <input type="search" id="mtp_busca" placeholder="🔍 Buscar peça ou etapa" aria-label="Buscar peça">
@@ -2463,7 +2474,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   </div>
   <div class="cards" id="mtp_cards"></div>
   <p class="dica" id="mtp_info"></p>
-  <div class="rolagem"><table><thead><tr><th>PEÇA / ELEMENTO</th><th>ETAPA</th><th>TOTAL</th><th>ENVIADAS</th><th>RECEBIDAS</th><th>MONTADAS</th><th>SOLIDARIZADAS</th><th>ACABAMENTO</th><th>REPROVADAS</th><th>ÚLT. RDO</th></tr></thead><tbody id="mtp_corpo"></tbody></table></div>
+  <div class="rolagem"><table><thead><tr><th>PEÇA / ELEMENTO</th><th>ETAPA</th><th>TOTAL</th><th>ENVIADAS</th><th>RECEBIDAS</th><th>MONTADAS</th><th>SOLIDARIZADAS</th><th>ACABAMENTO</th><th>REPROVADAS</th><th>DEVOLVIDAS</th><th>ÚLT. RDO</th></tr></thead><tbody id="mtp_corpo"></tbody></table></div>
 </section>
 
 <section id="mthe" hidden>
@@ -2552,7 +2563,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="equipes-a2.js?v=v2.111226-1"></script>
 <script src="equipes-dia.js?v=v2.111226-1"></script>
 <script src="so-leitura.js?v=v2.161226-1"></script>
-<script src="offline.js?v=v2.171226-3"></script>
+<script src="offline.js?v=v2.171226-4"></script>
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
 <script src="ferias-folha.js?v=v2.151226-3"></script>
 <script src="ferias-folha-janela.js?v=v2.151226-2"></script>
@@ -2571,9 +2582,12 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="atividade.js?v=v2.151226-2"></script>
 <script src="pessoas-sinais.js?v=v2.171226-1"></script>
 <script src="janelas.js?v=v2.171226-1"></script>
-<script src="rascunho.js?v=v2.171226-3"></script>
-<script src="montagem-pecas.js?v=v2.171226-2"></script>
-<script src="supabase-api.js?v=v2.171226-2"></script>
+<script src="rascunho.js?v=v2.171226-4"></script>
+<script src="assinatura.js?v=v2.171226-3"></script>
+<script src="montagem-fotos.js?v=v2.171226-3"></script>
+<script src="montagem-impressao.js?v=v2.171226-3"></script>
+<script src="montagem-pecas.js?v=v2.171226-3"></script>
+<script src="supabase-api.js?v=v2.171226-3"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -5333,7 +5347,8 @@ const lgOcId = () => "oc_" + Date.now().toString(36) + Math.random().toString(36
 const lgKB = f => Math.round(f.length / 1024); // tamanho do data URL (limite 45000 caracteres = 44 KB)
 function lgFotoVer(foto) { $("#fotoimg").src = foto; $("#fotodlg").showModal(); }
 $("#fotodlg").onclick = () => $("#fotodlg").close();
-function ligarOcFotoInputs(camSel, galSel, salvarAcao, estaAtivo) {
+// argsFoto: o que vai para salvarAcao (a Montagem também manda a obra)
+function ligarOcFotoInputs(camSel, galSel, salvarAcao, estaAtivo, argsFoto = (r, it, foto) => [r.data, it.id, foto]) {
   let alvo = null;
   [camSel, galSel].forEach(i => { $(i).onchange = async e => {
     const f = e.target.files[0]; e.target.value = "";
@@ -5343,7 +5358,7 @@ function ligarOcFotoInputs(camSel, galSel, salvarAcao, estaAtivo) {
     try {
       const foto = await lgReduzirFoto(f, { lado: 800, q0: 0.8, msg: "Foto grande demais mesmo reduzida. Tente outra." });
       aviso("Salvando foto...");
-      const id = await api(salvarAcao, r.data, it.id, foto);
+      const id = await api(salvarAcao, ...argsFoto(r, it, foto));
       (r.fotosOcorrencias[it.id] = r.fotosOcorrencias[it.id] || []).push({ id, foto });
       if (estaAtivo(r)) desenha(); // se o dia mudou no meio do envio, só grava
       aviso("Foto salva (foto " + lgKB(foto) + " KB)."); confirmarSalvo(btn);
@@ -5490,8 +5505,8 @@ $("#lgrda_copia").onclick = async () => {
   } catch (e) { /* api() já avisou */ }
 };
 let rdaImpFn = () => $("#lgrda_imp").onclick();
-function abrirPrevDoc(html, impFn) {
-  rdaImpFn = impFn;
+function abrirPrevDoc(html, impFn, titulo = "RDA · pré-visualização") {
+  rdaImpFn = impFn; $("#rdadlg .rdabar b").textContent = titulo;
   $("#rdaframe").srcdoc = html.replace("</style>", ".bar{display:none}</style>"); // iframe sem scripts: o botão da barra não funcionaria
   $("#rdadlg").showModal(); rdaAjustar();
 }
@@ -7381,7 +7396,7 @@ const MT_TIPOS_OC = ["Clima / Chuva / Vento", "Frente não liberada / Aguardando
 let mtCtx = null, mtRdoD = null, mtRdoDia = "", mtRdoObra = "", mtRdoSujo = false, mtRdoReq = 0;
 let mtPecasDados = null, mtHeDados = null;
 
-const mtOcAlvoSet = ligarOcFotoInputs("#mt_ocarq", "#mt_ocarq2", "salvarFotoMontagemRDO", r => mtRdoD === r);
+const mtOcAlvoSet = ligarOcFotoInputs("#mt_ocarq", "#mt_ocarq2", "salvarFotoMontagemRDO", r => mtRdoD === r, (r, it, foto) => [r.data, r.obra, it.id, foto]);
 const mtOcFotos = (r, it, ro) => criarOcFotosBox(r, it, ro, {
   pedirAlvo: mtOcAlvoSet, camSel: "#mt_ocarq", galSel: "#mt_ocarq2",
   excluirAcao: "excluirFotoMontagemRDO", msgSalvarAntes: "Salve o RDO antes de anexar fotos.",
@@ -7686,60 +7701,25 @@ function mtRdoDesenhar() {
   ], r.pendencias, () => ({ atividade: "", responsavel: "", prazo: "", prioridade: "média" }));
 
   const resCards = h("div", { className: "cards", id: "mtrdo_res" });
-  const s7 = sec(7, "RESUMO DO RDO, OBSERVAÇÕES E VALIDAÇÃO", [
+  const s7 = sec(7, "RESUMO DO RDO E OBSERVAÇÕES", [
     resCards,
     h("div", { className: "lgcampos" },
-      h("label", { className: "cheio" }, "Observações gerais da montagem", inp(r, "observacoesGerais", { maxLength: 500 })),
-      h("label", {}, "Fiscalização / Visto do Cliente", inp(r, "fiscalizacaoCliente", { maxLength: 120 }))),
+      h("label", { className: "cheio" }, "Observações gerais da montagem", inp(r, "observacoesGerais", { maxLength: 500 }))),
     h("div", { className: "cheio" }, h("b", {}, "Registros fotográficos: "), chk(r.fotos, "enviados", "Enviados ao grupo"), chk(r.fotos, "naoSeAplica", "Não se aplica"), chk(r.fotos, "pendentes", "Pendentes")),
   ]);
 
-  $("#mtrdo_corpo").replaceChildren(cab, box1, box2, box3, s4, s5, s6, s7);
+  // 8. assinatura do cliente na tela (assinatura.js). Assinar já salva o RDO: o cliente assina o que está na tela.
+  const ac = (r.assinaturaCliente ||= {});
+  if (!ac.nome && r.fiscalizacaoCliente) ac.nome = r.fiscalizacaoCliente; // RDO antigo: só tinha o nome
+  const res = mtRdoResumo(r);
+  const s8 = sec(8, "FOTOS DO DIA (ATÉ " + MF_MAX + ")", [mfSecao(r, ro, x => mtRdoD === x)]);
+  const s9 = sec(9, "ASSINATURA DO CLIENTE", [h("p", { className: "dica" }, "O responsável do cliente confere o RDO (botão Visualizar) e assina com o dedo na tela. Se o RDO mudar depois, a assinatura é apagada e ele assina de novo."),
+    asBloco(ac, { ro, mudou: sujo, resumo: `Confirmo o RDO da Montagem de ${r.obra}, ${br(r.data)}: ${res.pessoas} pessoa(s), ${res.pecas} peça(s) montada(s), ${mpNum(res.paradas)} h paradas.`,
+      assinar: img => { Object.assign(ac, { img, em: new Date().toISOString() }); r.asNova = true; mtRdoSalvar(); },
+      apagar: () => { delete ac.img; delete ac.em; sujo(); mtRdoDesenhar(); aviso("Assinatura apagada. Salve o RDO ou peça para o cliente assinar de novo.", true); } })]);
+
+  $("#mtrdo_corpo").replaceChildren(cab, box1, box2, box3, s4, s5, s6, s7, s8, s9);
   mtRdoAtualizaResumo();
-}
-function htmlMontagemRDO(d, cor) {
-  const css = /^#[0-9a-f]{6}$/i.test(cor) ? `.sc .sh{background:${cor}}.top{border-color:${cor}}.top h1,h2{color:${cor}}h2{border-left-color:${cor}}` : "";
-  d = d || {};
-  const L = k => (Array.isArray(d[k]) ? d[k] : []), r = mtRdoResumo(d), f = d.fotos || {}, dataBr = _rfD(d.data);
-  const chk = (on, rot) => `<span class="chk"><span class="box">${on ? "✓" : ""}</span> ${rot}</span>`;
-  const tab = (cab, larg, linhas, vazio) => `<table><colgroup>${larg.map(w => `<col${w ? ` style="width:${w}%"` : ""}>`).join("")}</colgroup><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr>${
-    linhas.length ? linhas.map(l => "<tr>" + l.map(c => `<td${c[1] ? ' class="c"' : ""}>${_rfE(c[0])}</td>`).join("") + "</tr>").join("") : `<tr><td colspan="${cab.length}" class="c">${vazio}</td></tr>`}</table>`;
-  const T = (v, c) => [v, c];
-  const S = (n, tit, corpo, cls = "") => `<div class="sc${cls}"><h2 class="sh">${n} · ${tit}</h2><div class="sb">${corpo}</div></div>`;
-  const pes = L("pessoas").map(p => [T(p.nome), T(p.funcao), T(p.turno, 1), T(`${p.horaInicio || ""}–${p.horaFim || ""}`, 1), T(p.horasExtra ? `${p.horasExtra}h (${p.tipoHE || ""})` : "0", 1), T(p.atividade)]);
-  const pec = L("pecas").map(p => [T(p.nomePeca), T(p.etapa), T(p.n ? "nº " + p.n : (p.qtd || 0) + " un.", 1), T(p.marcas ? p.marcas.join(" · ") : p.status, 1), T([p.motivo, p.obs].filter(Boolean).join(" · "))]);
-  const eqp = L("equipamentos").map(e => [T(e.nome), T(e.origem), T(e.operador), T(`${e.inicio || ""}–${e.fim || ""}`, 1), T(e.horasTrab || 0, 1), T(e.horasParadas || 0, 1), T(e.status, 1)]);
-  const ats = L("atividades").map(a => [T(a.frente), T(a.descricao), T(a.responsavel), T(a.status, 1)]);
-  const fotosDe = o => { const a = (d.fotosOcorrencias || {})[o.id]; return Array.isArray(a) ? a.map(x => x && x.foto).filter(x => typeof x === "string" && _RDA_JPG.test(x)).slice(0, 3) : []; };
-  const ocFotos = L("ocorrencias").map(fotosDe);
-  const ocTab = `<table><colgroup><col style="width:15%"><col style="width:33%"><col style="width:13%"><col><col style="width:8%"><col style="width:8%"></colgroup><thead><tr><th>Tipo</th><th>Ocorrência</th><th>Respons.</th><th>Ação tomada</th><th class="c">H. par.</th><th class="c">H.H.</th></tr></thead>${
-    ocFotos.length ? L("ocorrencias").map((o, i) => `<tbody class="oc"><tr><td>${_rfE(o.tipo)}</td><td>${_rfE(o.descricao)}</td><td>${_rfE(o.responsavel && o.responsavel !== "—" ? o.responsavel : "")}</td><td>${_rfE(o.acao)}</td><td class="c">${_rfE(mpNum(o.impactoHoras))}</td><td class="c">${_rfE(mpNum(mpHH(o, L("pessoas").length)))}</td></tr>${ocFotos[i].length ? `<tr><td colspan="6" class="ft">${ocFotos[i].map(ft => `<img src="${_rfE(ft)}" alt="">`).join("")}</td></tr>` : ""}</tbody>`).join("") : '<tr><td colspan="6" class="c">Nenhum registro.</td></tr>'}</table>`;
-  const pen = L("pendencias").map(p => [T(p.atividade), T(p.responsavel), T(_rfD(p.prazo), 1), T(p.prioridade, 1)]);
-  const cab = n => `<div class="top"><div><h1>RELATÓRIO DIÁRIO DE OBRA – MONTAGEM</h1><small>Obra: ${_rfE(d.obra)} · Controle de Campo</small></div><small>${n} de 2</small></div>`;
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RDO Montagem ${_rfE(d.obra)} ${_rfE(dataBr)}</title><style>${_RF_CSS}${_RDA_CSS}${css}</style></head><body>
-<div class="bar"><button onclick="print()">Imprimir / Salvar PDF</button><span>A4 retrato · escolha "Salvar como PDF"</span></div>
-<section class="pg">${cab(1)}
-  <div class="meta" style="grid-template-columns:1fr 1fr 1fr">
-    <div><b>Obra:</b> ${_rfE(d.obra)}</div><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Turno padrão:</b> ${_rfE(d.horarioPadrao)}</div>
-    <div><b>Empresa:</b> ${_rfE(d.empresa)}</div><div><b>Frente:</b> ${_rfE(d.frente)}</div><div><b>Clima (M/T):</b> ${_rfE([d.climaManha, d.climaTarde].filter(Boolean).join(" / "))}</div>
-    <div class="full"><b>Responsável pela Montagem:</b> ${_rfE(d.responsavel)}</div>${egLinhaRelatorio(d.empresa)}
-  </div>
-  ${S(1, "EQUIPE EM CAMPO E HORA EXTRA", tab(["Colaborador", "Função", "Turno", "Horário", "H.E.", "Atividade"], [22, 16, 10, 13, 13, 0], pes, "Nenhum colaborador vinculado."))}
-  ${S(2, "PEÇAS DO DIA", tab(["Peça / Elemento", "Etapa / Eixo", "Nº / Qtd", "Marcado no dia", "Motivo / Obs."], [0, 14, 10, 24, 24], pec, "Nenhuma peça lançada."))}
-  ${S(3, "EQUIPAMENTOS EM CAMPO", tab(["Equipamento / Placa", "Origem", "Operador", "Horário", "H. Trab.", "H. Par.", "Status"], [0, 13, 16, 12, 8, 8, 14], eqp, "Nenhum equipamento registrado."))}
-</section>
-<section class="pg">${cab(2)}
-  <div class="meta" style="grid-template-columns:1fr 1fr 1fr"><div><b>Obra:</b> ${_rfE(d.obra)}</div><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Responsável:</b> ${_rfE(d.responsavel)}</div></div>
-  ${S(4, "ATIVIDADES EXECUTADAS NO DIA", tab(["Frente / Eixo", "Descrição do serviço", "Responsável", "Status"], [18, 0, 18, 7], ats, "Nenhuma atividade."))}
-  ${S(5, "OCORRÊNCIAS E IMPEDIMENTOS", ocTab, ocFotos.some(x => x.length) ? " fx" : "")}
-  ${S(6, "PENDÊNCIAS E PROGRAMAÇÃO", tab(["Atividade / programação", "Responsável", "Prazo", "Prioridade"], [0, 22, 14, 14], pen, "Nenhuma pendência."))}
-  ${S(7, "RESUMO DO RDO", `<table class="res"><tr><th>Equipe</th><th>H.E. Total</th><th>Peças Mont.</th><th>Volume (m³)</th><th>Equipamentos</th><th>Ocorrências</th><th>H. paradas</th><th>Homem-hora parado</th></tr>
-    <tr><td>${r.pessoas}</td><td>${_rfE(String(Math.round(r.he * 100) / 100).replace(".", ","))}h</td><td>${r.pecas}</td><td>${_rfE(fmtM3(r.volume, 2))}</td><td>${r.equip}</td><td>${r.ocor}</td><td>${_rfE(mpNum(r.paradas))}h</td><td>${_rfE(mpNum(r.hh))}</td></tr></table>
-  ${d.observacoesGerais ? `<div class="leg"><b>Observações gerais:</b> ${_rfE(d.observacoesGerais)}</div>` : ""}
-  <div class="leg"><b>Registros fotográficos:</b> ${chk(f.enviados, "Enviados ao grupo")} ${chk(f.naoSeAplica, "Não se aplica")} ${chk(f.pendentes, "Pendentes")}</div>`)}
-  <h2>8. VALIDAÇÃO</h2>
-  <div class="ass"><div><b>${_rfE(d.responsavel)}</b>${d.responsavel ? "<br>" : ""}Responsável pela Montagem</div><div><b>${_rfE(d.fiscalizacaoCliente)}</b>${d.fiscalizacaoCliente ? "<br>" : ""}Fiscalização / Visto do Cliente</div></div>
-</section></body></html>`;
 }
 $("#mtrdo_data").onchange = () => mtRdoMudar($("#mtrdo_data").value, $("#mtrdo_obra").value);
 $("#mtrdo_obra").onchange = () => mtRdoMudar($("#mtrdo_data").value, $("#mtrdo_obra").value);
@@ -7747,10 +7727,16 @@ $("#mtrdo_ant").onclick = () => mtRdoMudar(lgSomaDia(mtRdoDia || $("#mtrdo_data"
 $("#mtrdo_prox").onclick = () => mtRdoMudar(lgSomaDia(mtRdoDia || $("#mtrdo_data").value || hoje, 1), $("#mtrdo_obra").value);
 $("#mtrdo_hoje").onclick = () => mtRdoMudar(hoje, $("#mtrdo_obra").value);
 $("#mtrdo_atu").onclick = async () => { if (mtRdoSujo && !(await confirmar("Recarregar descarta alterações não salvas deste RDO. Continuar?"))) return; mtRdoSujo = false; mtRdoCarregar($("#mtrdo_data").value || hoje, $("#mtrdo_obra").value); };
-$("#mtrdo_salvar").onclick = async () => {
+$("#mtrdo_salvar").onclick = () => mtRdoSalvar();
+async function mtRdoSalvar() {
   const r = mtRdoD; if (!r) return;
   const semMotivo = mpFaltaMotivo(r);
-  if (semMotivo.length) return aviso(`Diga o motivo da reprovação de ${semMotivo.map(mpRot).join(", ")} antes de salvar.`, true);
+  if (semMotivo.length) { if (r.asNova) { delete r.assinaturaCliente.img; delete r.asNova; mtRdoDesenhar(); } return aviso(`Diga o motivo da reprovação ou devolução de ${semMotivo.map(mpRot).join(", ")} antes de salvar.`, true); }
+  const ac = r.assinaturaCliente || {};
+  if (ac.img && !r.asNova && mtRdoSujo) { // mudou depois de assinado: a assinatura não vale mais
+    if (!(await confirmar(`${ac.nome} já assinou este RDO. Salvar a mudança apaga a assinatura, e ele precisa assinar de novo. Salvar?`))) return;
+    delete ac.img; delete ac.em;
+  }
   aviso("Salvando RDO...");
   try {
     const m = await api("salvarMontagemRDO", r.data, r.obra, {
@@ -7758,16 +7744,17 @@ $("#mtrdo_salvar").onclick = async () => {
       climaManha: r.climaManha, climaTarde: r.climaTarde, horarioPadrao: r.horarioPadrao, status: r.status,
       pessoas: r.pessoas, pecas: r.pecas, equipamentos: r.equipamentos, atividades: r.atividades,
       ocorrencias: r.ocorrencias, pendencias: r.pendencias, fotos: r.fotos,
-      observacoesGerais: r.observacoesGerais, fiscalizacaoCliente: r.fiscalizacaoCliente,
+      observacoesGerais: r.observacoesGerais, fiscalizacaoCliente: ac.nome || r.fiscalizacaoCliente, assinaturaCliente: ac,
     });
     Object.assign(r, {
       pessoas: m.pessoas, pecas: m.pecas, equipamentos: m.equipamentos, atividades: m.atividades,
       ocorrencias: m.ocorrencias, pendencias: m.pendencias, fotosOcorrencias: m.fotosOcorrencias || {},
-      salvas: new Set(m.ocorrencias.map(o => o.id)), existe: true,
+      salvas: new Set(m.ocorrencias.map(o => o.id)), existe: true, assinaturaCliente: m.assinaturaCliente || {},
     });
-    mtRdoSujo = false; mtRdoDesenhar(); aviso(offTexto(`RDO de montagem (${r.obra} · ${br(r.data)}) salvo.`));
-  } catch (e) { /* api() já avisou */ }
-};
+    mtRdoSujo = false; mtRdoDesenhar(); aviso(offTexto(r.asNova ? `RDO assinado por ${ac.nome} e salvo.` : `RDO de montagem (${r.obra} · ${br(r.data)}) salvo.`));
+  } catch (e) { if (r.asNova) { delete ac.img; delete ac.em; mtRdoDesenhar(); } } // api() já avisou; sem salvar, a assinatura não vale
+  delete r.asNova;
+}
 $("#mtrdo_copia").onclick = async () => {
   const r = mtRdoD; if (!r) return;
   try {
@@ -7781,8 +7768,13 @@ $("#mtrdo_copia").onclick = async () => {
     mtRdoSujo = true; mtRdoDesenhar(); aviso("Copiado do dia anterior (H.E. zeradas para novo dia). Revise e salve.");
   } catch (e) { /* api() já avisou */ }
 };
-$("#mtrdo_prev").onclick = () => { if (mtRdoD) abrirPrevDoc(htmlMontagemRDO(mtRdoD, MODCOR.montagem[0]), () => $("#mtrdo_imp").onclick()); };
-$("#mtrdo_imp").onclick = () => { if (mtRdoD) imprimirDocHtml(htmlMontagemRDO(mtRdoD, MODCOR.montagem[0])); };
+$("#mtrdo_prev").onclick = async () => { if (mtRdoD) abrirPrevDoc(await htmlMontagemRDOFolha(mtRdoD, MODCOR.montagem[0]), () => $("#mtrdo_imp").onclick(), "RDO da Montagem · pré-visualização"); };
+$("#mtrdo_imp").onclick = () => { // a janela abre já (o navegador bloqueia pop-up depois de uma espera) e recebe o RDO medido
+  if (!mtRdoD) return;
+  const w = window.open("", "_blank");
+  if (!w) return aviso("O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo.", true);
+  htmlMontagemRDOFolha(mtRdoD, MODCOR.montagem[0]).then(html => { w.document.open(); w.document.write(html); w.document.close(); }, () => w.close());
+};
 
 // -- 2. PEÇAS DA OBRA --
 async function mtPecasCarregar() {
@@ -7797,19 +7789,19 @@ function mtPecasFiltradas() {
   const lista = (mtPecasDados && mtPecasDados.lista) || [];
   const flt = $("#mtp_filtro").value, q = $("#mtp_busca").value.trim().toUpperCase();
   const ok = { todas: () => true, pendente: p => mtpCont(p, "Montada") < mtpTotal(p), solid: p => mtpCont(p, "Solidarizada") < mtpTotal(p), acab: p => mtpCont(p, "Acabamento") < mtpTotal(p),
-    reprovada: p => mtpCont(p, "Reprovada") > 0, montada: p => mtpTotal(p) > 0 && mtpCont(p, "Montada") >= mtpTotal(p) }[flt] || (() => true);
+    reprovada: p => mtpCont(p, "Reprovada") > 0, devolvida: p => mtpCont(p, "Devolvida") > 0, montada: p => mtpTotal(p) > 0 && mtpCont(p, "Montada") >= mtpTotal(p) }[flt] || (() => true);
   return lista.filter(p => ok(p) && (!q || [p.nomePeca, p.etapa].some(x => String(x || "").toUpperCase().includes(q))));
 }
-const MTP_COLS = ["Recebida", "Montada", "Solidarizada", "Acabamento", "Reprovada"];
+const MTP_COLS = ["Recebida", "Montada", "Solidarizada", "Acabamento", "Reprovada", "Devolvida"];
 function mtPecasDesenhar() {
   const all = (mtPecasDados && mtPecasDados.lista) || [], ls = mtPecasFiltradas();
   const c = (n, rot) => h("div", { className: "card" }, h("b", {}, String(n)), h("small", {}, rot));
   const soma = k => all.reduce((s, p) => s + mtpCont(p, k), 0), tot = all.reduce((s, p) => s + mtpTotal(p), 0);
   const volMont = all.reduce((s, p) => s + mtpCont(p, "Montada") * (p.volUnit || 0), 0);
   $("#mtp_cards").replaceChildren(c(tot, "Peças da obra"), c(soma("Recebida"), "Recebidas"), c(soma("Montada"), "Montadas"), c(soma("Solidarizada"), "Solidarizadas"),
-    c(soma("Acabamento"), "Com acabamento"), c(soma("Reprovada"), "Reprovadas agora"), c(fmtM3(volMont, 2) + " m³", "Volume montado"));
+    c(soma("Acabamento"), "Com acabamento"), c(soma("Reprovada"), "Reprovadas agora"), c(soma("Devolvida"), "Devolvidas à fábrica"), c(fmtM3(volMont, 2) + " m³", "Volume montado"));
   $("#mtp_info").textContent = `${ls.length} de ${all.length} tipo(s) de peça · ${mtPecasDados?.obra || ""}. Toque numa linha para ver cada unidade e as datas.`;
-  $("#mtp_corpo").replaceChildren(...(ls.length ? ls.map(p => h("tr", { className: "clicavel" + (mtpCont(p, "Reprovada") ? " mprep" : ""), tabIndex: 0, onclick: () => mpVerPeca(p), onkeydown: e => { if (e.key === "Enter") mpVerPeca(p); } },
+  $("#mtp_corpo").replaceChildren(...(ls.length ? ls.map(p => h("tr", { className: "clicavel" + (mtpCont(p, "Reprovada") || mtpCont(p, "Devolvida") ? " mprep" : ""), tabIndex: 0, onclick: () => mpVerPeca(p), onkeydown: e => { if (e.key === "Enter") mpVerPeca(p); } },
     h("td", {}, p.nomePeca), h("td", {}, p.etapa || "—"), h("td", {}, String(mtpTotal(p))), h("td", {}, String(p.qtdEnviada || 0)),
     ...MTP_COLS.map(k => h("td", {}, k === "Montada" ? h("b", {}, String(mtpCont(p, k))) : String(mtpCont(p, k)))), h("td", {}, p.ultimoRdo ? br(p.ultimoRdo) : "—")))
     : [h("tr", {}, h("td", { colSpan: 10, className: "kvazio" }, "Nenhuma peça encontrada para esta obra."))]));
@@ -7820,17 +7812,17 @@ $("#mtp_busca").oninput = mtPecasDesenhar;
 $("#mtp_atu").onclick = mtPecasCarregar;
 $("#mtp_xlsx").onclick = () => {
   const ls = mtPecasFiltradas(); if (!ls.length) return aviso("Nenhuma peça na tabela.", true);
-  const cab = ["PEÇA", "ETAPA", "TOTAL", "ENVIADAS", "RECEBIDAS", "MONTADAS", "SOLIDARIZADAS", "ACABAMENTO", "REPROVADAS", "VOL. UNIT. (m³)", "ÚLT. RDO"];
+  const cab = ["PEÇA", "ETAPA", "TOTAL", "ENVIADAS", "RECEBIDAS", "MONTADAS", "SOLIDARIZADAS", "ACABAMENTO", "REPROVADAS", "DEVOLVIDAS", "VOL. UNIT. (m³)", "ÚLT. RDO"];
   const rows = ls.map(p => ({ PEÇA: p.nomePeca, ETAPA: p.etapa, TOTAL: mtpTotal(p), ENVIADAS: p.qtdEnviada || 0, RECEBIDAS: mtpCont(p, "Recebida"), MONTADAS: mtpCont(p, "Montada"), SOLIDARIZADAS: mtpCont(p, "Solidarizada"),
-    ACABAMENTO: mtpCont(p, "Acabamento"), REPROVADAS: mtpCont(p, "Reprovada"), "VOL. UNIT. (m³)": p.volUnit || 0, "ÚLT. RDO": p.ultimoRdo ? br(p.ultimoRdo) : "" }));
+    ACABAMENTO: mtpCont(p, "Acabamento"), REPROVADAS: mtpCont(p, "Reprovada"), DEVOLVIDAS: mtpCont(p, "Devolvida"), "VOL. UNIT. (m³)": p.volUnit || 0, "ÚLT. RDO": p.ultimoRdo ? br(p.ultimoRdo) : "" }));
   const un = ls.flatMap(p => (p.unidades || []).map(u => ({ PEÇA: p.nomePeca, ETAPA: p.etapa, "Nº": u.n, ...Object.fromEntries(MP_ETAPAS.map(e => [e.toUpperCase(), u.m[e] ? br(u.m[e]) : ""])),
-    REPROVADA: u.rep ? br(u.rep.data) : "", MOTIVO: u.rep ? u.rep.motivo : "" })));
+    REPROVADA: u.rep ? br(u.rep.data) : "", DEVOLVIDA: u.dev ? br(u.dev.data) : "", MOTIVO: (u.rep || u.dev || {}).motivo || "" })));
   baixarXlsx([tabelaXlsx("Peças Montagem", { cabecalho: cab, linhas: rows }),
-    tabelaXlsx("Peça a peça", { cabecalho: ["PEÇA", "ETAPA", "Nº", ...MP_ETAPAS.map(e => e.toUpperCase()), "REPROVADA", "MOTIVO"], linhas: un })], `Montagem_Pecas_${arquivoHoje()}.xlsx`);
+    tabelaXlsx("Peça a peça", { cabecalho: ["PEÇA", "ETAPA", "Nº", ...MP_ETAPAS.map(e => e.toUpperCase()), "REPROVADA", "DEVOLVIDA", "MOTIVO"], linhas: un })], `Montagem_Pecas_${arquivoHoje()}.xlsx`);
 };
 $("#mtp_png").onclick = () => {
   const ls = mtPecasFiltradas(); if (!ls.length) return aviso("Nenhuma peça na tabela.", true);
-  const cab = ["PEÇA", "ETAPA", "TOTAL", "ENV.", "REC.", "MONT.", "SOLID.", "ACAB.", "REPR.", "ÚLT.RDO"];
+  const cab = ["PEÇA", "ETAPA", "TOTAL", "ENV.", "REC.", "MONT.", "SOLID.", "ACAB.", "REPR.", "DEV.", "ÚLT.RDO"];
   baixarPng(`Montagem_Pecas_${arquivoHoje()}.png`, tabelaPng(`Montagem · Peças · ${mtPecasDados?.obra || ""}`, cab, ls.map(p => [p.nomePeca, p.etapa, mtpTotal(p), p.qtdEnviada || 0, ...MTP_COLS.map(k => mtpCont(p, k)), p.ultimoRdo ? br(p.ultimoRdo) : ""])));
 };
 
@@ -8310,7 +8302,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.171226-1";
 const NOVIDADES = [
-  ["v2.171226-1", "17/12/2026", ["JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, em \"Sem internet? Preencha um rascunho\", cada módulo tem seu cartão: Apontamento Diário (presença do dia) e Montagem (RDO). Dá para preencher sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "RDO DA MONTAGEM, PEÇA A PEÇA: em \"+ Lançar peças\" escolha as peças cadastradas na Qualidade e marque o que aconteceu no dia com cada uma: recebida, montada, solidarizada, acabamento ou reprovada (com motivo e foto). A aba Peças da obra mostra quantas estão em cada etapa e, tocando na linha, a data de cada unidade.", "RASCUNHO DO RDO COM PEÇAS: o rascunho sem internet da Montagem também lança as peças do dia (com a lista da obra guardada no celular) e os impedimentos com horas e pessoas paradas.", "HORAS PARADAS: cada impedimento do RDO diz de quem é a responsabilidade (cliente, nossa empresa, terceiro ou clima), as horas paradas e quantas pessoas pararam; o homem-hora sai sozinho. O acumulado aparece em Apropriação & H.E.", "SUGESTÃO DE PLEITO: em Medições e pleitos, a obra com horas paradas por responsabilidade do cliente mostra o total e um botão que cria o pleito já preenchido com os dias do RDO.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
+  ["v2.171226-1", "17/12/2026", ["JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, em \"Sem internet? Preencha um rascunho\", cada módulo tem seu cartão: Apontamento Diário (presença do dia) e Montagem (RDO). Dá para preencher sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "RDO DA MONTAGEM, PEÇA A PEÇA: em \"+ Lançar peças\" escolha as peças cadastradas na Qualidade e marque o que aconteceu no dia com cada uma: recebida, montada, solidarizada, acabamento ou reprovada (com motivo e foto). A aba Peças da obra mostra quantas estão em cada etapa e, tocando na linha, a data de cada unidade.", "ASSINATURA DO CLIENTE NO CELULAR: no RDO da Montagem, o responsável do cliente digita nome, CPF e função e assina com o dedo na tela. Assinar já salva o RDO. Se o RDO mudar depois, a assinatura é apagada e ele assina de novo. Funciona também no rascunho sem internet.", "RDO IMPRESSO EM UMA FOLHA A4: o RDO da Montagem foi redesenhado para caber numa folha (peças iguais viram uma linha, como LAJE nº 1–12; a letra encolhe sozinha num dia muito cheio), com as duas assinaturas e o número da página no rodapé.", "FOTOS DO RDO: até 10 fotos por RDO da Montagem, tiradas na hora ou da galeria, reduzidas no celular (cerca de 100 KB cada) e impressas numa folha de anexo. As fotos das ocorrências da Montagem, que não estavam sendo gravadas direito, foram corrigidas.", "PEÇAS REPARADAS E DEVOLVIDAS: além de reprovada, a peça pode ser marcada como reparada (consertada em campo) ou devolvida à fábrica (com motivo). A devolvida recomeça as etapas quando chega de novo; a aba Peças da obra mostra as devolvidas.", "RASCUNHO DO RDO COM PEÇAS: o rascunho sem internet da Montagem também lança as peças do dia (com a lista da obra guardada no celular) e os impedimentos com horas e pessoas paradas.", "HORAS PARADAS: cada impedimento do RDO diz de quem é a responsabilidade (cliente, nossa empresa, terceiro ou clima), as horas paradas e quantas pessoas pararam; o homem-hora sai sozinho. O acumulado aparece em Apropriação & H.E.", "SUGESTÃO DE PLEITO: em Medições e pleitos, a obra com horas paradas por responsabilidade do cliente mostra o total e um botão que cria o pleito já preenchido com os dias do RDO.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
   ["v2.161226-1", "16/12/2026", ["MEDIÇÕES E PLEITOS: nova aba por obra no Comercial e na Engenharia, que lançam. Montagem, Planejamento, Logística e Administração consultam.", "Medição: tipo (fabricação, entrega, montagem, marco ou extra), corte, valor, glosa com motivo, retenção, desconto do adiantamento, valor líquido, situação, nota fiscal e pagamento.", "Medição: o botão Sugerir calcula o m³ e o valor a partir do que a obra já produziu, enviou ou montou, com o preço do m³ e a porcentagem de cada etapa.", "Pleito: motivo, data do fato, prazo para notificar o cliente (calculado pelo contrato), valor e dias pedidos e aprovados, aditivo e os dias de RDO que servem de prova.", "Resumo da obra: contratado mais aditivos, medido, a medir, recebido, retenção a receber, adiantamento a descontar e pleitos abertos. Também há o Excel.", "Alertas no alto da aba: prazo de notificar pleito chegando ou vencido, medição sem resposta do cliente, pagamento atrasado e medido acima do contratado. As datas também aparecem no Calendário.", "Férias e baixada › Controle da folha: o perfil Administrativo volta a salvar e excluir os períodos (antes aparecia \"Aqui é só para ver\").", "MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
     "Quando a internet volta, o que estava guardado vai sozinho para o servidor (ou pelo botão Enviar agora). Se outra pessoa mudou o mesmo registro nesse meio tempo, o programa pergunta qual fica antes de enviar: o do servidor ou o do aparelho.",
     "As outras telas precisam de internet e avisam quando ela falta. Ao Sair com envios guardados, o programa avisa antes.",

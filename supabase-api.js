@@ -2327,6 +2327,7 @@
         fotos: dd.fotos || { enviados: false, naoSeAplica: false, pendentes: false },
         observacoesGerais: dd.observacoesGerais || "",
         fiscalizacaoCliente: dd.fiscalizacaoCliente || "",
+        assinaturaCliente: dd.assinaturaCliente || {},
         fotosOcorrencias,
         auto: {
           externosDia,
@@ -2383,11 +2384,19 @@
       const atividades = (body.atividades || []).filter(a => a.frente || a.descricao);
       const ocorrencias = (body.ocorrencias || []).filter(o => o.descricao || o.acao);
       const pendencias = (body.pendencias || []).filter(p => p.atividade || p.responsavel);
+      // assinatura do cliente na tela (assinatura.js): só fica com imagem se nome, CPF e função estiverem certos
+      const ac = body.assinaturaCliente || {};
+      const assinaturaCliente = { nome: txt(ac.nome) || "", cpf: asDigitos(ac.cpf).slice(0, 11), funcao: txt(ac.funcao) || "" };
+      if (ac.img) {
+        if (!asImgOk(ac.img) || asFalta(assinaturaCliente) || isNaN(Date.parse(ac.em))) throw new Error("Assinatura do cliente inválida: confira nome, CPF e função e assine de novo.");
+        Object.assign(assinaturaCliente, { img: ac.img, em: new Date(ac.em).toISOString() });
+      }
       const dados = {
         pessoas, pecas, equipamentos, atividades, ocorrencias, pendencias,
         fotos: body.fotos || {},
         observacoesGerais: txt(body.observacoesGerais) || "",
         fiscalizacaoCliente: txt(body.fiscalizacaoCliente) || "",
+        assinaturaCliente,
       };
       const perf = await meuPerfil();
       chk(await sb.from("montagem_rdo").upsert({
@@ -2415,6 +2424,11 @@
 
     if (acao === "salvarFotoMontagemRDO") {
       const [d, obra, ocId, foto] = args;
+      if (!obra || !ocId || !(_RDA_JPG.test(foto) || mfOk(foto))) throw new Error("Foto inválida. Tente tirar de novo.");
+      if (ocId === MF_OC) { // fotos do RDO (montagem-fotos.js): no máximo MF_MAX por dia e obra
+        const ja = chk(await sb.from("montagem_rdo_fotos").select("id").eq("data", d).eq("obra", obra).eq("ocorrencia", MF_OC));
+        if (ja.length >= MF_MAX) throw new Error(`Este RDO já tem ${MF_MAX} fotos, o máximo.`);
+      }
       const id = uid("mrf");
       chk(await sb.from("montagem_rdo_fotos").insert({ id, data: d, obra, ocorrencia: ocId, foto }));
       return id;

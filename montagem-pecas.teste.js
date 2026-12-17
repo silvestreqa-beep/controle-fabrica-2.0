@@ -11,9 +11,20 @@ const un = mpSituacao(4, [
   { data: "2026-12-03", n: 4, marcas: ["Resolvida", "Montada"] },
   { data: "2026-12-03", n: 2, marcas: ["Reprovada"], motivo: "furo fora" },
 ]);
-assert.deepStrictEqual(mpContar(un), { Recebida: 1, Montada: 4, Solidarizada: 1, Acabamento: 0, Reprovada: 1 });
+assert.deepStrictEqual(mpContar(un), { Recebida: 1, Montada: 4, Solidarizada: 1, Acabamento: 0, Reprovada: 1, Devolvida: 0 });
 assert.strictEqual(un[3].m.Montada, "2026-12-03");
 assert.strictEqual(un[1].rep.motivo, "furo fora");
+// reparada tira a reprovação; devolvida volta para a fábrica (zera as etapas) até ser recebida de novo
+const dv = mpSituacao(2, [
+  { data: "2026-12-01", n: 1, marcas: ["Recebida", "Montada"] },
+  { data: "2026-12-01", n: 2, marcas: ["Recebida", "Reprovada"], motivo: "trinca" },
+  { data: "2026-12-02", n: 1, marcas: ["Reparada"] },
+  { data: "2026-12-02", n: 2, marcas: ["Devolvida"], motivo: "trinca grande" },
+]);
+assert.deepStrictEqual(mpContar(dv), { Recebida: 1, Montada: 1, Solidarizada: 0, Acabamento: 0, Reprovada: 0, Devolvida: 1 });
+assert.strictEqual(dv[1].dev.motivo, "trinca grande");
+const dv2 = mpSituacao(2, [{ data: "2026-12-01", n: 2, marcas: ["Recebida", "Devolvida"], motivo: "x" }, { data: "2026-12-09", n: 2, marcas: ["Recebida"] }]);
+assert.deepStrictEqual([dv2[1].dev, dv2[1].m.Recebida], [null, "2026-12-09"]);
 // RDO antigo com mais montadas que o cadastro cria unidades a mais
 assert.strictEqual(mpSituacao(1, [{ data: "2026-12-01", qtd: 2 }]).length, 2);
 

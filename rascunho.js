@@ -183,14 +183,25 @@ function rascRdo(orig) {
   };
   const ativ = area(r.atividades, "Uma atividade por linha"), ocor = area(r.ocorrencias, "Uma ocorrência por linha"), pend = area(r.pendencias, "Uma pendência por linha"), obs = area(r.observacoesGerais, "");
   const erro = h("p", { className: "lgerro", role: "alert" });
-  const salvar = () => {
+  const valores = () => ({ autor: autor.value.trim(), data: data.value, obra: obra.value.trim().toUpperCase(), responsavel: resp.value.trim() || autor.value.trim(),
+    climaManha: cm.value, climaTarde: ct.value, atividades: ativ.value, ocorrencias: ocor.value, pendencias: pend.value, observacoesGerais: obs.value, pecas: w.pecas, paradas: w.ocorrencias });
+  // assinatura do cliente: vale para o que estava preenchido quando ele assinou (ass.ref)
+  const ass = structuredClone(r.assinaturaCliente || {}), secAss = h("div");
+  const rdoAss = () => secAss.replaceChildren(asBloco(ass, {
+    resumo: `Confirmo o RDO da Montagem de ${obra.value || "—"}, ${br(data.value)}: ${rascPlural(w.pecas.length, "peça", "peças")}, ${mpNum(w.ocorrencias.reduce((t, o) => t + (Number(o.impactoHoras) || 0), 0))} h paradas.`,
+    assinar: img => { Object.assign(ass, { img, em: new Date().toISOString(), ref: asImpressao(valores()) }); rdoAss(); },
+    apagar: () => { delete ass.img; delete ass.em; delete ass.ref; rdoAss(); } }));
+  const salvar = async () => {
     if (autor.value.trim().split(/\s+/).length < 2) return (erro.textContent = "Escreva seu nome e sobrenome: quem revisar precisa saber quem preencheu.");
     if (!data.value || !obra.value.trim()) return (erro.textContent = "Escolha a data e a obra.");
     const semMotivo = mpFaltaMotivo(w);
-    if (semMotivo.length) return (erro.textContent = `Diga o motivo da reprovação de ${mpRot(semMotivo[0])}.`);
+    if (semMotivo.length) return (erro.textContent = `Diga o motivo da reprovação ou devolução de ${mpRot(semMotivo[0])}.`);
     if (w.ocorrencias.some(o => Number(o.impactoHoras) > 0 && (o.pessoasParadas === "" || o.pessoasParadas == null))) return (erro.textContent = "Diga quantas pessoas ficaram paradas em cada impedimento.");
-    rascSalvar({ ...r, autor: autor.value.trim(), data: data.value, obra: obra.value.trim().toUpperCase(), responsavel: resp.value.trim() || autor.value.trim(),
-      climaManha: cm.value, climaTarde: ct.value, atividades: ativ.value, ocorrencias: ocor.value, pendencias: pend.value, observacoesGerais: obs.value, pecas: w.pecas, paradas: w.ocorrencias });
+    if (ass.img && ass.ref !== asImpressao(valores())) {
+      if (!(await confirmar(`${ass.nome} já assinou. O RDO mudou depois disso: salvar apaga a assinatura, e ele precisa assinar de novo. Salvar?`))) return;
+      delete ass.img; delete ass.em; delete ass.ref;
+    }
+    rascSalvar({ ...r, ...valores(), assinaturaCliente: ass });
     d.close(); flutuar("Rascunho guardado neste aparelho", "Para enviar, entre com internet e revise.", "", null, 6000);
   };
   const d = rascJanela("Montagem · RDO · rascunho",
@@ -199,9 +210,10 @@ function rascRdo(orig) {
     h("h4", { className: "rascgrupo" }, "Peças do dia"), secPecas,
     h("h4", { className: "rascgrupo" }, "Impedimentos com hora parada"), h("p", { className: "dica" }, "Homem-hora = horas paradas × pessoas paradas. Soma na Apropriação e, se for do cliente, vira sugestão de pleito."), secPar,
     rascCampo("Atividades do dia", ativ), rascCampo("Outras ocorrências (sem hora parada)", ocor), rascCampo("Pendências", pend), rascCampo("Observações gerais", obs),
+    h("h4", { className: "rascgrupo" }, "Assinatura do cliente"), h("p", { className: "dica" }, "Assine por último: se o RDO mudar depois, a assinatura é apagada."), secAss,
     h("p", { className: "dica" }, "Equipe, equipamentos e fotos são lançados depois, no RDO completo, já com internet."),
     rascRodape(erro, salvar, orig.id && (() => { rascExcluir(r); d.close(); })));
-  rascSemPerder(d); redesenhar();
+  rascSemPerder(d); redesenhar(); rdoAss();
 }
 
 // ---- depois de entrar: revisar e enviar ----
@@ -237,7 +249,8 @@ async function rascEnviarRdo(r) {
       ...rascLinhas(r.ocorrencias).map(descricao => ({ id: lgOcId(), tipo: "Outros", descricao, acao: "", impactoHoras: 0 }))],
     pendencias: rascLinhas(r.pendencias).map(atividade => ({ atividade, responsavel: "", prazo: "", prioridade: "média" })),
     fotos: { enviados: false, naoSeAplica: false, pendentes: false },
-    observacoesGerais: [r.observacoesGerais.trim(), `(Rascunho preenchido sem internet por ${r.autor} em ${offDataHora(r.em)}.)`].filter(Boolean).join("\n"), fiscalizacaoCliente: "",
+    observacoesGerais: [r.observacoesGerais.trim(), `(Rascunho preenchido sem internet por ${r.autor} em ${offDataHora(r.em)}.)`].filter(Boolean).join("\n"),
+    fiscalizacaoCliente: (r.assinaturaCliente || {}).nome || "", assinaturaCliente: (({ ref, ...a }) => a)(r.assinaturaCliente || {}),
   };
   rascParaFila("salvarMontagemRDO", r.data + "|" + r.obra, item => { item.base = null; item.local = { ...body, data: r.data, obra: r.obra }; }); // base nula: RDO que já existe pede escolha
   return true;
