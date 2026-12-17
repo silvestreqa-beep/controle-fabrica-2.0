@@ -19,7 +19,7 @@ function svAplicar() {
   if (!administrativo()) return;
   const ler = !svEdita(modAtual); document.body.classList.toggle("sover", ler);
   if (!ler) return;
-  const telas = [...document.querySelectorAll("#app > section")].filter(s => !/^(inicio|senha|usuarios|adm)/.test(s.id) && !svEdita(s.id));
+  const telas = [...document.querySelectorAll("#app > section")].filter(s => !/^(inicio|senha|usuarios|adm)/.test(s.id) && s.id !== "administracao" && !(coordAdm() && /^fin/.test(s.id))); // telas do Financeiro: section#fin…
   telas.forEach(s => {
     s.querySelectorAll("button").forEach(b => { if (SV_BOTAO.test(b.textContent)) b.classList.add("svfora"); else if (b.textContent === "Editar") b.textContent = "Ver"; });
     s.querySelectorAll(SV_IDS).forEach(e => e.classList.add("svfora"));
