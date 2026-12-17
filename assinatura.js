@@ -48,7 +48,7 @@ function asQuadro(a, resumo, pronto) {
   const d = h("dialog", { className: "pergunta asdlg", "aria-label": "Assinatura" },
     h("h3", {}, "Assinatura de " + a.nome.trim()),
     h("p", { className: "dica" }, `CPF ${asCpfFmt(a.cpf)} · ${a.funcao.trim()}. ${resumo}`),
-    cv, h("p", { className: "dica asdica" }, "Assine com o dedo dentro do quadro. Se o celular deitar, o quadro fica maior."), erro,
+    cv, h("p", { className: "dica asdica" }, "Assine com o dedo dentro do quadro. Com o celular deitado, o quadro fica mais largo."), erro,
     h("div", { className: "barra" },
       h("button", { type: "button", onclick: () => {
         if (tracos.reduce((s, t) => s + t.length, 0) < 8) return (erro.textContent = "Assine dentro do quadro antes de confirmar.");
