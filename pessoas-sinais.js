@@ -81,22 +81,34 @@ function psAbrir(nome) {
 
 // ---- rolagem horizontal sempre visível ----
 // A barra de verdade fica no fim da tabela ou do quadro. Enquanto esse fim está abaixo da tela, uma barra igual fica presa no rodapé da janela.
+// Vale para toda lista larga do app, inclusive as montadas depois (abas, filtros): as caixas são procuradas de novo a cada mudança.
+const PS_CAIXAS = "#app .rolagem, #eqquadro, #qlilista, #dsaida, #lrsaida";
 function psLigarBarra() {
-  const caixas = [...document.querySelectorAll("#app .rolagem, #eqquadro, #qlilista, #dsaida, #lrsaida")];
   const miolo = h("div"), barra = h("div", { id: "barrah", tabIndex: -1, ariaHidden: "true" }, miolo);
-  let alvo = null;
+  let alvo = null, pedido = 0;
+  // a lista cujo fim (com a barra de verdade) está abaixo da tela; a de cima ganha
+  const achar = baixo => [...document.querySelectorAll(PS_CAIXAS)].find(c => {
+    if (!c.offsetParent || c.scrollWidth <= c.clientWidth + 1 || getComputedStyle(c).overflowX === "visible") return false;
+    const r = c.getBoundingClientRect(); return r.top < baixo - 80 && r.bottom > baixo;
+  }) || null;
   const posicionar = () => {
-    alvo = caixas.find(c => c.offsetParent && c.scrollWidth > c.clientWidth + 1 && getComputedStyle(c).overflowX !== "visible") || null;
-    const r = alvo && alvo.getBoundingClientRect(), mostra = !!r && r.top < innerHeight - 80 && r.bottom > innerHeight;
-    barra.classList.toggle("on", mostra); document.body.classList.toggle("combarrah", mostra);
-    if (!mostra) return;
-    barra.style.left = r.left + "px"; barra.style.width = r.width + "px"; miolo.style.width = alvo.scrollWidth - alvo.clientWidth + barra.clientWidth + "px";
+    pedido = 0;
+    const rodape = $("#apsalvar.pendente"), baixo = innerHeight - (rodape ? rodape.offsetHeight : 0); // não fica atrás da barra "Salvar" do Apontamento
+    alvo = achar(baixo);
+    barra.classList.toggle("on", !!alvo); document.body.classList.toggle("combarrah", !!alvo);
+    if (!alvo) return;
+    const r = alvo.getBoundingClientRect();
+    barra.style.bottom = innerHeight - baixo + "px"; barra.style.left = r.left + "px"; barra.style.width = r.width + "px";
+    miolo.style.width = alvo.scrollWidth - alvo.clientWidth + barra.clientWidth + "px";
     barra.scrollLeft = alvo.scrollLeft;
   };
+  const pedir = () => { if (!pedido) pedido = requestAnimationFrame(posicionar); };
   barra.onscroll = () => { if (alvo && Math.abs(alvo.scrollLeft - barra.scrollLeft) > 1) alvo.scrollLeft = barra.scrollLeft; };
-  const ro = new ResizeObserver(posicionar);
-  caixas.forEach(c => { ro.observe(c); if (c.firstElementChild) ro.observe(c.firstElementChild); c.addEventListener("scroll", () => { if (c === alvo && Math.abs(barra.scrollLeft - c.scrollLeft) > 1) barra.scrollLeft = c.scrollLeft; }, { passive: true }); });
-  new MutationObserver(posicionar).observe($("#eqquadro"), { childList: true }); // colunas novas mudam a largura sem mudar o tamanho da caixa
-  addEventListener("scroll", posicionar, { passive: true }); addEventListener("resize", posicionar);
+  // rolagem de qualquer caixa (captura: scroll não sobe) e da página
+  document.addEventListener("scroll", e => {
+    if (e.target === alvo) { if (Math.abs(barra.scrollLeft - alvo.scrollLeft) > 1) barra.scrollLeft = alvo.scrollLeft; } else if (e.target !== barra) pedir();
+  }, { capture: true, passive: true });
+  addEventListener("resize", pedir);
+  new MutationObserver(pedir).observe($("#app"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
   document.body.append(barra);
 }

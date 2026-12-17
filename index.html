@@ -1162,6 +1162,11 @@ tbody tr:hover > td { background: color-mix(in srgb, var(--cor-claro) 55%, #fff)
 /* diálogos */
 dialog { border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 18px 50px #0f172a40; color: var(--tinta); }
 dialog::backdrop { background: #0f172a73; }
+/* X de fechar (janelas.js): preso no canto mesmo quando a janela rola */
+dialog > .dlgx { float: right; position: sticky; top: -4px; z-index: 2; margin: -10px -10px 4px 8px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: #fffffff0; color: var(--tinta); font-size: 26px; line-height: 1; cursor: pointer; box-shadow: none; min-height: 0; }
+dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { outline: 2px solid var(--marca, #b91c1c); outline-offset: 1px; }
+@media print { dialog > .dlgx { display: none; } }
 
 /* tela inicial: cartões maiores e grade que usa a largura */
 #inicio h2 { font-family: var(--f-din); font-weight: 600; letter-spacing: .01em; color: var(--tinta); }
@@ -2515,7 +2520,8 @@ dialog::backdrop { background: #0f172a73; }
 <script src="avisos.js?v=v2.141226-2"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.151226-2"></script>
-<script src="pessoas-sinais.js?v=v2.161226-1"></script>
+<script src="pessoas-sinais.js?v=v2.171226-1"></script>
+<script src="janelas.js?v=v2.171226-1"></script>
 <script src="supabase-api.js?v=v2.161226-2"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
@@ -8254,8 +8260,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v2.161226-1";
+const VERSAO = "v2.171226-1";
 const NOVIDADES = [
+  ["v2.171226-1", "17/12/2026", ["JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
   ["v2.161226-1", "16/12/2026", ["MEDIÇÕES E PLEITOS: nova aba por obra no Comercial e na Engenharia, que lançam. Montagem, Planejamento, Logística e Administração consultam.", "Medição: tipo (fabricação, entrega, montagem, marco ou extra), corte, valor, glosa com motivo, retenção, desconto do adiantamento, valor líquido, situação, nota fiscal e pagamento.", "Medição: o botão Sugerir calcula o m³ e o valor a partir do que a obra já produziu, enviou ou montou, com o preço do m³ e a porcentagem de cada etapa.", "Pleito: motivo, data do fato, prazo para notificar o cliente (calculado pelo contrato), valor e dias pedidos e aprovados, aditivo e os dias de RDO que servem de prova.", "Resumo da obra: contratado mais aditivos, medido, a medir, recebido, retenção a receber, adiantamento a descontar e pleitos abertos. Também há o Excel.", "Alertas no alto da aba: prazo de notificar pleito chegando ou vencido, medição sem resposta do cliente, pagamento atrasado e medido acima do contratado. As datas também aparecem no Calendário.", "Férias e baixada › Controle da folha: o perfil Administrativo volta a salvar e excluir os períodos (antes aparecia \"Aqui é só para ver\").", "MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
     "Quando a internet volta, o que estava guardado vai sozinho para o servidor (ou pelo botão Enviar agora). Se outra pessoa mudou o mesmo registro nesse meio tempo, o programa pergunta qual fica antes de enviar: o do servidor ou o do aparelho.",
     "As outras telas precisam de internet e avisam quando ela falta. Ao Sair com envios guardados, o programa avisa antes.",
