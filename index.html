@@ -1088,6 +1088,14 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
 .segddspessoa.falta span{color:#b91c1c;text-decoration:line-through}.segddsfotobox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.segddsfoto{display:block;max-width:100%;max-height:220px;border-radius:8px;flex-basis:100%;object-fit:contain}
 #offbarra{position:fixed;left:0;right:0;bottom:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#b45309;color:#fff;padding:8px 14px;font-size:14px;box-shadow:0 -2px 8px rgba(0,0,0,.25)}
 #offbarra button{font-size:14px;font-weight:600;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#b45309;cursor:pointer}
+.rascentrada{max-width:360px;margin:14px auto 0;text-align:center}.rascentrada button{width:100%}.rascentrada small{display:block;margin-top:6px;color:var(--aco)}
+.rascdlg{width:min(96vw,720px);max-width:min(96vw,720px);max-height:92vh;overflow:auto}.rascdlg h3{margin:0 0 8px}
+.rasccampos{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin:8px 0}.rasccampo{display:flex;flex-direction:column;gap:3px;flex:1 1 180px;font-size:14px}.rascdlg>.rasccampo{margin:8px 0}
+.rasccampo :is(textarea,select,input){width:100%;min-width:0;max-width:100%;box-sizing:border-box}.rasccampo textarea{font:inherit}.rasccampo{min-width:0}
+.rascpessoas{border:1px solid var(--borda);border-radius:8px;max-height:52vh;overflow:auto;margin:8px 0}
+.rascl{display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,130px) minmax(84px,130px);gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--borda)}.rascl small{display:block;color:var(--aco);font-size:12px}
+.rasccab{position:sticky;top:0;background:#f3f5f7;font-weight:700;font-size:13px;z-index:1}
+.rasclista{list-style:none;padding:0;margin:8px 0}.rasclista li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--borda)}.rasclista li>span{flex:1}.rasclista small{display:block;color:var(--aco)}
 .offdlg{max-width:560px}.offdlg h3{margin:0 0 8px}.offconf{border:1px solid #d0d7de;border-radius:10px;margin:10px 0;padding:8px 10px}.offconf legend{font-weight:700;padding:0 4px}
 .offopc{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}.offopc input{width:20px;height:20px;margin-top:2px;flex:none}.offopc span{display:flex;flex-direction:column}.offopc small{color:#555}.offerro{color:#b91c1c;min-height:1em;margin:4px 0}
 #versaobanner button{font-size:14px;font-weight:600;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#1f6feb;cursor:pointer}
@@ -1385,6 +1393,8 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <label>Senha <input id="lsenha" type="password" autocomplete="current-password" required></label>
     <button>Entrar</button>
   </form>
+  <div class="rascentrada"><button type="button" class="sec" id="brasc">📝 Preencher sem internet (rascunho)</button>
+    <small>Sem sinal no campo? Preencha o apontamento ou o RDO sem entrar. Envia depois, quando alguém entrar com internet.</small></div>
   <form class="form" id="fprimeiro" hidden>
     <b>Primeiro acesso — criar administrador</b>
     <label>Usuário <input id="puusuario" autocomplete="username" autocapitalize="none" required></label>
@@ -2524,6 +2534,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="atividade.js?v=v2.151226-2"></script>
 <script src="pessoas-sinais.js?v=v2.171226-1"></script>
 <script src="janelas.js?v=v2.171226-1"></script>
+<script src="rascunho.js?v=v2.171226-1"></script>
 <script src="supabase-api.js?v=v2.161226-2"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
@@ -2736,7 +2747,7 @@ async function mostrarApp() {
     window.sbApi("possoCaixa").then(pode => { if (eu !== dono) return; eu.caixa = pode; document.querySelector('.modcard[data-modulo="administracao"]').hidden = !pode; montarDock(); }).catch(() => {});
   }
   if (!visitante()) egCarregar().catch(() => {}); // sem rede: só faltam as sugestões de empresa
-  avEntrar(); calEntrar();
+  avEntrar(); calEntrar(); rascAoEntrar();
   segAplicarMes(); if (moduloPermitido("seguranca")) segMarcarCartao(); // sem await: o selo entra quando os dados chegam
   if (admin() || visitante()) atvCarregar(); // sem await: os cartões já estão na tela, o painel entra quando os dados chegam
 }
@@ -8264,7 +8275,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.171226-1";
 const NOVIDADES = [
-  ["v2.171226-1", "17/12/2026", ["JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
+  ["v2.171226-1", "17/12/2026", ["JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, o botão \"Preencher sem internet (rascunho)\" deixa preencher o apontamento do dia e o RDO da Montagem sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
   ["v2.161226-1", "16/12/2026", ["MEDIÇÕES E PLEITOS: nova aba por obra no Comercial e na Engenharia, que lançam. Montagem, Planejamento, Logística e Administração consultam.", "Medição: tipo (fabricação, entrega, montagem, marco ou extra), corte, valor, glosa com motivo, retenção, desconto do adiantamento, valor líquido, situação, nota fiscal e pagamento.", "Medição: o botão Sugerir calcula o m³ e o valor a partir do que a obra já produziu, enviou ou montou, com o preço do m³ e a porcentagem de cada etapa.", "Pleito: motivo, data do fato, prazo para notificar o cliente (calculado pelo contrato), valor e dias pedidos e aprovados, aditivo e os dias de RDO que servem de prova.", "Resumo da obra: contratado mais aditivos, medido, a medir, recebido, retenção a receber, adiantamento a descontar e pleitos abertos. Também há o Excel.", "Alertas no alto da aba: prazo de notificar pleito chegando ou vencido, medição sem resposta do cliente, pagamento atrasado e medido acima do contratado. As datas também aparecem no Calendário.", "Férias e baixada › Controle da folha: o perfil Administrativo volta a salvar e excluir os períodos (antes aparecia \"Aqui é só para ver\").", "MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
     "Quando a internet volta, o que estava guardado vai sozinho para o servidor (ou pelo botão Enviar agora). Se outra pessoa mudou o mesmo registro nesse meio tempo, o programa pergunta qual fica antes de enviar: o do servidor ou o do aparelho.",
     "As outras telas precisam de internet e avisam quando ela falta. Ao Sair com envios guardados, o programa avisa antes.",

@@ -201,6 +201,7 @@ async function offApi(acao, args, chamar) {
   try {
     const dados = await offComPrazo(chamar, offSemRede ? OFF_PRAZO_SEM_REDE : OFF_PRAZO_LER);
     offGuardar(chave, dados); offRedeVoltou();
+    if (acao === "getCadastros") rascGuardarBase(dados); // dados básicos do aparelho, para o rascunho sem login (rascunho.js)
     return offSobrepor(acao, args, dados);
   } catch (e) {
     if (!offRede(e)) throw e;
@@ -281,11 +282,14 @@ function offResolver(rotulo, conflitos) {
       return h("fieldset", { className: "offconf" }, h("legend", {}, c.titulo), opc("servidor", "Manter o que está no servidor", c.servidor), opc("aparelho", "Enviar o deste aparelho", c.aparelho));
     });
     const erro = h("p", { className: "offerro" });
+    const todos = valor => () => escolhas.forEach(f => { f.querySelector(`input[value="${valor}"]`).checked = true; });
+    const atalhos = conflitos.length > 1 ? [h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: todos("servidor") }, "Manter tudo do servidor"),
+      h("button", { type: "button", className: "sec", onclick: todos("aparelho") }, "Enviar tudo deste aparelho"))] : [];
     const enviar = h("button", { type: "button" }, "Enviar"), depois = h("button", { type: "button", className: "sec" }, "Decidir depois");
     const d = h("dialog", { className: "pergunta offdlg" },
       h("h3", {}, "Conferir antes de enviar: " + rotulo),
       h("p", {}, conflitos.length === 1 ? "Enquanto você estava sem internet, outra pessoa mudou o mesmo registro. Escolha qual fica." : `Enquanto você estava sem internet, outra pessoa mudou ${conflitos.length} registros que você também mudou. Escolha qual fica em cada um.`),
-      ...escolhas, erro, h("div", { className: "barra" }, enviar, depois));
+      ...atalhos, ...escolhas, erro, h("div", { className: "barra" }, enviar, depois));
     const fim = v => { d.close(); d.remove(); ok(v); };
     enviar.onclick = () => {
       const marcadas = escolhas.map(f => f.querySelector("input:checked"));
