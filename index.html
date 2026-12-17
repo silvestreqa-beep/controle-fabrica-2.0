@@ -1083,6 +1083,7 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   #cmkolista .cmlinha input[type=checkbox] { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; }
   .cmsec { border: 1px solid #d9d2c5; border-radius: 10px; padding: 8px; margin: 8px 0; display: grid; gap: 6px; }
   .cmsec { min-width: 0; }
+  #cmform > .barra:first-child { position: sticky; top: -1px; z-index: 3; background: #fff; padding: 6px 0; } /* Desfazer sempre à vista */
   #cmunitinfo { grid-column: 1 / -1; margin: 0; } #cmunitinfo:empty { display: none; }
   .cmcli { display: flex; gap: 6px; align-items: flex-end; min-width: 0; } .cmcli > label { flex: 1; min-width: 0; } .cmcli > button { min-height: 44px; white-space: nowrap; }
   .cmsechead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; }
@@ -2485,7 +2486,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <div class="lgfgrade" id="cmlista"></div>
   <dialog id="cmdlg" class="pergunta" style="max-width:min(96vw,920px)">
     <form id="cmform">
-      <div class="barra"><b id="cmtitulo">Proposta</b><button type="button" id="cmimprimir">Visualizar impressão</button></div>
+      <div class="barra"><b id="cmtitulo">Proposta</b><button type="button" id="cmimprimir">Visualizar impressão</button><button type="button" class="sec" id="cmdesfazer" disabled title="Volta a última alteração (até 10)">↶ Desfazer</button></div>
       <p class="dica" id="cmemissao"></p>
       <div class="lgcampos" id="cmcampos"></div>
       <div class="cmescopos" id="cmescopobox"></div>
@@ -6826,6 +6827,7 @@ async function cmAbrirProposta(p, valores) {
   $("#cmcampos [data-c='VALOR_UNITARIO']")?.closest("label")?.after(cmUnitInfoEl); // a conta aparece junto dos campos de preço
   cmAtualizarPrazoInfo(); cmAtualizarUnitInfo();
   cmEditarSecoes(cmSecoesDe(base));
+  cmPassos = []; cmFoto = cmFotografar(); cmBotaoDesfazer(); // cada proposta aberta começa sem histórico
   $("#cmmotivo").value = ""; $("#cmerro").textContent = "";
   $("#cmaprova").hidden = !(p && p.STATUS === "EM ABERTO");
   cmExtra(p);
@@ -6982,6 +6984,33 @@ $("#cmvisfechar").onclick = () => $("#cmvis").close();
 
 // Editor das seções: texto, lista (um item por linha) ou tabela editável; tudo em cmSecoes, enviado como JSON
 let cmSecoes = [];
+// DESFAZER: guarda até 10 fotos da proposta (campos, escopo e seções); uma foto por alteração concluída (sair do campo, clicar num botão)
+const CM_PASSOS_MAX = 10;
+let cmPassos = [], cmFoto = "";
+const cmFotografar = () => JSON.stringify({ ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel, SECOES: cmSecoes });
+const cmBotaoDesfazer = () => { $("#cmdesfazer").disabled = !cmPassos.length; $("#cmdesfazer").textContent = "↶ Desfazer" + (cmPassos.length ? " (" + cmPassos.length + ")" : ""); };
+function cmRegistrarPasso() {
+  if (!$("#cmdlg").open) return;
+  const agora = cmFotografar();
+  if (agora === cmFoto) return;
+  cmPassos = [...cmPassos, cmFoto].slice(-CM_PASSOS_MAX); cmFoto = agora; cmBotaoDesfazer();
+}
+function cmDesfazer() {
+  if (!cmPassos.length) return;
+  const b = JSON.parse(cmPassos[cmPassos.length - 1]);
+  cmPassos = cmPassos.slice(0, -1);
+  $("#cmcampos").replaceChildren(...CM_CAMPOS.propostas.map(c => cmCampo(c, b[c[0]])));
+  cmDesenharEscopoBox(cmEscoposDe(b));
+  $("#cmcampos [data-c='VALOR_UNITARIO']")?.closest("label")?.after(cmUnitInfoEl);
+  cmAtualizarPrazoInfo(); cmAtualizarUnitInfo();
+  cmEditarSecoes(cmSecoesDe(b));
+  cmFoto = cmFotografar(); cmBotaoDesfazer();
+  aviso("Alteração desfeita." + (cmPassos.length ? " Ainda dá para desfazer " + cmPassos.length + "." : ""));
+}
+$("#cmdesfazer").onclick = cmDesfazer;
+$("#cmform").addEventListener("change", cmRegistrarPasso);
+$("#cmform").addEventListener("click", e => { if (e.target.closest("button") && e.target.id !== "cmdesfazer") setTimeout(cmRegistrarPasso); }); // depois do botão agir
+$("#cmform").addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "z" && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); cmDesfazer(); } });
 function cmEditarSecoes(nova) { cmSecoes = nova; cmDesenharSecoes(); }
 function cmAtualizarSecao(i, mudanca) { cmSecoes = cmSecoes.map((s, j) => (j === i ? { ...s, ...mudanca } : s)); }
 function cmEditarTabela(i, fn) { cmSecoes = cmSecoes.map((s, j) => (j === i ? fn(s) : s)); }
