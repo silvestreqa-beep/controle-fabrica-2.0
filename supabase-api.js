@@ -2234,20 +2234,23 @@
         if (!e.volUnit && Number(pi.m3_un) > 0) e.volUnit = Number(pi.m3_un);
         if (!e.qtdProd && Number(pi.qtd) > 0) e.qtdPlan = (e.qtdPlan || 0) + Number(pi.qtd);
       });
-      (rdosObra || []).forEach(r => {
+      // marcas de cada unidade (recebida, montada…) somadas de todos os RDOs da obra, em ordem de data: montagem-pecas.js
+      const regs = new Map();
+      [...(rdosObra || [])].sort((a, b) => iso(a.data).localeCompare(iso(b.data))).forEach(r => {
         const dt = iso(r.data);
         if (dataAtualExcluir && dt === dataAtualExcluir) return;
         ((r.dados && r.dados.pecas) || []).forEach(pc => {
           const e = getEntry(pc.nomePeca, pc.etapa || "");
-          e.jaMontada += Number(pc.qtd) || 0;
           if (!e.volUnit && Number(pc.volUnit) > 0) e.volUnit = Number(pc.volUnit);
           if (dt > e.ultimoRdo) e.ultimoRdo = dt;
+          if (!regs.has(e.key)) regs.set(e.key, []);
+          regs.get(e.key).push({ data: dt, n: pc.n, marcas: pc.marcas, qtd: pc.qtd, motivo: pc.motivo });
         });
       });
-      return [...mapa.values()].map(e => ({
-        ...e,
-        saldo: Math.max(0, (e.qtdProd || e.qtdPlan || 0) - e.jaMontada),
-      })).sort((a, b) => a.nomePeca.localeCompare(b.nomePeca, "pt-BR", { numeric: true }));
+      return [...mapa.values()].map(e => {
+        const unidades = mpSituacao(e.qtdProd || e.qtdPlan || 0, regs.get(e.key) || []), cont = mpContar(unidades);
+        return { ...e, unidades, cont, jaMontada: cont.Montada, saldo: Math.max(0, (e.qtdProd || e.qtdPlan || 0) - cont.Montada) };
+      }).sort((a, b) => a.nomePeca.localeCompare(b.nomePeca, "pt-BR", { numeric: true }));
     };
 
     if (acao === "getMontagemRDO") {
@@ -2359,6 +2362,10 @@
           volTotal: Number(p.volTotal ?? (qtd * volUnit)) || 0,
           status: txt(p.status) || "Montada",
           obs: txt(p.obs) || "",
+          ...(Array.isArray(p.marcas) ? { // peça lançada uma a uma (montagem-pecas.js)
+            uid: txt(p.uid) || "", n: Number(p.n) || 1, marcas: p.marcas.filter(m => MP_MARCAS.includes(m)),
+            motivo: txt(p.motivo) || "", ...(p.ocId ? { ocId: txt(p.ocId) } : {}),
+          } : {}),
         };
       });
       const equipamentos = (body.equipamentos || []).filter(e => e.nome || e.veiculoId).map(e => ({
@@ -2430,6 +2437,10 @@
       return { obra, lista };
     }
 
+    if (acao === "getMontagemParadas") { // horas paradas de toda a obra (sugestão de pleito em Medições e pleitos)
+      return mpParadas(chk(await sb.from("montagem_rdo").select("data,obra,dados").eq("obra", args[0])));
+    }
+
     if (acao === "getMontagemApropriacao") {
       const [de, ate, obraFiltro] = args;
       let qRdo = sb.from("montagem_rdo").select("data,obra,dados").gte("data", de).lte("data", ate).order("data");
@@ -2498,6 +2509,7 @@
         pessoas: [...pesMap.values()].map(p => ({ ...p, obras: [...p.obras].sort().join(", ") })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
         equipamentos: [...eqpMap.values()].sort((a, b) => a.obra.localeCompare(b.obra) || a.nome.localeCompare(b.nome)),
         pecas: [...pecMap.values()].sort((a, b) => a.obra.localeCompare(b.obra) || a.nomePeca.localeCompare(b.nomePeca)),
+        paradas: mpParadas(rdos),
         totalRdos: rdos.length,
       };
     }

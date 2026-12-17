@@ -245,6 +245,26 @@
   .modcard.fin .modicone { background: linear-gradient(145deg, #ef4444, #991b1b); }
   .mtbanner { background: #f3e8ff; border: 1px solid #c4b5fd; border-left: 4px solid #5b21b6; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
   .mtbanner b { color: #4c1d95; }
+  /* peças uma a uma no RDO (montagem-pecas.js) */
+  .mplista { display: grid; gap: 8px; }
+  .mppeca { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; background: #fff; }
+  .mppeca.reprovada { border-color: #fca5a5; background: #fef2f2; }
+  .mppeca > .mpchips, .mppeca > input { grid-column: 1 / -1; }
+  .mptit b { display: block; } .mptit small { color: #52606d; }
+  .mptira { min-width: 40px; min-height: 40px; padding: 0; }
+  .mpchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mpchip { background: #fff; color: #1f2933; border: 1px solid var(--borda); border-radius: 999px; padding: 6px 12px; min-height: 40px; font-weight: 600; }
+  .mpchip[aria-pressed="true"] { background: #5b21b6; border-color: #5b21b6; color: #fff; }
+  .mpchip.ruim[aria-pressed="true"] { background: #b91c1c; border-color: #b91c1c; }
+  .mpdlg { width: min(96vw, 640px); max-height: 92vh; overflow: auto; padding-bottom: 0; }
+  .mpfiltros { display: flex; flex-wrap: wrap; gap: 8px; } .mpfiltros > * { flex: 1 1 150px; min-width: 0; }
+  .mpescolha { list-style: none; margin: 6px 0; padding: 0; border: 1px solid var(--borda); border-radius: 8px; }
+  .mpescolha li + li { border-top: 1px solid var(--borda); }
+  .mpescolha label { display: flex; gap: 10px; align-items: center; padding: 8px 10px; min-height: 44px; }
+  .mpescolha input { width: 20px; height: 20px; flex: none; } .mpescolha span { min-width: 0; } .mpescolha b, .mpescolha small { display: block; } .mpescolha small { color: #52606d; }
+  .mpfora { display: flex; gap: 8px; margin: 8px 0; } .mpfora input { flex: 1; min-width: 0; }
+  .mprodape { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--borda); margin: 8px -16px 0; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  tr.mprep td { background: #fef2f2; }
   .ensel.mt { background: #f3e8ff; color: #5b21b6; }
   /* MÓDULO QUALIDADE */
   #qlpdlg, #qlidlg { width: min(900px, 96vw); max-width: 96vw; max-height: 92vh; overflow: auto; }
@@ -718,7 +738,7 @@ tr.ffclic { cursor: pointer; } tr.ffclic:hover td, tr.ffclic:focus-visible td { 
 }
 /* Segurança do Trabalho (a cor vem do mês: --cor do módulo e --mc da faixa) */
 .modcard .segaviso { position: absolute; top: 16px; right: 16px; background: #b91c1c; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; box-shadow: 0 2px 6px #b91c1c55; }
-.modcard .segmes { margin: 2px 0 0; font-size: 12px; font-weight: 700; color: var(--aco); } .modcard .segmes:empty { display: none; }
+.modcard .segmes { margin: 2px 0 0; font-size: 12px; font-weight: 700; color: #52606d; } .modcard .segmes:empty { display: none; }
 .segmesfaixa { display: flex; gap: 14px; align-items: center; padding: 12px 16px; margin-bottom: 12px; border-radius: 12px; background: var(--mf); border: 1px solid color-mix(in srgb, var(--mc) 35%, #fff); border-left: 8px solid var(--mc); }
 .segmesfaixa b { display: block; font-size: 20px; color: var(--mc); } .segmesfaixa p { margin: 2px 0 0; color: #1f2933; } .segdds { font-size: 14px; margin-top: 4px; } .segdds summary { cursor: pointer; font-weight: 700; color: var(--mc); min-height: 32px; display: flex; align-items: center; } .segdds p { margin: 0; }
 .seglaco { width: 34px; height: 48px; flex: none; }
@@ -1072,6 +1092,7 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
 .medalertas li.ruim button{background:#fef2f2;color:#7f1d1d;border-color:#fca5a5;border-left-color:#b91c1c}
 .medcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:10px 0}.medcard{display:grid;gap:2px;padding:8px 12px;border:1px solid #d0d7de;border-radius:10px;background:#fff}
 .medcard b{font-size:18px;color:var(--mc)}.medcard small{color:#52606d}.medfisico{margin:4px 0 12px}
+.medsugere{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#fef3c7;border:1px solid #fcd34d;border-left:4px solid #b45309;border-radius:8px;padding:10px 12px;margin:0 0 12px}.medsugere b{color:#92400e}.medsugere span{flex:1 1 260px}
 .medtab{width:100%;border-collapse:collapse;font-size:14px}.medtab th,.medtab td{padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}.medtab td.num,.medtab th.num{text-align:right;white-space:nowrap}
 .medtab tfoot td{font-weight:700;border-top:2px solid #cbd2d9}.medtab tr.clicavel{cursor:pointer}.medtab tr.clicavel:hover,.medtab tr.clicavel:focus{background:#f1f5f9;outline:2px solid transparent}.medtab tr.clicavel:focus-visible{outline:2px solid var(--mc)}
 .medselo{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:#e5e7eb;color:#1f2933}.medselo.alerta{background:#fef3c7;color:#78350f}.medselo.bom{background:#dbeafe;color:#1e3a8a}.medselo.pago{background:#dcfce7;color:#14532d}.medselo.ruim{background:#fee2e2;color:#7f1d1d}.medselo.riscado{text-decoration:line-through}
@@ -1088,9 +1109,9 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
 .segddspessoa.falta span{color:#b91c1c;text-decoration:line-through}.segddsfotobox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.segddsfoto{display:block;max-width:100%;max-height:220px;border-radius:8px;flex-basis:100%;object-fit:contain}
 #offbarra{position:fixed;left:0;right:0;bottom:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#b45309;color:#fff;padding:8px 14px;font-size:14px;box-shadow:0 -2px 8px rgba(0,0,0,.25)}
 #offbarra button{font-size:14px;font-weight:600;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#b45309;cursor:pointer}
-.rascentrada{max-width:360px;margin:22px auto 0;padding-top:16px;border-top:1px solid var(--borda)}.rascentrada>small{display:block;margin:2px 0 10px;color:var(--aco)}
-.rascmod{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:10px 12px;text-align:left;background:#fff;color:var(--tinta);border:1px solid var(--borda);border-radius:10px;min-height:56px}
-.rascmod img{width:40px;height:40px;object-fit:contain;flex:none}.rascmod span{flex:1;min-width:0}.rascmod b{display:block}.rascmod small{display:block;color:var(--aco)}
+.rascentrada{max-width:360px;margin:22px auto 0;padding-top:16px;border-top:1px solid var(--borda)}.rascentrada>small{display:block;margin:2px 0 10px;color:#52606d}
+.rascmod{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:10px 12px;text-align:left;background:#fff;color:#1f2933;border:1px solid var(--borda);border-radius:10px;min-height:56px}
+.rascmod img{width:40px;height:40px;object-fit:contain;flex:none}.rascmod span{flex:1;min-width:0}.rascmod b{display:block}.rascmod small{display:block;color:#52606d}
 .rascmod em{font-style:normal;font-size:12px;font-weight:700;background:#fef3c7;color:#92400e;border-radius:999px;padding:3px 8px;white-space:nowrap}
 .rascgrupo{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:15px}.rascgrupo img{width:28px;height:28px;object-fit:contain}
 /* rascunho sem internet (rascunho.js): uma rolagem só, a da janela; o rodapé com Salvar fica preso embaixo */
@@ -1100,11 +1121,11 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
 .rascacoes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.rascacoes button{flex:1 1 140px;padding:8px 10px}
 .rascpessoas{border:1px solid var(--borda);border-radius:8px;margin:8px 0}
 .rascl{display:grid;grid-template-columns:minmax(0,1fr) 140px 140px;gap:6px 8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--borda)}.rascl:last-child{border-bottom:0}
-.rascl b{overflow-wrap:anywhere}.rascl small{display:block;color:var(--aco);font-size:12px}.rascl select{width:100%;margin:0}.rascl select.rascvazio{color:#7b8794}
+.rascl b{overflow-wrap:anywhere}.rascl small{display:block;color:#52606d;font-size:12px}.rascl select{width:100%;margin:0}.rascl select.rascvazio{color:#7b8794}
 .rasccab{background:#f3f5f7;font-weight:700;font-size:13px;border-radius:8px 8px 0 0}
 @media (max-width: 560px) { .rascl{grid-template-columns:1fr 1fr} .rascl>span{grid-column:1/-1} .rasccab{display:none} }
 .rascrodape{position:sticky;bottom:0;z-index:2;background:#fff;border-top:1px solid var(--borda);margin:8px -16px 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom))}.rascrodape .lgerro:empty{display:none}.rascrodape .barra{margin:0}
-.rasclista{list-style:none;padding:0;margin:8px 0}.rasclista li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--borda)}.rasclista li>span{flex:1 1 180px;min-width:0}.rasclista small{display:block;color:var(--aco);margin-top:2px}
+.rasclista{list-style:none;padding:0;margin:8px 0}.rasclista li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--borda)}.rasclista li>span{flex:1 1 180px;min-width:0}.rasclista small{display:block;color:#52606d;margin-top:2px}
 .rascnovos button{flex:1 1 140px}
 .offdlg{max-width:560px;max-height:92vh;overflow:auto;padding-bottom:0}.offdlg>.barra:last-child{position:sticky;bottom:0;z-index:2;background:#fff;border-top:1px solid var(--borda);margin:8px -16px 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom))}.offdlg h3{margin:0 0 8px}.offconf{border:1px solid #d0d7de;border-radius:10px;margin:10px 0;padding:8px 10px}.offconf legend{font-weight:700;padding:0 4px}
 .offopc{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}.offopc input{width:20px;height:20px;margin-top:2px;flex:none}.offopc span{display:flex;flex-direction:column}.offopc small{color:#555}.offerro{color:#b91c1c;min-height:1em;margin:4px 0}
@@ -1127,7 +1148,7 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   --f-din: "Bahnschrift", "DIN Alternate", "DIN 2014", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --larg: 100vw; /* a tela toda: com zoom menor cabem mais colunas */ --raio: 8px;
 }
-body { color: var(--tinta); font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+body { color: #1f2933; font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 body.nainicio { background: var(--fundo); }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--cor) 60%, #fff); outline-offset: 2px; }
 
@@ -1154,7 +1175,7 @@ h2, h3, h4 { font-family: var(--f-din); font-weight: 600; letter-spacing: .005em
 
 /* controles */
 button, input, select, textarea { border-radius: var(--raio); border-color: var(--borda); }
-input, select, textarea { color: var(--tinta); }
+input, select, textarea { color: #1f2933; }
 input:hover, select:hover { border-color: #9fb0c0; }
 button { font-weight: 600; }
 button.sec { font-weight: 500; border-color: color-mix(in srgb, var(--cor) 35%, var(--borda)); }
@@ -1162,7 +1183,7 @@ button.sec:hover { background: var(--cor-claro); }
 button:disabled { opacity: .5; cursor: not-allowed; }
 .barra { gap: 8px 10px; margin-bottom: 12px; }
 .barra input[type="date"], .barra input[type="month"] { font-family: var(--f-din); font-size: 16px; font-weight: 600; color: var(--cor); }
-.dica { color: var(--aco); font-size: 14px; }
+.dica { color: #52606d; font-size: 14px; }
 
 /* tabelas: cabeçalho DIN, linhas mais baixas, e a caixa ocupa a altura da tela (não mais 68%) */
 .rolagem { border-radius: var(--raio); border-color: var(--borda); box-shadow: 0 1px 2px #0000000f; }
@@ -1178,24 +1199,24 @@ tbody tr:hover > td { background: color-mix(in srgb, var(--cor-claro) 55%, #fff)
 .card b { font-family: var(--f-din); font-weight: 600; font-size: 30px; line-height: 1.1; }
 
 /* diálogos */
-dialog { border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 18px 50px #0f172a40; color: var(--tinta); }
+dialog { border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 18px 50px #0f172a40; color: #1f2933; }
 dialog::backdrop { background: #0f172a73; }
 /* X de fechar (janelas.js): preso no canto mesmo quando a janela rola */
 dialog > .dlgx { float: right; position: sticky; top: -4px; z-index: 2; margin: -10px -10px 4px 8px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
-  background: #fffffff0; color: var(--tinta); font-size: 26px; line-height: 1; cursor: pointer; box-shadow: none; min-height: 0; }
+  background: #fffffff0; color: #1f2933; font-size: 26px; line-height: 1; cursor: pointer; box-shadow: none; min-height: 0; }
 dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { outline: 2px solid var(--marca, #b91c1c); outline-offset: 1px; }
 @media print { dialog > .dlgx { display: none; } }
 
 /* tela inicial: cartões maiores e grade que usa a largura */
-#inicio h2 { font-family: var(--f-din); font-weight: 600; letter-spacing: .01em; color: var(--tinta); }
+#inicio h2 { font-family: var(--f-din); font-weight: 600; letter-spacing: .01em; color: #1f2933; }
 .modulos { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); max-width: 1240px; gap: 18px; }
 .modcard { border-radius: 14px; box-shadow: 0 1px 2px #0000000f, 0 6px 18px #0000000f; border-top: 4px solid transparent; }
 .modcard.ap { border-top-color: #1f4f86; } .modcard.cc { border-top-color: #2563a8; } .modcard.lg { border-top-color: #c2410c; }
 .modcard.ql { border-top-color: #0f766e; } .modcard.adm { border-top-color: #4b5563; } .modcard.plan { border-top-color: #7f1d1d; }
 .modcard.mt { border-top-color: #5b21b6; } .modcard.fin { border-top-color: #b91c1c; }
 .modcard h3 { font-family: var(--f-din); font-weight: 600; font-size: 21px; letter-spacing: .005em; }
-.modcard p { color: var(--aco); font-size: 14px; }
-.modcard .abrir { color: var(--tinta); }
+.modcard p { color: #52606d; font-size: 14px; }
+.modcard .abrir { color: #1f2933; }
 .modcard:hover { transform: translateY(-2px); }
 
 /* PC: grade do apontamento mais densa (selects de 32 px, letra 14) */
@@ -1282,7 +1303,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   #bconta { display: block; }
   header #binicio, header #bconta { min-height: 40px; padding: 4px 12px; }
   #usr { display: none; position: absolute; right: 0; top: 46px; z-index: 12; width: min(260px, 80vw); padding: 12px; flex-direction: column; align-items: stretch; gap: 8px;
-    background: #fff; color: var(--tinta); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 12px 32px #0f172a4d; }
+    background: #fff; color: #1f2933; border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 12px 32px #0f172a4d; }
   #usr.aberto { display: flex; }
   #usr #quemfoto { align-self: center; width: 48px; height: 48px; }
   #usr #quem { text-align: center; font-weight: 600; overflow-wrap: anywhere; }
@@ -1298,7 +1319,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   .apbarras button { padding-inline: 8px; }
   #data { grid-column: span 4; order: 1; } #bcarregar { grid-column: span 2; order: 2; }
   #fbusca { grid-column: span 4; order: 3; max-width: none; } #bfil { grid-column: span 2; order: 4; }
-  #ncont { grid-column: span 4; order: 5; color: var(--aco); } .comfiltro #ncont { grid-column: span 2; font-size: 14px; }
+  #ncont { grid-column: span 4; order: 5; color: #52606d; } .comfiltro #ncont { grid-column: span 2; font-size: 14px; }
   #blimpar { grid-column: span 2; order: 6; } #apontamento:not(.comfiltro) #blimpar { display: none; }
   #bmais { display: block; grid-column: span 2; order: 7; }
   :is(#bant, #bmt, #bpres, #bexcel) { grid-column: span 3; order: 8; line-height: 1.2; }
@@ -2420,7 +2441,6 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   </div>
   <p class="dica" id="mtrdo_info"></p>
   <datalist id="mt_pes_dl"></datalist>
-  <datalist id="mt_pecas_dl"></datalist>
   <datalist id="mt_veic_dl"></datalist>
   <div id="mtrdo_corpo"></div>
 </section>
@@ -2430,7 +2450,10 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <select id="mtp_obra" aria-label="Obra" style="min-width:220px"></select>
     <select id="mtp_filtro" aria-label="Situação">
       <option value="todas">Todas as peças</option>
-      <option value="pendente">Saldo a montar (&gt; 0)</option>
+      <option value="pendente">Falta montar</option>
+      <option value="solid">Falta solidarizar</option>
+      <option value="acab">Falta acabamento</option>
+      <option value="reprovada">Com peça reprovada</option>
       <option value="montada">100% montadas</option>
     </select>
     <input type="search" id="mtp_busca" placeholder="🔍 Buscar peça ou etapa" aria-label="Buscar peça">
@@ -2440,7 +2463,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   </div>
   <div class="cards" id="mtp_cards"></div>
   <p class="dica" id="mtp_info"></p>
-  <div class="rolagem"><table><thead><tr><th>PEÇA / ELEMENTO</th><th>ETAPA</th><th>PROD. / PLAN.</th><th>ENVIADAS</th><th>MONTADAS</th><th>SALDO</th><th>VOL. UNIT. (m³)</th><th>ÚLT. RDO</th></tr></thead><tbody id="mtp_corpo"></tbody></table></div>
+  <div class="rolagem"><table><thead><tr><th>PEÇA / ELEMENTO</th><th>ETAPA</th><th>TOTAL</th><th>ENVIADAS</th><th>RECEBIDAS</th><th>MONTADAS</th><th>SOLIDARIZADAS</th><th>ACABAMENTO</th><th>REPROVADAS</th><th>ÚLT. RDO</th></tr></thead><tbody id="mtp_corpo"></tbody></table></div>
 </section>
 
 <section id="mthe" hidden>
@@ -2460,6 +2483,9 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <div class="rolagem" style="margin-bottom:16px"><table><thead><tr><th>OBRA</th><th>EQUIPAMENTO</th><th>ORIGEM</th><th>DIAS RDO</th><th>HORAS TRAB.</th><th>HORAS PARADAS</th></tr></thead><tbody id="mthe_eqpcorpo"></tbody></table></div>
   <h3>3. Peças Montadas no Período</h3>
   <div class="rolagem"><table><thead><tr><th>OBRA</th><th>PEÇA / ELEMENTO</th><th>ETAPA</th><th>QTD MONTADA</th><th>VOL. TOTAL (m³)</th></tr></thead><tbody id="mthe_peccorpo"></tbody></table></div>
+  <h3 style="margin-top:16px">4. Horas Paradas por Impedimento</h3>
+  <p class="dica" id="mthe_parinfo"></p>
+  <div class="rolagem" style="margin-bottom:16px"><table><thead><tr><th>OBRA</th><th>RESPONSABILIDADE</th><th>TIPO</th><th>IMPEDIMENTOS</th><th>DIAS</th><th>HORAS PARADAS</th><th>HOMEM-HORA</th></tr></thead><tbody id="mthe_parcorpo"></tbody></table></div>
 </section>
 
 <section id="mtobras" hidden>
@@ -2536,7 +2562,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="seguranca-fichas.js?v=v2.151226-5"></script>
 <script src="seguranca-dds.js?v=v2.161226-1"></script>
 <script src="calendario.js?v=v2.161226-2"></script>
-<script src="medicoes.js?v=v2.161226-1"></script>
+<script src="medicoes.js?v=v2.171226-2"></script>
 <script src="medicoes-janelas.js?v=v2.161226-1"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
@@ -2546,7 +2572,8 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="pessoas-sinais.js?v=v2.171226-1"></script>
 <script src="janelas.js?v=v2.171226-1"></script>
 <script src="rascunho.js?v=v2.171226-1"></script>
-<script src="supabase-api.js?v=v2.161226-2"></script>
+<script src="montagem-pecas.js?v=v2.171226-2"></script>
+<script src="supabase-api.js?v=v2.171226-2"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -7350,7 +7377,7 @@ const MT_TIPOS_HE = ["—", "50%", "100%", "Noturna"];
 const MT_ST_PECA = ["Montada", "Ponteada / Provisória", "Grauteada / Definitiva", "Pendente ajuste"];
 const MT_ORIG_EQ = ["Frota Própria", "Locado / Terceiro"];
 const MT_ST_EQ = ["Operando", "Stand-by / Aguardando", "Parado / Quebra", "Chuva"];
-const MT_TIPOS_OC = ["Clima / Chuva / Vento", "Atraso de Carreta / Peça", "Interferência / Civil", "Equipamento / Guindaste", "Qualidade / Ajuste", "Segurança", "Outros"];
+const MT_TIPOS_OC = ["Clima / Chuva / Vento", "Frente não liberada / Aguardando cliente", "Atraso de Carreta / Peça", "Interferência / Civil", "Equipamento / Guindaste", "Qualidade / Ajuste", "Segurança", "Outros"];
 let mtCtx = null, mtRdoD = null, mtRdoDia = "", mtRdoObra = "", mtRdoSujo = false, mtRdoReq = 0;
 let mtPecasDados = null, mtHeDados = null;
 
@@ -7456,6 +7483,8 @@ function mtRdoResumo(r) {
     volume: pc.reduce((s, p) => s + (Number(p.volTotal ?? ((Number(p.qtd) || 0) * (Number(p.volUnit) || 0))) || 0), 0),
     equip: eq.length,
     ocor: oc.length,
+    paradas: oc.reduce((s, o) => s + (Number(o.impactoHoras) || 0), 0),
+    hh: oc.reduce((s, o) => s + mpHH(o, ps.length), 0),
   };
 }
 function mtRdoAtualizaResumo() {
@@ -7467,7 +7496,9 @@ function mtRdoAtualizaResumo() {
     c(x.pecas, "Peças montadas"),
     c(fmtM3(x.volume, 2) + " m³", "Vol. montado"),
     c(x.equip, "Equipamentos"),
-    c(x.ocor, "Ocorrências")
+    c(x.ocor, "Ocorrências"),
+    c(mpNum(x.paradas) + " h", "Horas paradas"),
+    c(mpNum(x.hh), "Homem-hora parado")
   );
 }
 function mtImportarExternos(r, apenasMesmaObra) {
@@ -7515,9 +7546,7 @@ function mtRdoDesenhar() {
   const td = (c, rot) => { const e = h("td", {}, c); if (rot) e.setAttribute("data-r", rot); return e; };
   const sec = (n, tit, corpo, acao) => h("section", { className: "rdasec" }, h("h3", {}, n + " · " + tit, ...(acao ? [acao] : [])), h("div", { className: "rdacorpo" }, ...corpo));
 
-  // Catalog datalist for pieces of selected work
   const cat = (r.auto && r.auto.catalogoPecas) || [];
-  $("#mt_pecas_dl").replaceChildren(...cat.map(p => h("option", { value: p.nomePeca }, [p.etapa, `Prod: ${p.qtdProd || p.qtdPlan || 0}`, `Saldo: ${p.saldo}`, `${fmtM3(p.volUnit, 2)} m³`].filter(Boolean).join(" · "))));
 
   const cab = h("div", { className: "lgrelsec" }, h("h3", {}, `Cabeçalho do RDO de Montagem · ${r.obra}`), h("div", { className: "lgcampos" },
     h("label", {}, "Empresa / Contratante", egComNomes(inp(r, "empresa", { maxLength: 80 }))),
@@ -7570,46 +7599,11 @@ function mtRdoDesenhar() {
   };
   renderPessoas();
 
-  // 2. PEÇAS MONTADAS (vinculadas a Qualidade / Planejamento)
+  // 2. PEÇAS DO DIA, uma a uma (montagem-pecas.js)
   const box2 = h("div");
-  const infoCatalogo = cat.length
-    ? `Catálogo da Qualidade/Planejamento para ${r.obra}: ${cat.length} tipo(s) de peça (${cat.reduce((s, p) => s + (p.saldo || 0), 0)} un. com saldo a montar).`
-    : `Nenhuma peça encontrada na Qualidade/Planejamento para ${r.obra}; digite a peça manualmente se necessário.`;
-  const renderPecas = () => {
-    const corpo = [h("p", { className: "dica" }, infoCatalogo)];
-    if (ro) {
-      corpo.push(...(r.pecas.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" },
-        h("thead", {}, h("tr", {}, ...["Peça / Elemento", "Etapa / Eixo", "Qtd", "Vol. unit. (m³)", "Vol. total (m³)", "Status", "Obs."].map(t => h("th", {}, t)))),
-        h("tbody", {}, ...r.pecas.map(p => h("tr", {}, td(p.nomePeca, "Peça"), td(p.etapa, "Etapa"), td(p.qtd, "Qtd"), td(fmtM3(p.volUnit, 2), "Vol. unit."), td(fmtM3(p.volTotal, 2), "Vol. total"), td(p.status, "Status"), td(p.obs, "Obs."))))))] : [h("p", { className: "dica" }, "Nenhuma peça montada neste RDO.")]));
-    } else {
-      const tab = h("table", { className: "lgreltab" },
-        h("thead", {}, h("tr", {}, ...["Peça / Elemento", "Etapa / Eixo", "Qtd", "Vol. unit. (m³)", "Vol. total (m³)", "Status", "Obs."].map(t => h("th", {}, t)), h("th", {}))),
-        h("tbody", {}, ...r.pecas.map((p, i) => {
-          const tdTot = h("td", { "data-r": "Vol. total (m³)" }, fmtM3(p.volTotal ?? ((Number(p.qtd) || 0) * (Number(p.volUnit) || 0)), 2));
-          const recalc = obj => {
-            obj.volTotal = Math.round(((Number(obj.qtd) || 0) * (Number(obj.volUnit) || 0)) * 1000) / 1000;
-            tdTot.textContent = fmtM3(obj.volTotal, 2);
-          };
-          const inpEtapa = inp(p, "etapa", { placeholder: "Eixo / Prumada" });
-          const inpVol = inp(p, "volUnit", { type: "number", min: 0, step: 0.01 }, (_, obj) => recalc(obj));
-          const inpPeca = inp(p, "nomePeca", { list: "mt_pecas_dl", placeholder: "Escolha ou digite..." }, (el, obj) => {
-            const match = cat.find(x => x.nomePeca.toUpperCase() === el.value.trim().toUpperCase());
-            if (match) {
-              obj.idQual = match.idQual || "";
-              if (!obj.etapa && match.etapa) { obj.etapa = match.etapa; inpEtapa.value = match.etapa; }
-              if (match.volUnit > 0) { obj.volUnit = match.volUnit; inpVol.value = match.volUnit; recalc(obj); }
-            }
-          });
-          return h("tr", {},
-            td(inpPeca, "Peça / Elemento"), td(inpEtapa, "Etapa / Eixo"),
-            td(inp(p, "qtd", { type: "number", min: 0, step: 1 }, (_, obj) => recalc(obj)), "Qtd"),
-            td(inpVol, "Vol. unit. (m³)"), tdTot, td(sel(p, "status", MT_ST_PECA), "Status"), td(inp(p, "obs"), "Obs."),
-            h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover", onclick: () => { r.pecas.splice(i, 1); sujo(); renderPecas(); } }, "×")));
-        })));
-      corpo.push(...(r.pecas.length ? [h("div", { className: "rolagem" }, tab)] : [h("p", { className: "dica" }, "Clique em + Vincular peça para registrar peças montadas no dia.")]));
-    }
-    box2.replaceChildren(sec(2, "PEÇAS MONTADAS NO DIA", corpo, ro ? null : h("button", { type: "button", className: "sec", onclick: () => { r.pecas.push({ idQual: "", nomePeca: "", etapa: "", qtd: 1, volUnit: 0, volTotal: 0, status: "Montada", obs: "" }); sujo(); renderPecas(); } }, "+ Vincular peça")));
-  };
+  const redesenhar = () => { const y = scrollY; mtRdoDesenhar(); scrollTo(0, y); };
+  const renderPecas = () => box2.replaceChildren(sec(2, "PEÇAS DO DIA: RECEBIMENTO, MONTAGEM, SOLIDARIZAÇÃO E ACABAMENTO", mpSecaoPecas(r, ro, cat, sujo, redesenhar),
+    ro ? null : h("button", { type: "button", className: "sec", onclick: () => mpEscolher(r, cat, () => { sujo(); redesenhar(); }) }, "+ Lançar peças")));
   renderPecas();
 
   // 3. EQUIPAMENTOS EM CAMPO
@@ -7654,11 +7648,12 @@ function mtRdoDesenhar() {
     const render = () => {
       const corpo = [...(sub ? [h("p", { className: "dica" }, sub)] : [])];
       if (ro) corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)))),
-        h("tbody", {}, ...lista.flatMap(it => [h("tr", {}, ...cols.map(c => td(c.tipo === "date" && it[c.k] ? br(it[c.k]) : it[c.k] || "", c.t))), ...(comFotos ? [linhaFotos(it, cols.length)] : [])]))))] : [h("p", { className: "dica" }, "Nenhum registro.")]));
+        h("tbody", {}, ...lista.flatMap(it => [h("tr", {}, ...cols.map(c => td(c.calc ? c.calc(it) : c.tipo === "date" && it[c.k] ? br(it[c.k]) : it[c.k] || "", c.t))), ...(comFotos ? [linhaFotos(it, cols.length)] : [])]))))] : [h("p", { className: "dica" }, "Nenhum registro.")]));
       else {
         const tab = h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)), h("th", {}))),
-          h("tbody", {}, ...lista.flatMap((it, i) => [h("tr", {}, ...cols.map(c => td(c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo, ...(c.step ? { step: c.step, min: 0 } : {}) } : {}), c.t)),
-            h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover", onclick: () => { lista.splice(i, 1); sujo(); render(); } }, "×"))), ...(comFotos ? [linhaFotos(it, cols.length + 1)] : [])])));
+          h("tbody", {}, ...lista.flatMap((it, i) => { const calcs = new Map(cols.filter(c => c.calc).map(c => [c, h("b", {}, c.calc(it))])), conta = () => calcs.forEach((el, c) => { el.textContent = c.calc(it); });
+            return [h("tr", {}, ...cols.map(c => td(c.calc ? calcs.get(c) : c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo, ...(c.step ? { step: c.step, min: 0 } : {}) } : {}, conta), c.t)),
+            h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover", onclick: () => { lista.splice(i, 1); sujo(); render(); } }, "×"))), ...(comFotos ? [linhaFotos(it, cols.length + 1)] : [])]; })));
         corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, tab)] : [h("p", { className: "dica" }, "Nenhum registro.")]));
       }
       box.replaceChildren(sec(n, tit, corpo, ro ? null : h("button", { type: "button", className: "sec", disabled: lista.length >= 50, onclick: () => { lista.push(novo()); sujo(); render(); } }, "+ Adicionar linha")));
@@ -7673,12 +7668,15 @@ function mtRdoDesenhar() {
     { t: "Status", k: "status", ops: ["C", "A", "P"] },
   ], r.atividades, () => ({ frente: "", descricao: "", responsavel: "", status: "C" }));
 
-  const s5 = editSimples(5, "OCORRÊNCIAS, CHUVA E IMPEDIMENTOS (COM FOTOS)", "Registre paradas por vento/chuva, atraso de carreta, interferências civis e anexe fotos após salvar.", [
+  const s5 = editSimples(5, "OCORRÊNCIAS, CHUVA E IMPEDIMENTOS (COM FOTOS)", "Em cada impedimento diga de quem é a responsabilidade, quantas horas a equipe ficou parada e quantas pessoas pararam: o homem-hora sai sozinho e entra no acumulado da obra. Anexe fotos depois de salvar.", [
     { t: "Tipo", k: "tipo", ops: MT_TIPOS_OC },
     { t: "Descrição da ocorrência", k: "descricao" },
+    { t: "Responsabilidade", k: "responsavel", ops: MP_RESP },
     { t: "Ação tomada / apoio", k: "acao" },
-    { t: "Impacto (h)", k: "impactoHoras", tipo: "number", step: 0.5 },
-  ], r.ocorrencias, () => ({ id: lgOcId(), tipo: "Outros", descricao: "", acao: "", impactoHoras: 0 }), true);
+    { t: "Horas paradas", k: "impactoHoras", tipo: "number", step: 0.5 },
+    { t: "Pessoas paradas", k: "pessoasParadas", tipo: "number", step: 1 },
+    { t: "Homem-hora", calc: o => mpNum(mpHH(o, r.pessoas.length)) },
+  ], r.ocorrencias, () => ({ id: lgOcId(), tipo: "Outros", descricao: "", responsavel: "—", acao: "", impactoHoras: 0, pessoasParadas: r.pessoas.length }), true);
 
   const s6 = editSimples(6, "PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA", "", [
     { t: "Atividade / programação", k: "atividade" },
@@ -7709,13 +7707,13 @@ function htmlMontagemRDO(d, cor) {
   const T = (v, c) => [v, c];
   const S = (n, tit, corpo, cls = "") => `<div class="sc${cls}"><h2 class="sh">${n} · ${tit}</h2><div class="sb">${corpo}</div></div>`;
   const pes = L("pessoas").map(p => [T(p.nome), T(p.funcao), T(p.turno, 1), T(`${p.horaInicio || ""}–${p.horaFim || ""}`, 1), T(p.horasExtra ? `${p.horasExtra}h (${p.tipoHE || ""})` : "0", 1), T(p.atividade)]);
-  const pec = L("pecas").map(p => [T(p.nomePeca), T(p.etapa), T(p.qtd || 0, 1), T(fmtM3(p.volUnit || 0, 2), 1), T(fmtM3(p.volTotal || 0, 2), 1), T(p.status, 1)]);
+  const pec = L("pecas").map(p => [T(p.nomePeca), T(p.etapa), T(p.n ? "nº " + p.n : (p.qtd || 0) + " un.", 1), T(p.marcas ? p.marcas.join(" · ") : p.status, 1), T([p.motivo, p.obs].filter(Boolean).join(" · "))]);
   const eqp = L("equipamentos").map(e => [T(e.nome), T(e.origem), T(e.operador), T(`${e.inicio || ""}–${e.fim || ""}`, 1), T(e.horasTrab || 0, 1), T(e.horasParadas || 0, 1), T(e.status, 1)]);
   const ats = L("atividades").map(a => [T(a.frente), T(a.descricao), T(a.responsavel), T(a.status, 1)]);
   const fotosDe = o => { const a = (d.fotosOcorrencias || {})[o.id]; return Array.isArray(a) ? a.map(x => x && x.foto).filter(x => typeof x === "string" && _RDA_JPG.test(x)).slice(0, 3) : []; };
   const ocFotos = L("ocorrencias").map(fotosDe);
-  const ocTab = `<table><colgroup><col style="width:16%"><col style="width:42%"><col><col style="width:9%"></colgroup><thead><tr><th>Tipo</th><th>Ocorrência</th><th>Ação tomada</th><th class="c">Imp. (h)</th></tr></thead>${
-    ocFotos.length ? L("ocorrencias").map((o, i) => `<tbody class="oc"><tr><td>${_rfE(o.tipo)}</td><td>${_rfE(o.descricao)}</td><td>${_rfE(o.acao)}</td><td class="c">${_rfE(o.impactoHoras || 0)}</td></tr>${ocFotos[i].length ? `<tr><td colspan="4" class="ft">${ocFotos[i].map(ft => `<img src="${_rfE(ft)}" alt="">`).join("")}</td></tr>` : ""}</tbody>`).join("") : '<tr><td colspan="4" class="c">Nenhum registro.</td></tr>'}</table>`;
+  const ocTab = `<table><colgroup><col style="width:15%"><col style="width:33%"><col style="width:13%"><col><col style="width:8%"><col style="width:8%"></colgroup><thead><tr><th>Tipo</th><th>Ocorrência</th><th>Respons.</th><th>Ação tomada</th><th class="c">H. par.</th><th class="c">H.H.</th></tr></thead>${
+    ocFotos.length ? L("ocorrencias").map((o, i) => `<tbody class="oc"><tr><td>${_rfE(o.tipo)}</td><td>${_rfE(o.descricao)}</td><td>${_rfE(o.responsavel && o.responsavel !== "—" ? o.responsavel : "")}</td><td>${_rfE(o.acao)}</td><td class="c">${_rfE(mpNum(o.impactoHoras))}</td><td class="c">${_rfE(mpNum(mpHH(o, L("pessoas").length)))}</td></tr>${ocFotos[i].length ? `<tr><td colspan="6" class="ft">${ocFotos[i].map(ft => `<img src="${_rfE(ft)}" alt="">`).join("")}</td></tr>` : ""}</tbody>`).join("") : '<tr><td colspan="6" class="c">Nenhum registro.</td></tr>'}</table>`;
   const pen = L("pendencias").map(p => [T(p.atividade), T(p.responsavel), T(_rfD(p.prazo), 1), T(p.prioridade, 1)]);
   const cab = n => `<div class="top"><div><h1>RELATÓRIO DIÁRIO DE OBRA – MONTAGEM</h1><small>Obra: ${_rfE(d.obra)} · Controle de Campo</small></div><small>${n} de 2</small></div>`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RDO Montagem ${_rfE(d.obra)} ${_rfE(dataBr)}</title><style>${_RF_CSS}${_RDA_CSS}${css}</style></head><body>
@@ -7727,7 +7725,7 @@ function htmlMontagemRDO(d, cor) {
     <div class="full"><b>Responsável pela Montagem:</b> ${_rfE(d.responsavel)}</div>${egLinhaRelatorio(d.empresa)}
   </div>
   ${S(1, "EQUIPE EM CAMPO E HORA EXTRA", tab(["Colaborador", "Função", "Turno", "Horário", "H.E.", "Atividade"], [22, 16, 10, 13, 13, 0], pes, "Nenhum colaborador vinculado."))}
-  ${S(2, "PEÇAS MONTADAS NO DIA", tab(["Peça / Elemento", "Etapa / Eixo", "Qtd", "Vol. unit.", "Vol. total", "Status"], [0, 18, 7, 11, 11, 16], pec, "Nenhuma peça montada."))}
+  ${S(2, "PEÇAS DO DIA", tab(["Peça / Elemento", "Etapa / Eixo", "Nº / Qtd", "Marcado no dia", "Motivo / Obs."], [0, 14, 10, 24, 24], pec, "Nenhuma peça lançada."))}
   ${S(3, "EQUIPAMENTOS EM CAMPO", tab(["Equipamento / Placa", "Origem", "Operador", "Horário", "H. Trab.", "H. Par.", "Status"], [0, 13, 16, 12, 8, 8, 14], eqp, "Nenhum equipamento registrado."))}
 </section>
 <section class="pg">${cab(2)}
@@ -7735,8 +7733,8 @@ function htmlMontagemRDO(d, cor) {
   ${S(4, "ATIVIDADES EXECUTADAS NO DIA", tab(["Frente / Eixo", "Descrição do serviço", "Responsável", "Status"], [18, 0, 18, 7], ats, "Nenhuma atividade."))}
   ${S(5, "OCORRÊNCIAS E IMPEDIMENTOS", ocTab, ocFotos.some(x => x.length) ? " fx" : "")}
   ${S(6, "PENDÊNCIAS E PROGRAMAÇÃO", tab(["Atividade / programação", "Responsável", "Prazo", "Prioridade"], [0, 22, 14, 14], pen, "Nenhuma pendência."))}
-  ${S(7, "RESUMO DO RDO", `<table class="res"><tr><th>Equipe</th><th>H.E. Total</th><th>Peças Mont.</th><th>Volume (m³)</th><th>Equipamentos</th><th>Ocorrências</th></tr>
-    <tr><td>${r.pessoas}</td><td>${_rfE(String(Math.round(r.he * 100) / 100).replace(".", ","))}h</td><td>${r.pecas}</td><td>${_rfE(fmtM3(r.volume, 2))}</td><td>${r.equip}</td><td>${r.ocor}</td></tr></table>
+  ${S(7, "RESUMO DO RDO", `<table class="res"><tr><th>Equipe</th><th>H.E. Total</th><th>Peças Mont.</th><th>Volume (m³)</th><th>Equipamentos</th><th>Ocorrências</th><th>H. paradas</th><th>Homem-hora parado</th></tr>
+    <tr><td>${r.pessoas}</td><td>${_rfE(String(Math.round(r.he * 100) / 100).replace(".", ","))}h</td><td>${r.pecas}</td><td>${_rfE(fmtM3(r.volume, 2))}</td><td>${r.equip}</td><td>${r.ocor}</td><td>${_rfE(mpNum(r.paradas))}h</td><td>${_rfE(mpNum(r.hh))}</td></tr></table>
   ${d.observacoesGerais ? `<div class="leg"><b>Observações gerais:</b> ${_rfE(d.observacoesGerais)}</div>` : ""}
   <div class="leg"><b>Registros fotográficos:</b> ${chk(f.enviados, "Enviados ao grupo")} ${chk(f.naoSeAplica, "Não se aplica")} ${chk(f.pendentes, "Pendentes")}</div>`)}
   <h2>8. VALIDAÇÃO</h2>
@@ -7751,6 +7749,8 @@ $("#mtrdo_hoje").onclick = () => mtRdoMudar(hoje, $("#mtrdo_obra").value);
 $("#mtrdo_atu").onclick = async () => { if (mtRdoSujo && !(await confirmar("Recarregar descarta alterações não salvas deste RDO. Continuar?"))) return; mtRdoSujo = false; mtRdoCarregar($("#mtrdo_data").value || hoje, $("#mtrdo_obra").value); };
 $("#mtrdo_salvar").onclick = async () => {
   const r = mtRdoD; if (!r) return;
+  const semMotivo = mpFaltaMotivo(r);
+  if (semMotivo.length) return aviso(`Diga o motivo da reprovação de ${semMotivo.map(mpRot).join(", ")} antes de salvar.`, true);
   aviso("Salvando RDO...");
   try {
     const m = await api("salvarMontagemRDO", r.data, r.obra, {
@@ -7791,26 +7791,28 @@ async function mtPecasCarregar() {
   mtPecasDados = await api("getMontagemPecas", obra);
   mtPecasDesenhar();
 }
+const mtpTotal = p => (p.unidades || []).length || p.qtdProd || p.qtdPlan || 0;
+const mtpCont = (p, k) => (p.cont && p.cont[k]) || 0;
 function mtPecasFiltradas() {
   const lista = (mtPecasDados && mtPecasDados.lista) || [];
   const flt = $("#mtp_filtro").value, q = $("#mtp_busca").value.trim().toUpperCase();
-  return lista.filter(p => (flt === "todas" || (flt === "pendente" && p.saldo > 0) || (flt === "montada" && p.saldo === 0 && p.jaMontada > 0))
-    && (!q || [p.nomePeca, p.etapa].some(x => String(x || "").toUpperCase().includes(q))));
+  const ok = { todas: () => true, pendente: p => mtpCont(p, "Montada") < mtpTotal(p), solid: p => mtpCont(p, "Solidarizada") < mtpTotal(p), acab: p => mtpCont(p, "Acabamento") < mtpTotal(p),
+    reprovada: p => mtpCont(p, "Reprovada") > 0, montada: p => mtpTotal(p) > 0 && mtpCont(p, "Montada") >= mtpTotal(p) }[flt] || (() => true);
+  return lista.filter(p => ok(p) && (!q || [p.nomePeca, p.etapa].some(x => String(x || "").toUpperCase().includes(q))));
 }
+const MTP_COLS = ["Recebida", "Montada", "Solidarizada", "Acabamento", "Reprovada"];
 function mtPecasDesenhar() {
   const all = (mtPecasDados && mtPecasDados.lista) || [], ls = mtPecasFiltradas();
   const c = (n, rot) => h("div", { className: "card" }, h("b", {}, String(n)), h("small", {}, rot));
-  const totProd = all.reduce((s, p) => s + (p.qtdProd || p.qtdPlan || 0), 0);
-  const totMont = all.reduce((s, p) => s + (p.jaMontada || 0), 0);
-  const totSaldo = all.reduce((s, p) => s + (p.saldo || 0), 0);
-  const volMont = all.reduce((s, p) => s + ((p.jaMontada || 0) * (p.volUnit || 0)), 0);
-  $("#mtp_cards").replaceChildren(c(totProd, "Prod. / Plan."), c(totMont, "Montadas"), c(totSaldo, "Saldo a montar"), c(fmtM3(volMont, 2) + " m³", "Volume montado"));
-  $("#mtp_info").textContent = `${ls.length} de ${all.length} tipo(s) de peça · ${mtPecasDados?.obra || ""}`;
-  $("#mtp_corpo").replaceChildren(...(ls.length ? ls.map(p => h("tr", {},
-    h("td", {}, p.nomePeca), h("td", {}, p.etapa || "—"), h("td", {}, String(p.qtdProd || p.qtdPlan || 0)),
-    h("td", {}, String(p.qtdEnviada || 0)), h("td", {}, h("b", {}, String(p.jaMontada || 0))), h("td", {}, String(p.saldo || 0)),
-    h("td", {}, fmtM3(p.volUnit || 0, 2)), h("td", {}, p.ultimoRdo ? br(p.ultimoRdo) : "—")))
-    : [h("tr", {}, h("td", { colSpan: 8, className: "kvazio" }, "Nenhuma peça encontrada para esta obra."))]));
+  const soma = k => all.reduce((s, p) => s + mtpCont(p, k), 0), tot = all.reduce((s, p) => s + mtpTotal(p), 0);
+  const volMont = all.reduce((s, p) => s + mtpCont(p, "Montada") * (p.volUnit || 0), 0);
+  $("#mtp_cards").replaceChildren(c(tot, "Peças da obra"), c(soma("Recebida"), "Recebidas"), c(soma("Montada"), "Montadas"), c(soma("Solidarizada"), "Solidarizadas"),
+    c(soma("Acabamento"), "Com acabamento"), c(soma("Reprovada"), "Reprovadas agora"), c(fmtM3(volMont, 2) + " m³", "Volume montado"));
+  $("#mtp_info").textContent = `${ls.length} de ${all.length} tipo(s) de peça · ${mtPecasDados?.obra || ""}. Toque numa linha para ver cada unidade e as datas.`;
+  $("#mtp_corpo").replaceChildren(...(ls.length ? ls.map(p => h("tr", { className: "clicavel" + (mtpCont(p, "Reprovada") ? " mprep" : ""), tabIndex: 0, onclick: () => mpVerPeca(p), onkeydown: e => { if (e.key === "Enter") mpVerPeca(p); } },
+    h("td", {}, p.nomePeca), h("td", {}, p.etapa || "—"), h("td", {}, String(mtpTotal(p))), h("td", {}, String(p.qtdEnviada || 0)),
+    ...MTP_COLS.map(k => h("td", {}, k === "Montada" ? h("b", {}, String(mtpCont(p, k))) : String(mtpCont(p, k)))), h("td", {}, p.ultimoRdo ? br(p.ultimoRdo) : "—")))
+    : [h("tr", {}, h("td", { colSpan: 10, className: "kvazio" }, "Nenhuma peça encontrada para esta obra."))]));
 }
 $("#mtp_obra").onchange = mtPecasCarregar;
 $("#mtp_filtro").onchange = mtPecasDesenhar;
@@ -7818,17 +7820,31 @@ $("#mtp_busca").oninput = mtPecasDesenhar;
 $("#mtp_atu").onclick = mtPecasCarregar;
 $("#mtp_xlsx").onclick = () => {
   const ls = mtPecasFiltradas(); if (!ls.length) return aviso("Nenhuma peça na tabela.", true);
-  const cab = ["PEÇA", "ETAPA", "PROD./PLAN.", "ENVIADAS", "MONTADAS", "SALDO", "VOL. UNIT. (m³)", "ÚLT. RDO"];
-  const rows = ls.map(p => ({ PEÇA: p.nomePeca, ETAPA: p.etapa, "PROD./PLAN.": p.qtdProd || p.qtdPlan || 0, ENVIADAS: p.qtdEnviada || 0, MONTADAS: p.jaMontada || 0, SALDO: p.saldo || 0, "VOL. UNIT. (m³)": p.volUnit || 0, "ÚLT. RDO": p.ultimoRdo ? br(p.ultimoRdo) : "" }));
-  baixarXlsx([tabelaXlsx("Peças Montagem", { cabecalho: cab, linhas: rows })], `Montagem_Pecas_${arquivoHoje()}.xlsx`);
+  const cab = ["PEÇA", "ETAPA", "TOTAL", "ENVIADAS", "RECEBIDAS", "MONTADAS", "SOLIDARIZADAS", "ACABAMENTO", "REPROVADAS", "VOL. UNIT. (m³)", "ÚLT. RDO"];
+  const rows = ls.map(p => ({ PEÇA: p.nomePeca, ETAPA: p.etapa, TOTAL: mtpTotal(p), ENVIADAS: p.qtdEnviada || 0, RECEBIDAS: mtpCont(p, "Recebida"), MONTADAS: mtpCont(p, "Montada"), SOLIDARIZADAS: mtpCont(p, "Solidarizada"),
+    ACABAMENTO: mtpCont(p, "Acabamento"), REPROVADAS: mtpCont(p, "Reprovada"), "VOL. UNIT. (m³)": p.volUnit || 0, "ÚLT. RDO": p.ultimoRdo ? br(p.ultimoRdo) : "" }));
+  const un = ls.flatMap(p => (p.unidades || []).map(u => ({ PEÇA: p.nomePeca, ETAPA: p.etapa, "Nº": u.n, ...Object.fromEntries(MP_ETAPAS.map(e => [e.toUpperCase(), u.m[e] ? br(u.m[e]) : ""])),
+    REPROVADA: u.rep ? br(u.rep.data) : "", MOTIVO: u.rep ? u.rep.motivo : "" })));
+  baixarXlsx([tabelaXlsx("Peças Montagem", { cabecalho: cab, linhas: rows }),
+    tabelaXlsx("Peça a peça", { cabecalho: ["PEÇA", "ETAPA", "Nº", ...MP_ETAPAS.map(e => e.toUpperCase()), "REPROVADA", "MOTIVO"], linhas: un })], `Montagem_Pecas_${arquivoHoje()}.xlsx`);
 };
 $("#mtp_png").onclick = () => {
   const ls = mtPecasFiltradas(); if (!ls.length) return aviso("Nenhuma peça na tabela.", true);
-  const cab = ["PEÇA", "ETAPA", "PROD.", "ENV.", "MONT.", "SALDO", "VOL.m³", "ÚLT.RDO"];
-  baixarPng(`Montagem_Pecas_${arquivoHoje()}.png`, tabelaPng(`Montagem · Peças · ${mtPecasDados?.obra || ""}`, cab, ls.map(p => [p.nomePeca, p.etapa, p.qtdProd || p.qtdPlan || 0, p.qtdEnviada || 0, p.jaMontada || 0, p.saldo || 0, fmtM3(p.volUnit || 0, 2), p.ultimoRdo ? br(p.ultimoRdo) : ""])));
+  const cab = ["PEÇA", "ETAPA", "TOTAL", "ENV.", "REC.", "MONT.", "SOLID.", "ACAB.", "REPR.", "ÚLT.RDO"];
+  baixarPng(`Montagem_Pecas_${arquivoHoje()}.png`, tabelaPng(`Montagem · Peças · ${mtPecasDados?.obra || ""}`, cab, ls.map(p => [p.nomePeca, p.etapa, mtpTotal(p), p.qtdEnviada || 0, ...MTP_COLS.map(k => mtpCont(p, k)), p.ultimoRdo ? br(p.ultimoRdo) : ""])));
 };
 
 // -- 3. APROPRIAÇÃO & H.E. --
+// horas paradas somadas por obra, responsabilidade e tipo
+function mtParadasGrupos(par) {
+  const m = new Map();
+  for (const x of par) {
+    const k = [x.obra, x.responsavel, x.tipo].join("|");
+    if (!m.has(k)) m.set(k, { obra: x.obra, responsavel: x.responsavel, tipo: x.tipo, n: 0, dias: new Set(), horas: 0, hh: 0 });
+    const g = m.get(k); g.n++; g.dias.add(x.data); g.horas += x.horas; g.hh += x.hh;
+  }
+  return [...m.values()].sort((a, b) => a.obra.localeCompare(b.obra) || b.hh - a.hh);
+}
 async function mtHeAbrir() {
   if (!$("#mthe_de").value) { $("#mthe_de").value = hoje.slice(0, 8) + "01"; $("#mthe_ate").value = hoje; }
   await mtHeCarregar();
@@ -7847,7 +7863,13 @@ function mtHeDesenhar() {
   const totSemRdo = d.pessoas.reduce((s, p) => s + (Number(p.diasExternoSemRdo) || 0), 0);
   const totHT = d.equipamentos.reduce((s, e) => s + (Number(e.horasTrab) || 0), 0);
   const totPc = d.pecas.reduce((s, p) => s + (Number(p.qtd) || 0), 0);
-  $("#mthe_cards").replaceChildren(c(d.totalRdos, "RDOs no período"), c(d.pessoas.length, "Colaboradores"), c(f(totHE) + " h", "Total H.E."), c(f(totHT) + " h", "Equipamentos"), c(totPc, "Peças montadas"), c(totSemRdo, "Diárias Ext. s/ RDO"));
+  const par = d.paradas || [], grupos = mtParadasGrupos(par);
+  $("#mthe_cards").replaceChildren(c(d.totalRdos, "RDOs no período"), c(d.pessoas.length, "Colaboradores"), c(f(totHE) + " h", "Total H.E."), c(f(totHT) + " h", "Equipamentos"), c(totPc, "Peças montadas"), c(totSemRdo, "Diárias Ext. s/ RDO"),
+    c(f(par.reduce((s, x) => s + x.horas, 0)) + " h", "Horas paradas"), c(f(par.reduce((s, x) => s + x.hh, 0)), "Homem-hora parado"));
+  const cli = par.filter(x => x.responsavel === "Cliente");
+  $("#mthe_parinfo").textContent = cli.length ? `Por responsabilidade do cliente: ${f(cli.reduce((s, x) => s + x.horas, 0))} h paradas e ${f(cli.reduce((s, x) => s + x.hh, 0))} homem-hora. Veja a sugestão de pleito em Medições e pleitos.` : "Nenhuma hora parada por responsabilidade do cliente no período.";
+  $("#mthe_parcorpo").replaceChildren(...(grupos.length ? grupos.map(g => h("tr", {}, h("td", {}, g.obra), h("td", {}, g.responsavel), h("td", {}, g.tipo), h("td", {}, String(g.n)), h("td", {}, String(g.dias.size)), h("td", {}, f(g.horas)), h("td", {}, h("b", {}, f(g.hh)))))
+    : [h("tr", {}, h("td", { colSpan: 7, className: "kvazio" }, "Sem horas paradas no período."))]));
   $("#mthe_info").textContent = totSemRdo ? `Atenção: ${totSemRdo} diária(s) marcadas como "OBRA EXTERNA" no Apontamento ainda não possuem vínculo em RDO de Montagem no período.` : "Todas as diárias externas do período estão conciliadas com os RDOs.";
   $("#mthe_pescorpo").replaceChildren(...(d.pessoas.length ? d.pessoas.map(p => h("tr", {},
     h("td", {}, p.nome), h("td", {}, p.funcao || "—"), h("td", {}, p.equipe || "—"), h("td", {}, String(p.diasRdo)),
@@ -7873,6 +7895,8 @@ $("#mthe_xlsx").onclick = () => {
       linhas: mtHeDados.equipamentos.map(e => ({ OBRA: e.obra, EQUIPAMENTO: e.nome, ORIGEM: e.origem, DIAS: e.dias, "HORAS TRAB.": f(e.horasTrab), "HORAS PARADAS": f(e.horasParadas) })) }),
     tabelaXlsx("Peças Montadas", { cabecalho: ["OBRA", "PEÇA", "ETAPA", "QTD", "VOL. TOTAL m³"],
       linhas: mtHeDados.pecas.map(p => ({ OBRA: p.obra, PEÇA: p.nomePeca, ETAPA: p.etapa, QTD: p.qtd, "VOL. TOTAL m³": f(p.volTotal) })) }),
+    tabelaXlsx("Horas paradas", { cabecalho: ["DATA", "OBRA", "RESPONSABILIDADE", "TIPO", "DESCRIÇÃO", "HORAS PARADAS", "PESSOAS", "HOMEM-HORA"],
+      linhas: (mtHeDados.paradas || []).map(x => ({ DATA: br(x.data), OBRA: x.obra, RESPONSABILIDADE: x.responsavel, TIPO: x.tipo, "DESCRIÇÃO": x.descricao, "HORAS PARADAS": f(x.horas), PESSOAS: x.pessoas, "HOMEM-HORA": f(x.hh) })) }),
   ], `Montagem_Apropriacao_${$("#mthe_de").value}_a_${$("#mthe_ate").value}.xlsx`);
 };
 $("#mthe_png").onclick = () => {
@@ -8286,7 +8310,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.171226-1";
 const NOVIDADES = [
-  ["v2.171226-1", "17/12/2026", ["JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, em \"Sem internet? Preencha um rascunho\", cada módulo tem seu cartão: Apontamento Diário (presença do dia) e Montagem (RDO). Dá para preencher sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
+  ["v2.171226-1", "17/12/2026", ["JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, em \"Sem internet? Preencha um rascunho\", cada módulo tem seu cartão: Apontamento Diário (presença do dia) e Montagem (RDO). Dá para preencher sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "RDO DA MONTAGEM, PEÇA A PEÇA: em \"+ Lançar peças\" escolha as peças cadastradas na Qualidade e marque o que aconteceu no dia com cada uma: recebida, montada, solidarizada, acabamento ou reprovada (com motivo e foto). A aba Peças da obra mostra quantas estão em cada etapa e, tocando na linha, a data de cada unidade.", "HORAS PARADAS: cada impedimento do RDO diz de quem é a responsabilidade (cliente, nossa empresa, terceiro ou clima), as horas paradas e quantas pessoas pararam; o homem-hora sai sozinho. O acumulado aparece em Apropriação & H.E.", "SUGESTÃO DE PLEITO: em Medições e pleitos, a obra com horas paradas por responsabilidade do cliente mostra o total e um botão que cria o pleito já preenchido com os dias do RDO.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
   ["v2.161226-1", "16/12/2026", ["MEDIÇÕES E PLEITOS: nova aba por obra no Comercial e na Engenharia, que lançam. Montagem, Planejamento, Logística e Administração consultam.", "Medição: tipo (fabricação, entrega, montagem, marco ou extra), corte, valor, glosa com motivo, retenção, desconto do adiantamento, valor líquido, situação, nota fiscal e pagamento.", "Medição: o botão Sugerir calcula o m³ e o valor a partir do que a obra já produziu, enviou ou montou, com o preço do m³ e a porcentagem de cada etapa.", "Pleito: motivo, data do fato, prazo para notificar o cliente (calculado pelo contrato), valor e dias pedidos e aprovados, aditivo e os dias de RDO que servem de prova.", "Resumo da obra: contratado mais aditivos, medido, a medir, recebido, retenção a receber, adiantamento a descontar e pleitos abertos. Também há o Excel.", "Alertas no alto da aba: prazo de notificar pleito chegando ou vencido, medição sem resposta do cliente, pagamento atrasado e medido acima do contratado. As datas também aparecem no Calendário.", "Férias e baixada › Controle da folha: o perfil Administrativo volta a salvar e excluir os períodos (antes aparecia \"Aqui é só para ver\").", "MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
     "Quando a internet volta, o que estava guardado vai sozinho para o servidor (ou pelo botão Enviar agora). Se outra pessoa mudou o mesmo registro nesse meio tempo, o programa pergunta qual fica antes de enviar: o do servidor ou o do aparelho.",
     "As outras telas precisam de internet e avisam quando ela falta. Ao Sair com envios guardados, o programa avisa antes.",

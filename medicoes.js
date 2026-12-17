@@ -157,10 +157,27 @@ function medVerObra(obra) {
       num("Aditivos (pleitos aprovados)", medReal(r.aditivos)), num("Medido", medReal(r.medido), r.pctMedido == null ? "" : r.pctMedido.toLocaleString("pt-BR") + "% do total"),
       num("A medir", medReal(r.aMedir)), num("Recebido", medReal(r.recebido)), num("Retenção a receber", medReal(r.retencao), "volta no fim da obra"),
       num("Adiantamento a descontar", medReal(r.aAmortizar), r.adiantamento ? "de " + medReal(r.adiantamento) : ""), num("Pleitos abertos", medReal(r.pleiteado), r.pleitosAbertos + (r.pleitosAbertos === 1 ? " pleito" : " pleitos"))),
-    fisico,
+    fisico, medSugestaoPleito(obra, r.pleitos),
     h("h3", {}, "Medições"), medTabelaMedicoes(r.medicoes),
     h("h3", {}, "Pleitos"), medTabelaPleitos(r.pleitos),
   ];
+}
+// Horas paradas por responsabilidade do cliente nos RDOs da Montagem, em dias que ainda não estão em nenhum pleito da obra.
+function medSugestaoPleito(obra, pleitos) {
+  const box = h("div");
+  api("getMontagemParadas", obra).then(par => {
+    const usados = new Set(pleitos.flatMap(p => p.rdoDatas || []));
+    const cli = par.filter(x => x.responsavel === "Cliente" && !usados.has(x.data));
+    if (!cli.length) return;
+    const horas = cli.reduce((s, x) => s + x.horas, 0), hh = cli.reduce((s, x) => s + x.hh, 0), dias = [...new Set(cli.map(x => x.data))];
+    const n = v => mpNum(v);
+    const txt = `RDOs da Montagem: ${n(horas)} h paradas e ${n(hh)} homem-hora por responsabilidade do cliente, em ${dias.length} dia(s) (${medBr(dias[0])} a ${medBr(dias[dias.length - 1])}), ainda sem pleito.`;
+    const abrir = () => medJanelaPleito({ obra, titulo: `Equipe parada por responsabilidade do cliente (${n(horas)} h · ${n(hh)} homem-hora)`, motivo: "GUINDASTE", fatoEm: dias[0], rdoDatas: dias,
+      descricao: cli.map(x => `${medBr(x.data)} · ${x.tipo} · ${n(x.horas)} h × ${x.pessoas} pessoa(s) = ${n(x.hh)} homem-hora${x.descricao ? " · " + x.descricao : ""}`).join("\n").slice(0, 2000),
+      provas: "RDOs da Montagem dos dias ligados, com as ocorrências e fotos." });
+    box.replaceChildren(h("div", { className: "medsugere" }, h("b", {}, "Sugestão de pleito"), h("span", {}, txt), ...(medPode() ? [fbBotao("Criar pleito com estas horas", abrir, "")] : [])));
+  }).catch(() => {}); // sem a sugestão a tela continua igual
+  return box;
 }
 async function medCarregarPecas(obra) {
   if (medPecas[obra]) return medPecas[obra];
