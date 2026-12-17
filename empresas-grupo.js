@@ -27,7 +27,7 @@ const EG_CAMPOS = [ // [chave, rótulo, obrigatório?, atributos]
   ["1. Identificação", "Usado em obras, pessoas, propostas e relatórios", [["NOME", "Nome curto", 1, { maxLength: 60 }], ["SIGLA", "Sigla", 1, { maxLength: 6, placeholder: "Ex.: ARN" }], ["CNPJ", "CNPJ", 1, { maxLength: 18, placeholder: "00.000.000/0000-00" }],
     ["RAZAO_SOCIAL", "Razão social", 1, { maxLength: 120 }], ["IE", "Inscrição estadual", 0, { maxLength: 30, placeholder: "Número ou Isento" }], ["IM", "Inscrição municipal", 0, { maxLength: 30 }]]],
   ["2. Endereço e contato", "Usado no cabeçalho de propostas e relatórios", [["ENDERECO", "Endereço", 0, { maxLength: 160, placeholder: "Rua, número, bairro" }], ["CIDADE_UF", "Cidade e estado", 1, { maxLength: 60, placeholder: "Ex.: Mariana - MG" }],
-    ["TELEFONE", "Telefone", 0, { type: "tel", maxLength: 30 }], ["EMAIL", "E-mail", 0, { type: "email", maxLength: 80 }]]],
+    ["TELEFONE", "Telefone", 0, { type: "tel", maxLength: 30 }], ["EMAIL", "E-mail", 0, { type: "email", maxLength: 80 }], ["SITE", "Site", 0, { maxLength: 80, placeholder: "Ex.: www.empresa.com.br" }]]],
   ["3. Responsáveis", "Usado na assinatura das propostas", [["RESP_LEGAL", "Responsável legal", 0, { maxLength: 80 }], ["RESP_TECNICO", "Responsável técnico", 0, { maxLength: 80 }], ["CREA", "CREA do responsável", 0, { maxLength: 40, placeholder: "Número e estado" }]]],
   ["4. Regras de pessoal", "Usado em Férias e baixada. Copie da convenção coletiva.", [["SINDICATO", "Sindicato ou convenção", 0, { maxLength: 120 }], ["CONVENCAO_ATE", "Convenção vale até", 0, { type: "date" }],
     ["BAIXADA_CADA", "Baixada a cada (dias)", 0, { type: "number", min: 7, max: 365 }], ["BAIXADA_DIAS", "Dias de baixada", 0, { type: "number", min: 1, max: 60 }]]],
@@ -51,7 +51,7 @@ async function egCarregar() {
 }
 const egIgual = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
 const egDe = nome => (nome ? egLista.find(e => e.CNPJ && [e.NOME, e.SIGLA, e.PESSOAS].some(x => egIgual(x, nome))) : null) || null;
-const egLinhas = e => [e.RAZAO_SOCIAL, "CNPJ " + egCnpjMasc(e.CNPJ) + (e.IE ? " · IE " + e.IE : ""), [e.ENDERECO, e.CIDADE_UF].filter(Boolean).join(" · "), [e.TELEFONE, e.EMAIL].filter(Boolean).join(" · ")].filter(Boolean);
+const egLinhas = e => [e.RAZAO_SOCIAL, "CNPJ " + egCnpjMasc(e.CNPJ) + (e.IE ? " · IE " + e.IE : ""), [e.ENDERECO, e.CIDADE_UF].filter(Boolean).join(" · "), [e.TELEFONE, e.EMAIL, e.SITE].filter(Boolean).join(" · ")].filter(Boolean);
 // linha com os dados da empresa no cabeçalho do RDF, RDA e RDO; vazia quando o nome digitado não é do grupo
 const egLinhaRelatorio = nome => { const e = egDe(nome); return e ? '<div class="full">' + _rfE(egLinhas(e).join(" · ")) + "</div>" : ""; };
 const egComNomes = el => { if (el.tagName === "INPUT") el.setAttribute("list", "egnomes"); return el; }; // sugere as empresas do grupo; no modo leitura não é campo

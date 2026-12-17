@@ -936,6 +936,9 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   .atv { width: 100%; max-width: 760px; box-sizing: border-box; margin: 0 0 28px; background: #fff; border-radius: 24px; padding: 22px 26px; color: #1d1d1f;
     box-shadow: 0 1px 2px #0000000d, 0 8px 28px #0000001a; }
   .atv[hidden] { display: none; }
+  .atv.ko .koobra { padding: 10px 0; border-top: 1px solid #e5e5ea; } .atv.ko .koobra small { color: #6e6e73; }
+  .atv.ko .koitem { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 6px 0; cursor: pointer; }
+  .atv.ko .koitem input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; } .atv.ko .koatraso { color: #c62828; font-weight: 600; }
   .avnome { margin: 0; padding: 6px 14px; background: #fff8e1; color: #6e5a00; font-size: 14px; text-align: center; }
   .avnome[hidden] { display: none; }
   .avnome button.lnk { background: none; border: 0; min-height: 0; padding: 0; color: #0071e3; font-weight: 600; font-size: inherit; text-decoration: underline; }
@@ -1080,9 +1083,11 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   #cmkolista .cmlinha input[type=checkbox] { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; }
   .cmsec { border: 1px solid #d9d2c5; border-radius: 10px; padding: 8px; margin: 8px 0; display: grid; gap: 6px; }
   .cmsec { min-width: 0; }
+  #cmunitinfo { grid-column: 1 / -1; margin: 0; } #cmunitinfo:empty { display: none; }
   .cmcli { display: flex; gap: 6px; align-items: flex-end; min-width: 0; } .cmcli > label { flex: 1; min-width: 0; } .cmcli > button { min-height: 44px; white-space: nowrap; }
   .cmsechead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; }
   .cmsechead input { min-width: 0; }
+  @media (max-width: 520px) { .cmsechead { display: flex; flex-wrap: wrap; } .cmsechead > input { flex: 1 1 calc(100% - 40px); } } /* no celular: número e título numa linha, os controles quebram abaixo */
   .cmsec textarea { width: 100%; box-sizing: border-box; }
   .cmtabbox { overflow-x: auto; }
   .cmtab { border-collapse: collapse; min-width: 100%; }
@@ -1553,6 +1558,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <p class="ola" id="ola"></p>
   <h2>Escolha o módulo</h2>
   <div id="atv" class="atv" hidden></div>
+  <div id="kohome" class="atv ko" hidden aria-live="polite"></div>
   <div class="modulos">
     <button type="button" class="modcard ap" data-modulo="apontamento">
       <span class="modicone"><img src="modulo-apontamento.png" alt=""></span>
@@ -2414,6 +2420,11 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
       <b id="emptitulo">Cliente</b>
       <div class="lgcampos">
         <label>Nome * <input id="empnome" maxlength="120" autocomplete="off" required></label>
+        <label>CNPJ <input id="empcnpj" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="00.000.000/0000-00"></label>
+        <label>Contato (A/C das propostas) <input id="empcontato" maxlength="80" autocomplete="off"></label>
+        <label>Telefone <input id="emptel" type="tel" maxlength="30" autocomplete="off"></label>
+        <label>E-mail <input id="empemail" type="email" maxlength="80" autocomplete="off"></label>
+        <label>Cidade e estado <input id="empcidade" maxlength="60" autocomplete="off" placeholder="Ex.: Belo Horizonte - MG"></label>
         <label class="cheio">Observação <input id="empobs" maxlength="300" autocomplete="off"></label>
         <label class="chk"><input type="checkbox" id="empativa" checked> Ativa</label>
         <div class="cheio lgfotobox">
@@ -2479,6 +2490,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
       <div class="lgcampos" id="cmcampos"></div>
       <div class="cmescopos" id="cmescopobox"></div>
       <p class="dica" id="cmprazoinfo"></p>
+      <p class="dica" id="cmunitinfo" role="status"></p>
       <div id="cmsecoes"></div>
       <div class="lgcampos">
         <label class="cheio">Motivo da nova revisão (preencha só se mudar a REV) <input id="cmmotivo" maxlength="300" autocomplete="off"></label>
@@ -2500,7 +2512,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 </section>
 
 <section id="cmkickoff" hidden>
-  <p class="dica">Kick-off: checklist de início de cada obra aprovada. Marque o que já foi feito; a data de conclusão é gravada sozinha.</p>
+  <p class="dica">Kick-off: checklist de início de cada obra aprovada, com o setor de cada tarefa. Cada setor vê e marca as suas na tela inicial; a data de conclusão é gravada sozinha.</p>
   <div class="lgfgrade" id="cmkolista"></div>
 </section>
 
@@ -2629,7 +2641,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="caixa-pedidos.js?v=v2.141226-2"></script>
 <script src="ferias.js?v=v2.111226-1"></script>
 <script src="ferias-tela.js?v=v2.151226-1"></script>
-<script src="empresas-grupo.js?v=v2.111226-1"></script>
+<script src="empresas-grupo.js?v=v2.171226-14"></script>
 <script src="equipes-a2.js?v=v2.111226-1"></script>
 <script src="equipes-dia.js?v=v2.111226-1"></script>
 <script src="so-leitura.js?v=v2.161226-1"></script>
@@ -2649,7 +2661,8 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="medicoes-janelas.js?v=v2.171226-13"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
-<script src="avisos.js?v=v2.141226-2"></script>
+<script src="avisos.js?v=v2.171226-14"></script>
+<script src="kickoff-inicio.js?v=v2.171226-14"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.171226-13"></script>
 <script src="pessoas-sinais.js?v=v2.171226-1"></script>
@@ -2659,7 +2672,8 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="montagem-fotos.js?v=v2.171226-3"></script>
 <script src="montagem-impressao.js?v=v2.171226-3"></script>
 <script src="montagem-pecas.js?v=v2.171226-3"></script>
-<script src="supabase-api.js?v=v2.171226-13"></script>
+<script src="comercial-regras.js?v=v2.171226-15"></script>
+<script src="supabase-api.js?v=v2.171226-15"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -3071,6 +3085,7 @@ function trocarModulo(m) {
   if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "montagem", "planejamento", "comercial", "administracao", "seguranca", "financeiro"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
   modAtual = m; svAplicar();
+  if (m === "inicio" && typeof koCarregar === "function") koCarregar(); // tarefas de kick-off do setor; sem await
   const [cor, corClaro] = MODCOR[m];
   document.documentElement.style.setProperty("--cor", cor); document.documentElement.style.setProperty("--cor-claro", corClaro);
   document.querySelector('meta[name="theme-color"]').content = cor;
@@ -6705,7 +6720,7 @@ let cmDados = null, cmAtual = "", cmEscopoSel = [];
 const CM_ESCOPOS_BASE = ["Projeto", "Fabricação", "Transporte", "Montagem", "Formas Especiais", "ART / DataBook"];
 const CM_EXEMPLO = { REF: "0452-26ARN", OBRA: "Produção de Paredes em L e Pré-Lajes - VALE Samarco (Mariana-MG)", EMPRESA: "ARN", CLIENTE: "CONSAG", TIPO_SERVICO: "Fabricação, carga e transporte de elementos pré-fabricados", ESCOPO_BASE: ["Fabricação", "Transporte", "ART / DataBook"], STATUS: "EM ABERTO", REV: "06", DATA_EMISSAO: "2026-07-29", VALIDADE_DIAS: "30", VOLUME_M3: "1367.87", VALOR_M3: "5456", VALOR_TOTAL: "", PRAZO_FABRICACAO_DIAS: "110", PRAZO_INICIO_DIAS: "43", PREVISAO_INICIO: "2026-09-10", RESPONSAVEL: "Marildo Fonseca Maltez", ESCOPO_CONTRATADA: "Fabricação de elementos pré-fabricados de concreto armado (Paredes em L e T: 232 und; Pré-Lajes: 174 und; total 406 und). Formas customizadas, ART de execução, concreto, aço e materiais de consumo, mão de obra especializada, carregamento no pátio e transporte até o canteiro. Controle tecnológico conforme ABNT NBR 12655 e DataBook com rompimentos Fc28.", ESCOPO_CONTRATANTE: "Descarga das peças no canteiro; toda movimentação e lançamento/montagem; fornecimento dos projetos executivos para pré-fabricados.", PAGAMENTO: "Faturamento semanal conforme fabricação: 90% do m³, pagamento em 30 dias. Faturamento por carga transportada: 10% do m³, pagamento em 30 dias. Medições quinzenais. Cobrança bancária. Entregas futuras: NF 1 = 121,59 m³ (R$ 663.395,04, pagamento em 5 dias); NF 2 = 176,97 m³ (R$ 965.548,32, pagamento em 15 dias); compensadas nas medições finais.", CONDICOES: "Fabricação/transporte em 110 dias corridos; início das entregas em 43 dias corridos após o contrato. Estoque, se necessário: R$ 1,95/m³/dia. Diária de carreta não descarregada na data: R$ 1.700,00. Neoprene não incluso. Acordos só por escrito. Validade: 30 dias.", OBS: "Cabeçalho do PDF original é AQUASOLIS; assinatura ARN. Conferir a empresa emissora.", CABECALHO: "AQUASOLIS Soluções Construtivas Ltda.\nMário Campos – MG", LOCAL_EMISSAO: "Mário Campos – MG" };
 const CM_CAMPOS = {
-  propostas: [["REF", "Referência *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["STATUS", "Situação", "status"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$), vazio = volume × m³", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início após contrato (dias)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação (interna, não sai na impressão)", "area"], ["CABECALHO", "Cabeçalho da emissora na impressão (vazio = dados do cadastro da empresa; uma linha por item)", "area"], ["LOCAL_EMISSAO", "Local de emissão (ex.: Mário Campos – MG)"]],
+  propostas: [["REF", "Referência *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["STATUS", "Situação", "status"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$), vazio = volume × m³ ou quantidade × unitário", "num"], ["QUANTIDADE", "Quantidade de peças / módulos", "num"], ["UNIDADE", "Unidade (ex.: módulo, peça)"], ["VALOR_UNITARIO", "Valor unitário (R$)", "num"], ["FORMA_FATURAMENTO", "Forma de faturamento", "fat"], ["ADIANTAMENTO_PCT", "Adiantamento (% do contrato)", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início após contrato (dias)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação (interna, não sai na impressão)", "area"], ["CABECALHO", "Cabeçalho da emissora na impressão (vazio = dados do cadastro da empresa; uma linha por item)", "area"], ["LOCAL_EMISSAO", "Local de emissão (ex.: Mário Campos – MG)"]],
   contatos: [["LADO", "Lado", "lado"], ["NOME", "Nome *"], ["FUNCAO", "Função"], ["TELEFONE", "Telefone"], ["EMAIL", "E-mail", "cheio"]],
   eventos: [["DATA", "Data", "data"], ["TIPO", "Tipo", "evento"], ["DESCRICAO", "Descrição *", "cheio"], ["PROXIMO_PRAZO", "Próximo retorno", "data"], ["RESPONSAVEL", "Responsável"]],
   documentos: [["TIPO", "Tipo", "doc"], ["NUMERO", "Número"], ["DATA", "Data", "data"], ["VALOR", "Valor (R$)", "num"], ["STATUS", "Situação", "docstatus"], ["LINK", "Link ou arquivo", "cheio"], ["OBS", "Observação", "cheio"]],
@@ -6724,6 +6739,15 @@ const cmFmtDur = dias => {
   return `${n} d (${m} ${n === 30 ? "mês" : "meses"})`;
 };
 const cmPrevTermino = p => (p?.PREVISAO_INICIO && Number(p?.PRAZO_FABRICACAO_DIAS) > 0 ? plSoma(p.PREVISAO_INICIO, Number(p.PRAZO_FABRICACAO_DIAS)) : "");
+// quantidade × unitário contra o total: avisa antes de emitir (ex.: quantidade digitada errada no texto)
+const cmUnitInfoEl = document.getElementById("cmunitinfo"); // vai para dentro dos campos (que são redesenhados): guardado aqui
+function cmAtualizarUnitInfo() {
+  const v = c => $("#cmcampos [data-c='" + c + "']")?.value || "";
+  const r = cmConferirUnitario(v("QUANTIDADE"), v("VALOR_UNITARIO"), v("VALOR_TOTAL")), el = cmUnitInfoEl;
+  el.className = "dica" + (r && !r.ok ? " lgerro" : "");
+  el.textContent = !r ? "" : cmNumBR(v("QUANTIDADE")) + " × R$ " + cmNumBR(v("VALOR_UNITARIO")) + " = R$ " + cmNumBR(r.calc)
+    + (!Number(v("VALOR_TOTAL")) ? " (vira o valor total ao salvar)." : r.ok ? ": confere com o valor total." : ": NÃO confere com o valor total (diferença de R$ " + cmNumBR(Math.abs(r.dif)) + "). Confira a quantidade e o unitário.");
+}
 function cmAtualizarPrazoInfo() {
   const ini = $("#cmcampos [data-c='PREVISAO_INICIO']")?.value || "";
   const dur = Number($("#cmcampos [data-c='PRAZO_FABRICACAO_DIAS']")?.value || 0);
@@ -6773,7 +6797,8 @@ async function cmNovoCliente(sel) {
 function cmCampo([chave, rotulo, tipo = "txt"], valor) {
   const v = valor == null ? "" : String(valor);
   let controle;
-  if (CM_OPCOES[tipo]) controle = cmSelect(CM_OPCOES[tipo](), v);
+  if (tipo === "fat") controle = h("select", {}, h("option", { value: "" }, "— escolha —"), ...Object.entries(CM_FATURAMENTO).map(([c, r]) => h("option", { value: c, selected: c === v }, r)));
+  else if (CM_OPCOES[tipo]) controle = cmSelect(CM_OPCOES[tipo](), v);
   else if (tipo === "area") controle = h("textarea", { rows: 3, value: v });
   else {
     const props = { type: tipo === "num" ? "number" : tipo === "data" ? "date" : "text", value: v };
@@ -6782,6 +6807,7 @@ function cmCampo([chave, rotulo, tipo = "txt"], valor) {
   }
   controle.dataset.c = chave;
   if (chave === "PREVISAO_INICIO" || chave === "PRAZO_FABRICACAO_DIAS") controle.addEventListener("input", cmAtualizarPrazoInfo);
+  if (["QUANTIDADE", "VALOR_UNITARIO", "VALOR_TOTAL"].includes(chave)) controle.addEventListener("input", cmAtualizarUnitInfo);
   if (tipo === "cli") return h("div", { className: "cmcli" }, h("label", {}, rotulo, " ", controle), h("button", { type: "button", className: "sec", onclick: () => cmNovoCliente(controle) }, "+ Novo cliente"));
   return h("label", { className: tipo === "area" || tipo === "cheio" ? "cheio" : "" }, rotulo, " ", controle);
 }
@@ -6797,7 +6823,8 @@ async function cmAbrirProposta(p, valores) {
   $("#cmemissao").textContent = p ? "Emitida por " + p.EMPRESA + " para " + p.CLIENTE + "." : "Escolha a empresa emissora (do grupo) e o cliente: eles aparecem em todas as telas desta proposta.";
   $("#cmcampos").replaceChildren(...CM_CAMPOS.propostas.map(c => cmCampo(c, base[c[0]])));
   cmDesenharEscopoBox(cmEscoposDe(base));
-  cmAtualizarPrazoInfo();
+  $("#cmcampos [data-c='VALOR_UNITARIO']")?.closest("label")?.after(cmUnitInfoEl); // a conta aparece junto dos campos de preço
+  cmAtualizarPrazoInfo(); cmAtualizarUnitInfo();
   cmEditarSecoes(cmSecoesDe(base));
   $("#cmmotivo").value = ""; $("#cmerro").textContent = "";
   $("#cmaprova").hidden = !(p && p.STATUS === "EM ABERTO");
@@ -6863,7 +6890,7 @@ const CM_OBRIGACOES = [
 function cmSecoesPadrao(p) {
   const vol = p.VOLUME_M3 ? cmNumBR(p.VOLUME_M3) + " m³" : "";
   const valM3 = p.VALOR_M3 ? "R$ " + cmNumBR(p.VALOR_M3) : "";
-  const total = p.VALOR_TOTAL !== "" && p.VALOR_TOTAL != null ? p.VALOR_TOTAL : (p.VOLUME_M3 && p.VALOR_M3 ? Number(p.VOLUME_M3) * Number(p.VALOR_M3) : "");
+  const total = p.VALOR_TOTAL !== "" && p.VALOR_TOTAL != null ? p.VALOR_TOTAL : (p.VOLUME_M3 && p.VALOR_M3 ? Number(p.VOLUME_M3) * Number(p.VALOR_M3) : p.QUANTIDADE && p.VALOR_UNITARIO ? cmConferirUnitario(p.QUANTIDADE, p.VALOR_UNITARIO, "").calc : "");
   const fim = p.DATA_EMISSAO && p.VALIDADE_DIAS ? plSoma(p.DATA_EMISSAO, Number(p.VALIDADE_DIAS)) : "";
   const esc = cmEscoposDe(p);
   const objTxt = [esc.length ? "Escopo base: " + esc.join(", ") + "." : "", p.TIPO_SERVICO || ""].filter(Boolean).join("\n");
@@ -6875,11 +6902,13 @@ function cmSecoesPadrao(p) {
   ].filter(Boolean).join("\n");
   return [
     { t: "Objeto", k: "texto", v: objTxt },
-    { t: "Preço", k: "tabela", c: ["Volume previsto", "Valor do m³", "Valor total"], l: [[vol, valM3, total !== "" ? "R$ " + cmNumBR(total) : ""]] },
+    p.QUANTIDADE && p.VALOR_UNITARIO
+      ? { t: "Preço", k: "tabela", c: ["Quantidade", "Valor unitário", "Volume previsto", "Valor total"], l: [[cmNumBR(p.QUANTIDADE) + " " + (p.UNIDADE || "un."), "R$ " + cmNumBR(p.VALOR_UNITARIO) + " por " + (p.UNIDADE || "unidade"), vol, total !== "" ? "R$ " + cmNumBR(total) : ""]] }
+      : { t: "Preço", k: "tabela", c: ["Volume previsto", "Valor do m³", "Valor total"], l: [[vol, valM3, total !== "" ? "R$ " + cmNumBR(total) : ""]] },
     { t: "Fornecimento da contratada", k: "lista", v: p.ESCOPO_CONTRATADA || "" },
     { t: "Responsabilidade pela apresentação do controle e ensaios dos agregados do concreto", k: "tabela", c: ["Nº", "Obrigações da Contratada", "Periodicidade", "Observações"], l: CM_OBRIGACOES.map(r => [...r]) },
     { t: "Fornecimento do contratante", k: "lista", v: p.ESCOPO_CONTRATANTE || "" },
-    { t: "Pagamento", k: "lista", v: p.PAGAMENTO || "" },
+    { t: "Pagamento", k: "lista", v: p.PAGAMENTO || [p.ADIANTAMENTO_PCT && "Adiantamento para mobilização de " + cmNumBR(p.ADIANTAMENTO_PCT) + "% do valor contratual.", CM_FATURAMENTO[p.FORMA_FATURAMENTO] && CM_FATURAMENTO[p.FORMA_FATURAMENTO] + "."].filter(Boolean).join("\n") },
     { t: "Prazos", k: "lista", v: prazos },
     { t: "Condições gerais", k: "lista", v: p.CONDICOES || "" },
     { t: "Validade", k: "texto", v: p.VALIDADE_DIAS ? "Proposta válida por " + p.VALIDADE_DIAS + " dias" + (fim ? ", até " + br(fim) : "") + "." : "" },
@@ -6892,18 +6921,24 @@ function cmSecoesDe(p) {
   }
   return cmSecoesPadrao(p);
 }
+// lista numerada como no papel da empresa: 2.1, 2.1.1 (linha com "-" é subitem); seção "sem número" não conta
+const cmItensHtml = (t, n) => { const l = cmNumerarLista(t, n); return l.length ? l.map(x => x.par ? "<p>" + cmEsc(x.txt) + "</p>" : "<p class=\"it" + (x.sub ? " sub" : "") + "\"><span>" + x.num + "</span>" + cmEsc(x.txt) + "</p>").join("") : "<p>—</p>"; };
 const cmSecaoHtml = (n, s) => {
-  const corpo = s.k === "tabela" ? cmTabelaHtml(s) : s.k === "lista" ? cmListar(s.v) : "<p>" + cmEsc(s.v).replace(/\n/g, "<br>") + "</p>";
-  return "<h2>" + n + ". " + cmEsc(s.t) + "</h2>" + corpo;
+  const corpo = s.k === "tabela" ? cmTabelaHtml(s) : s.k === "lista" ? (s.sn ? cmListar(s.v) : cmItensHtml(s.v, n)) : "<p>" + cmEsc(s.v).replace(/\n/g, "<br>") + "</p>";
+  if (s.sn && !String(s.t || "").trim()) return corpo; // sem número e sem título: continua a seção anterior (ex.: quadro dentro do item 2)
+  return "<h2" + (s.sn ? " class=\"sn\"" : "") + ">" + (s.sn ? "" : n + ". ") + cmEsc(s.t) + "</h2>" + corpo;
 };
 const cmTabelaHtml = s => "<table><tr>" + s.c.map(c => "<th>" + cmEsc(c) + "</th>").join("") + "</tr>" + s.l.map(r => "<tr>" + r.map(v => "<td>" + cmEsc(v) + "</td>").join("") + "</tr>").join("") + "</table>";
 function cmHtmlProposta(p) {
   const contatos = p.ID ? cmDoProposta("contatos", p.ID) : [];
-  const cliente = contatos.find(c => c.LADO === "CLIENTE"), nosso = contatos.find(c => c.LADO === "NOSSO");
+  // sem contato do cliente na proposta: usa o do cadastro de Clientes
+  const cad = cmDados?.empresas?.dadosClientes?.[p.CLIENTE] || {};
+  const cliente = contatos.find(c => c.LADO === "CLIENTE") || (cad.contato || cad.telefone || cad.email ? { NOME: cad.contato || "", TELEFONE: cad.telefone, EMAIL: cad.email } : null), nosso = contatos.find(c => c.LADO === "NOSSO");
   const eg = egDe(p.EMPRESA), logo = eg && enLogos[eg.ID], cab = cmLinhasDe(p.CABECALHO || (eg ? egLinhas(eg).join("\n") : p.EMPRESA));
-  const corpo = cmSecoesDe(p).map((s, i) => cmSecaoHtml(i + 1, s)).join("");
+  let num = 0;
+  const corpo = cmSecoesDe(p).map(s => cmSecaoHtml(s.sn ? 0 : ++num, s)).join("");
   const local = [p.LOCAL_EMISSAO, p.DATA_EMISSAO ? br(p.DATA_EMISSAO) : ""].filter(Boolean).join(", ");
-  const destinatario = "<p><b>" + cmEsc(p.CLIENTE || "—") + "</b>" + (cliente ? "<br>A/C: " + cmEsc(cliente.NOME) + (cliente.FUNCAO ? " (" + cmEsc(cliente.FUNCAO) + ")" : "") + [cliente.TELEFONE && "Fone: " + cmEsc(cliente.TELEFONE), cliente.EMAIL && "E-mail: " + cmEsc(cliente.EMAIL)].filter(Boolean).map(x => "<br>" + x).join("") : "") + "</p>";
+  const destinatario = "<p><b>" + cmEsc(p.CLIENTE || "—") + "</b>" + (cliente ? (cliente.NOME ? "<br>A/C: " + cmEsc(cliente.NOME) : "") + (cliente.FUNCAO ? " (" + cmEsc(cliente.FUNCAO) + ")" : "") + [cliente.TELEFONE && "Fone: " + cmEsc(cliente.TELEFONE), cliente.EMAIL && "E-mail: " + cmEsc(cliente.EMAIL)].filter(Boolean).map(x => "<br>" + x).join("") : "") + "</p>";
   const obra = "<p><b>Obra:</b> " + cmEsc(p.OBRA || "—") + "</p>";
   // assinatura como no papel: razão social, CNPJ e o responsável uma vez só (técnico com CREA, se for a mesma pessoa)
   const tecnico = eg?.RESP_TECNICO ? [eg.RESP_TECNICO, eg.CREA && (/^\s*CREA/i.test(eg.CREA) ? eg.CREA.trim() : "CREA " + eg.CREA.trim())].filter(Boolean).join(" · ") : "";
@@ -6911,18 +6946,30 @@ function cmHtmlProposta(p) {
   const assinaturaNossa = "<div class=\"assina\"><div><b>" + cmEsc(eg?.RAZAO_SOCIAL || p.EMPRESA || "") + "</b>" + [eg?.CNPJ && "CNPJ " + eg.CNPJ, mesmo ? "" : quem, tecnico && (mesmo ? "" : "Responsável técnico: ") + tecnico, nosso && [nosso.TELEFONE, nosso.EMAIL].filter(Boolean).join(" · ")].filter(Boolean).map(x => "<br>" + cmEsc(x)).join("") + "</div>"
     + "<div><b>De acordo: " + cmEsc(p.CLIENTE || "") + "</b><br>Nome:<br>Cargo:<br>Data:</div></div>";
   return "<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><title>" + cmEsc(p.REF) + " REV " + cmEsc(p.REV) + "</title><style>"
-    + "@page{size:A4;margin:16mm 18mm 20mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#111;line-height:1.45;margin:0}"
+    + "@page{size:A4;margin:16mm 18mm 8mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#111;line-height:1.45;margin:0}"
     + ".cab{border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:14px}.cab b{font-size:13pt}.cab img{float:right;height:52px;max-width:180px;object-fit:contain}.cab::after{content:\"\";display:block;clear:both}"
     + ".ref{display:flex;justify-content:space-between;margin:10px 0 14px}"
     + "h2{font-size:11pt;margin:14px 0 4px;border-bottom:1px solid #bbb;padding-bottom:2px}"
-    + "ol,ul{margin:4px 0 4px 18px;padding:0}table{border-collapse:collapse;width:100%;margin:4px 0}td,th{border:1px solid #999;padding:4px 6px;text-align:left}"
+    + "ol,ul{margin:4px 0 4px 18px;padding:0}.it{margin:2px 0 2px 34px;text-indent:-34px}.it span{display:inline-block;width:34px;text-indent:0}.it.sub{margin-left:72px;text-indent:-38px}.it.sub span{width:38px}h2.sn{text-align:center;border:0}table{border-collapse:collapse;width:100%;margin:4px 0}td,th{border:1px solid #999;padding:4px 6px;text-align:left}"
     + ".assina{display:flex;gap:40px;margin-top:36px}.assina div{flex:1;border-top:1px solid #222;padding-top:4px;min-height:70px}"
-    + ".rodape{position:fixed;bottom:0;left:0;right:0;font-size:8pt;color:#555;border-top:1px solid #bbb;padding-top:3px}"
-    + "@media screen{body{max-width:190mm;margin:16px auto;padding:0 6px;box-sizing:border-box}.rodape{position:static;margin-top:24px}}</style></head><body>"
+    + ".rodape{position:fixed;bottom:0;left:0;right:0;font-size:7.5pt;line-height:1.3;color:#555;border-top:1px solid #c00;padding-top:3px;text-align:center}"
+    + "table.pg,table.pg>*>tr>td{border:0;padding:0;margin:0}.pe{height:19mm}"
+    + "@media screen{body{max-width:190mm;margin:16px auto;padding:0 6px;box-sizing:border-box}.rodape{position:static;margin-top:24px}.pe{display:none}}</style></head><body>"
+    + "<table class=\"pg\"><tbody><tr><td>" // a linha vazia do tfoot se repete no fim de cada folha e guarda o lugar do rodapé
     + "<div class=\"cab\">" + (logo ? "<img src=\"" + cmEsc(logo) + "\" alt=\"\">" : "") + cab.map((l, i) => (i === 0 ? "<b>" + cmEsc(l) + "</b>" : "<div>" + cmEsc(l) + "</div>")).join("") + "</div>"
     + "<div class=\"ref\"><span><b>Ref.:</b> " + cmEsc(p.REF || "—") + " · REV " + cmEsc(p.REV || "—") + "</span><span>" + cmEsc(local) + "</span></div>"
     + destinatario + obra + corpo + assinaturaNossa
-    + "<div class=\"rodape\">" + cmEsc(p.EMPRESA || "") + " · Ref. " + cmEsc(p.REF || "") + " · REV " + cmEsc(p.REV || "") + "</div></body></html>";
+    + "</td></tr></tbody><tfoot><tr><td><div class=\"pe\"></div></td></tr></tfoot></table>"
+    + "<div class=\"rodape\">" + cmRodape(eg, p) + "</div></body></html>";
+}
+// rodapé de toda página: dados da emissora no cadastro (Administração › Cadastro) e a referência da proposta
+function cmRodape(eg, p) {
+  const ref = "Ref. " + cmEsc(p.REF || "") + " · REV " + cmEsc(p.REV || "");
+  if (!eg) return cmEsc(p.EMPRESA || "") + " · " + ref;
+  const l1 = [eg.RAZAO_SOCIAL || eg.NOME, eg.CNPJ && "CNPJ " + egCnpjMasc(eg.CNPJ), eg.TELEFONE && "Tel.: " + eg.TELEFONE].filter(Boolean).map(cmEsc).join(" · ");
+  const l2 = [eg.ENDERECO, eg.CIDADE_UF].filter(Boolean).map(cmEsc).join(" - ");
+  const l3 = [eg.EMAIL, eg.SITE].filter(Boolean).map(cmEsc).join(" · ");
+  return [l1, l2, l3].filter(Boolean).join("<br>") + "<br>" + ref;
 }
 // Visualização dentro do app (quadro com a folha A4); a impressão sai daqui, sem janela extra
 async function cmVisualizar(p) {
@@ -6977,7 +7024,8 @@ function cmSecaoEditor(s, i) {
   const cabeca = h("div", { className: "cmsechead" }, h("b", {}, (i + 1) + "."), titulo, tipo,
     h("button", { type: "button", className: "sec", onclick: mover(-1) }, "↑"),
     h("button", { type: "button", className: "sec", onclick: mover(1) }, "↓"),
-    h("button", { type: "button", className: "sec", onclick: () => cmEditarSecoes(cmSecoes.filter((_, j) => j !== i)) }, "Remover"));
+    h("button", { type: "button", className: "sec", onclick: () => cmEditarSecoes(cmSecoes.filter((_, j) => j !== i)) }, "Remover"),
+    h("label", { className: "chk", title: "Título centralizado, sem número (ex.: abertura da proposta)" }, h("input", { type: "checkbox", checked: !!s.sn, onchange: e => cmAtualizarSecao(i, { sn: e.target.checked || undefined }) }), " Sem número"));
   let corpo;
   if (s.k === "tabela") corpo = cmTabelaEditor(s, i);
   else {
@@ -6988,7 +7036,7 @@ function cmSecaoEditor(s, i) {
 }
 function cmDesenharSecoes() {
   $("#cmsecoes").replaceChildren(
-    h("p", { className: "dica" }, "Conteúdo da proposta, na ordem da impressão. Lista: um item por linha. Tabela: edite colunas e linhas. Depois de emitida, mudar o conteúdo exige nova REV."),
+    h("p", { className: "dica" }, "Conteúdo da proposta, na ordem da impressão. Lista: um item por linha, numerado 2.1, 2.2…; comece a linha com - para subitem (2.1.1) ou com > para frase sem número. “Sem número” e sem título: a seção continua a anterior. Tabela: edite colunas e linhas. Depois de emitida, mudar o conteúdo exige nova REV."),
     ...cmSecoes.map((s, i) => cmSecaoEditor(s, i)),
     h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => cmEditarSecoes([...cmSecoes, { t: "Nova seção", k: "texto", v: "" }]) }, "+ Seção")));
 }
@@ -7173,13 +7221,16 @@ function cmDesenharKickoff() {
 function cmKickoffLinha(k, p) {
   const marcar = e => cmSalvarKick(k, p, { STATUS: e.target.checked ? "FEITO" : "PENDENTE" });
   const campo = (tipo, valor, mudar) => { const el = h("input", { type: tipo, value: valor || "" }); el.onchange = e => mudar(e.target.value); return el; };
+  const setor = h("select", { "aria-label": "Setor de " + k.ITEM, onchange: e => cmSalvarKick(k, p, { SETOR: e.target.value }) },
+    h("option", { value: "" }, "— setor —"), ...Object.entries(CM_SETORES).map(([c, r]) => h("option", { value: c, selected: c === k.SETOR }, r)));
   return h("div", { className: "cmlinha" },
     h("label", {}, h("input", { type: "checkbox", checked: k.STATUS === "FEITO", onchange: marcar }), " " + k.ITEM),
+    setor,
     campo("text", k.RESPONSAVEL, v => cmSalvarKick(k, p, { RESPONSAVEL: v })),
     campo("date", k.PRAZO, v => cmSalvarKick(k, p, { PRAZO: v })));
 }
 async function cmSalvarKick(k, p, mudanca) {
-  const reg = { ID_PROPOSTA: p.ID, ITEM: k.ITEM, RESPONSAVEL: k.RESPONSAVEL, PRAZO: k.PRAZO, STATUS: k.STATUS, OBS: k.OBS, ...mudanca };
+  const reg = { ID_PROPOSTA: p.ID, ITEM: k.ITEM, SETOR: k.SETOR, RESPONSAVEL: k.RESPONSAVEL, PRAZO: k.PRAZO, STATUS: k.STATUS, OBS: k.OBS, ...mudanca };
   try { cmDados = await api("salvarRegistro", "kickoff", reg, k.ID); cmDesenharKickoff(); }
   catch (x) { cmDesenharKickoff(); /* o erro já aparece no aviso de api() */ }
 }
@@ -7271,7 +7322,7 @@ $("#cmaprovar").onclick = async () => {
   try {
     cmDados = await api("aprovarProposta", cmAtual, $("#cmobra").value);
     $("#cmdlg").close(); cmDesenharLista();
-    aviso("Proposta aprovada. Kick-off criado.");
+    aviso("Proposta aprovada: obra " + $("#cmobra").value.trim().toUpperCase() + ", contrato e kick-off criados. Os setores foram avisados.");
   } catch (x) { $("#cmerro").textContent = x.message; }
 };
 
@@ -7414,12 +7465,13 @@ function empDesenhar() {
   const ordem = (enEmpresas || []).filter(e => e.TIPO === "CLIENTE").sort((a, b) => String(a.NOME).localeCompare(String(b.NOME), "pt-BR"));
   $("#emplista").replaceChildren(...ordem.map(e => h("div", { className: "lgcard encard" + (e.TIPO === "CLIENTE" ? " cli" : "") + (e.ATIVA === "NÃO" ? " fin" : "") },
     h("div", { className: "encab" }, enLogoPorId(e.ID), h("b", { className: "entit" }, e.NOME)),
-    h("small", {}, h("span", { className: "entipo" }, "Cliente"), e.ATIVA === "NÃO" ? " · inativa" : "", e["OBSERVAÇÃO"] ? " · " + e["OBSERVAÇÃO"] : ""),
+    h("small", {}, h("span", { className: "entipo" }, "Cliente"), e.ATIVA === "NÃO" ? " · inativa" : "", e.CNPJ ? " · CNPJ " + e.CNPJ : "", e.CONTATO ? " · A/C " + e.CONTATO : "", e["OBSERVAÇÃO"] ? " · " + e["OBSERVAÇÃO"] : ""),
     h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => empEditar(e) }, "Editar")))));
 }
 function empEditar(e) {
   e = e || {}; empOrig = String(e.ID || ""); empLogoNova = undefined;
-  $("#empnome").value = e.NOME || ""; $("#empobs").value = e["OBSERVAÇÃO"] || ""; $("#empativa").checked = e.ATIVA !== "NÃO";
+  $("#empnome").value = e.NOME || ""; $("#empobs").value = e["OBSERVAÇÃO"] || "";
+  $("#empcnpj").value = e.CNPJ || ""; $("#empcontato").value = e.CONTATO || ""; $("#emptel").value = e.TELEFONE || ""; $("#empemail").value = e.EMAIL || ""; $("#empcidade").value = e.CIDADE_UF || ""; $("#empativa").checked = e.ATIVA !== "NÃO";
   $("#emparq").value = ""; empPreverLogo(empOrig ? enLogos[empOrig] : "");
   $("#emperro").textContent = ""; $("#emptitulo").textContent = empOrig ? "Editar " + e.NOME : "Novo cliente";
   $("#empLista").hidden = true; $("#empform").hidden = false; $("#empnome").focus();
@@ -7437,7 +7489,10 @@ $("#emparq").onchange = async () => {
 };
 $("#empform").onsubmit = async e => {
   e.preventDefault(); $("#emperro").textContent = "";
-  const dados = { NOME: $("#empnome").value.trim(), TIPO: "CLIENTE", "OBSERVAÇÃO": $("#empobs").value.trim(), ATIVA: $("#empativa").checked ? "SIM" : "NÃO" };
+  const cnpj = $("#empcnpj").value.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+  if (cnpj && !egCnpjValido(cnpj)) { $("#emperro").textContent = "CNPJ inválido: confira os 14 caracteres."; return; }
+  const dados = { NOME: $("#empnome").value.trim(), TIPO: "CLIENTE", "OBSERVAÇÃO": $("#empobs").value.trim(), ATIVA: $("#empativa").checked ? "SIM" : "NÃO",
+    CNPJ: cnpj ? egCnpjMasc(cnpj) : "", CONTATO: $("#empcontato").value.trim(), TELEFONE: $("#emptel").value.trim(), EMAIL: $("#empemail").value.trim(), CIDADE_UF: $("#empcidade").value.trim() };
   if (empLogoNova !== undefined) dados.LOGO = empLogoNova;
   try {
     enEmpresas = (await api("salvarEmpresa", dados, empOrig)).linhas;
@@ -8371,7 +8426,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.171226-1";
 const NOVIDADES = [
-  ["v2.171226-1", "17/12/2026", ["PLANEJAMENTO EM ESTILO GANTT: a grade mostra quantos dias couberem na tela (uns 30 no computador), uma linha por item, com o hoje marcado em vermelho. As cores contam a situação: verde cumpriu, amarelo em parte, vermelho atrasado, azul ainda vai acontecer. Toque no dia para mudar o planejado. Em Dias estreitos, médios ou largos você escolhe quanto quer ver de uma vez.", "CONCRETO CAMINHÃO POR CAMINHÃO: em + Caminhão, lance a nota, o fornecedor, o traço, de quem é o frete e onde o concreto foi aplicado (um caminhão pode ir para mais de um lugar). O gráfico do mês soma os caminhões, e o mês mostra o total por aplicação e por traço. Frete nosso pede o caminhão da Frota (e o motorista, se quiser). Preço não aparece no Concreto: fica no Financeiro. Lançam o administrador, o coordenador e o encarregado.", "FINANCEIRO: o módulo abriu, com o novo perfil FINANCEIRO (só vê o Financeiro). Entram o Financeiro, o Administrativo e o administrador; os preços não aparecem para mais ninguém.", "FINANCEIRO › FORNECEDORES: cadastro do fornecedor com as regras do boletim (ISS e a parte da nota que é base, INSS e o desconto por m³ quando o frete é nosso) e a tabela de preços. Reajuste é um preço novo com a data em que passa a valer; o anterior fica no histórico com a variação em %.", "JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, em \"Sem internet? Preencha um rascunho\", cada módulo tem seu cartão: Apontamento Diário (presença do dia) e Montagem (RDO). Dá para preencher sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "RDO DA MONTAGEM, PEÇA A PEÇA: em \"+ Lançar peças\" escolha as peças cadastradas na Qualidade e marque o que aconteceu no dia com cada uma: recebida, montada, solidarizada, acabamento ou reprovada (com motivo e foto). A aba Peças da obra mostra quantas estão em cada etapa e, tocando na linha, a data de cada unidade.", "ASSINATURA DO CLIENTE NO CELULAR: no RDO da Montagem, o responsável do cliente digita nome, CPF e função e assina com o dedo na tela. Assinar já salva o RDO. Se o RDO mudar depois, a assinatura é apagada e ele assina de novo. Funciona também no rascunho sem internet.", "RDO IMPRESSO EM UMA FOLHA A4: o RDO da Montagem foi redesenhado para caber numa folha (peças iguais viram uma linha, como LAJE nº 1–12; a letra encolhe sozinha num dia muito cheio), com as duas assinaturas e o número da página no rodapé.", "FOTOS DO RDO: até 10 fotos por RDO da Montagem, tiradas na hora ou da galeria, reduzidas no celular (cerca de 100 KB cada) e impressas numa folha de anexo. As fotos das ocorrências da Montagem, que não estavam sendo gravadas direito, foram corrigidas.", "PEÇAS REPARADAS E DEVOLVIDAS: além de reprovada, a peça pode ser marcada como reparada (consertada em campo) ou devolvida à fábrica (com motivo). A devolvida recomeça as etapas quando chega de novo; a aba Peças da obra mostra as devolvidas.", "RASCUNHO DO RDO COM PEÇAS: o rascunho sem internet da Montagem também lança as peças do dia (com a lista da obra guardada no celular) e os impedimentos com horas e pessoas paradas.", "HORAS PARADAS: cada impedimento do RDO diz de quem é a responsabilidade (cliente, nossa empresa, terceiro ou clima), as horas paradas e quantas pessoas pararam; o homem-hora sai sozinho. O acumulado aparece em Apropriação & H.E.", "SUGESTÃO DE PLEITO: em Medições e pleitos, a obra com horas paradas por responsabilidade do cliente mostra o total e um botão que cria o pleito já preenchido com os dias do RDO.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
+  ["v2.171226-1", "17/12/2026", ["PROPOSTA APROVADA AVISA TODO MUNDO: ao aprovar no Comercial, a obra já é criada (com o contratante), o contrato de Medições já sai com a forma de faturamento e o adiantamento, e todos os setores recebem o aviso no sino. O kick-off agora tem o setor de cada tarefa, e cada setor vê e marca as suas na tela inicial.", "PROPOSTA MAIS COMPLETA: cliente novo direto da proposta (+ Novo cliente); cadastro de clientes com CNPJ, contato, telefone, e-mail e cidade, que viram o A/C da proposta; quantidade e valor unitário, com a conta conferida contra o valor total; forma de faturamento (ex.: nota de venda a cada carga entregue) e % de adiantamento.", "IMPRESSÃO DA PROPOSTA NO PADRÃO DO PAPEL: itens numerados 2.1, 2.2 e subitens 2.1.1 (comece a linha com -); seção sem número para a abertura; assinatura com razão social e CNPJ; rodapé em todas as folhas com os dados da empresa do cadastro (razão social, CNPJ, telefone, endereço, e-mail e o novo campo Site). Também corrigido: a proposta reaberta perdia o texto digitado.", "PLANEJAMENTO EM ESTILO GANTT: a grade mostra quantos dias couberem na tela (uns 30 no computador), uma linha por item, com o hoje marcado em vermelho. As cores contam a situação: verde cumpriu, amarelo em parte, vermelho atrasado, azul ainda vai acontecer. Toque no dia para mudar o planejado. Em Dias estreitos, médios ou largos você escolhe quanto quer ver de uma vez.", "CONCRETO CAMINHÃO POR CAMINHÃO: em + Caminhão, lance a nota, o fornecedor, o traço, de quem é o frete e onde o concreto foi aplicado (um caminhão pode ir para mais de um lugar). O gráfico do mês soma os caminhões, e o mês mostra o total por aplicação e por traço. Frete nosso pede o caminhão da Frota (e o motorista, se quiser). Preço não aparece no Concreto: fica no Financeiro. Lançam o administrador, o coordenador e o encarregado.", "FINANCEIRO: o módulo abriu, com o novo perfil FINANCEIRO (só vê o Financeiro). Entram o Financeiro, o Administrativo e o administrador; os preços não aparecem para mais ninguém.", "FINANCEIRO › FORNECEDORES: cadastro do fornecedor com as regras do boletim (ISS e a parte da nota que é base, INSS e o desconto por m³ quando o frete é nosso) e a tabela de preços. Reajuste é um preço novo com a data em que passa a valer; o anterior fica no histórico com a variação em %.", "JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, em \"Sem internet? Preencha um rascunho\", cada módulo tem seu cartão: Apontamento Diário (presença do dia) e Montagem (RDO). Dá para preencher sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "RDO DA MONTAGEM, PEÇA A PEÇA: em \"+ Lançar peças\" escolha as peças cadastradas na Qualidade e marque o que aconteceu no dia com cada uma: recebida, montada, solidarizada, acabamento ou reprovada (com motivo e foto). A aba Peças da obra mostra quantas estão em cada etapa e, tocando na linha, a data de cada unidade.", "ASSINATURA DO CLIENTE NO CELULAR: no RDO da Montagem, o responsável do cliente digita nome, CPF e função e assina com o dedo na tela. Assinar já salva o RDO. Se o RDO mudar depois, a assinatura é apagada e ele assina de novo. Funciona também no rascunho sem internet.", "RDO IMPRESSO EM UMA FOLHA A4: o RDO da Montagem foi redesenhado para caber numa folha (peças iguais viram uma linha, como LAJE nº 1–12; a letra encolhe sozinha num dia muito cheio), com as duas assinaturas e o número da página no rodapé.", "FOTOS DO RDO: até 10 fotos por RDO da Montagem, tiradas na hora ou da galeria, reduzidas no celular (cerca de 100 KB cada) e impressas numa folha de anexo. As fotos das ocorrências da Montagem, que não estavam sendo gravadas direito, foram corrigidas.", "PEÇAS REPARADAS E DEVOLVIDAS: além de reprovada, a peça pode ser marcada como reparada (consertada em campo) ou devolvida à fábrica (com motivo). A devolvida recomeça as etapas quando chega de novo; a aba Peças da obra mostra as devolvidas.", "RASCUNHO DO RDO COM PEÇAS: o rascunho sem internet da Montagem também lança as peças do dia (com a lista da obra guardada no celular) e os impedimentos com horas e pessoas paradas.", "HORAS PARADAS: cada impedimento do RDO diz de quem é a responsabilidade (cliente, nossa empresa, terceiro ou clima), as horas paradas e quantas pessoas pararam; o homem-hora sai sozinho. O acumulado aparece em Apropriação & H.E.", "SUGESTÃO DE PLEITO: em Medições e pleitos, a obra com horas paradas por responsabilidade do cliente mostra o total e um botão que cria o pleito já preenchido com os dias do RDO.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
   ["v2.161226-1", "16/12/2026", ["MEDIÇÕES E PLEITOS: nova aba por obra no Comercial e na Engenharia, que lançam. Montagem, Planejamento, Logística e Administração consultam.", "Medição: tipo (fabricação, entrega, montagem, marco ou extra), corte, valor, glosa com motivo, retenção, desconto do adiantamento, valor líquido, situação, nota fiscal e pagamento.", "Medição: o botão Sugerir calcula o m³ e o valor a partir do que a obra já produziu, enviou ou montou, com o preço do m³ e a porcentagem de cada etapa.", "Pleito: motivo, data do fato, prazo para notificar o cliente (calculado pelo contrato), valor e dias pedidos e aprovados, aditivo e os dias de RDO que servem de prova.", "Resumo da obra: contratado mais aditivos, medido, a medir, recebido, retenção a receber, adiantamento a descontar e pleitos abertos. Também há o Excel.", "Alertas no alto da aba: prazo de notificar pleito chegando ou vencido, medição sem resposta do cliente, pagamento atrasado e medido acima do contratado. As datas também aparecem no Calendário.", "Férias e baixada › Controle da folha: o perfil Administrativo volta a salvar e excluir os períodos (antes aparecia \"Aqui é só para ver\").", "MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
     "Quando a internet volta, o que estava guardado vai sozinho para o servidor (ou pelo botão Enviar agora). Se outra pessoa mudou o mesmo registro nesse meio tempo, o programa pergunta qual fica antes de enviar: o do servidor ou o do aparelho.",
     "As outras telas precisam de internet e avisam quando ela falta. Ao Sair com envios guardados, o programa avisa antes.",

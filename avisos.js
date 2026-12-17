@@ -1,10 +1,11 @@
-// AVISOS: contratação, desligamento e preso (pessoas); novo, vendido, com defeito e na oficina (frota).
+// AVISOS: contratação, desligamento e preso (pessoas); novo, vendido, com defeito e na oficina (frota); proposta aprovada (obras).
 // O servidor cria o aviso e decide quem recebe (supabase/avisos.sql); aqui só a janela, o sino e a marca de lido.
 const AV_TIPOS = {
   CONTRATACAO: ["Nova contratação", "bom"], DESLIGADO: ["Desligado", "ruim"], PRESO: ["Preso", "ruim"],
   VEICULO_NOVO: ["Novo veículo ou equipamento", "bom"], VEICULO_VENDIDO: ["Veículo ou equipamento vendido", "neutro"], DEFEITO: ["Com defeito", "ruim"], MANUTENCAO: ["Foi para a oficina / manutenção", "alerta"],
   CONTAGEM: ["🧮 Contar o dinheiro do caixa", "alerta"], A_PAGAR: ["📅 Pagamento do caixa para hoje", "alerta"], PEDIDO_NOVO: ["💸 Pedido de reembolso para aprovar", "alerta"],
-  PEDIDO_APROVADO: ["✅ Reembolso aprovado", "bom"], PEDIDO_RECUSADO: ["❌ Reembolso recusado", "ruim"], PEDIDO_PAGO: ["💵 Reembolso pago", "bom"]
+  PEDIDO_APROVADO: ["✅ Reembolso aprovado", "bom"], PEDIDO_RECUSADO: ["❌ Reembolso recusado", "ruim"], PEDIDO_PAGO: ["💵 Reembolso pago", "bom"],
+  PROPOSTA_APROVADA: ["🏗️ Proposta aprovada: obra nova", "bom"]
 };
 const AV_INTERVALO = 60 * 1000, AV_PAUSA_DIGITANDO = 8000;
 let avLista = [], avDono = null, avReq = 0, avTecla = 0;

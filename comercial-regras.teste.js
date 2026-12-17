@@ -1,0 +1,27 @@
+// node comercial-regras.teste.js  →  "ok"  (números fictícios)
+const assert = require("assert");
+const { cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, CM_SETORES } = require("./comercial-regras.js");
+
+// kick-off: só o que o escopo pede, sempre com setor conhecido
+const base = cmKickoffPadrao({ fab: true, transp: true, mont: false, adiPct: 0 });
+assert.ok(base.every(([s]) => CM_SETORES[s]));
+assert.ok(!base.some(([s]) => s === "MONTAGEM" || s === "SEGURANCA"));
+assert.ok(!base.some(([, i]) => /Adiantamento/.test(i)));
+const comMont = cmKickoffPadrao({ fab: false, transp: false, mont: true, adiPct: 12.5 });
+assert.ok(comMont.some(([s]) => s === "MONTAGEM") && comMont.some(([s]) => s === "SEGURANCA"));
+assert.ok(!comMont.some(([s]) => s === "QUALIDADE" || s === "LOGISTICA"));
+assert.ok(comMont.some(([, i]) => i === "Adiantamento de 12,5% recebido"));
+
+// valor unitário: arredondamento tolerado, erro de quantidade apontado
+assert.deepStrictEqual(cmConferirUnitario(10, 333.33, 3333.3), { calc: 3333.3, dif: 0, ok: true });
+assert.strictEqual(cmConferirUnitario(7, 142.86, 1000).ok, true);    // 7 × 142,86 = 1000,02
+assert.strictEqual(cmConferirUnitario(12, 142.86, 1000).ok, false);  // quantidade errada
+assert.strictEqual(cmConferirUnitario(0, 10, 100), null);
+assert.deepStrictEqual(cmConferirUnitario(4, 25, ""), { calc: 100, dif: 0, ok: true });
+
+// numeração 2.1 / 2.1.1
+assert.deepStrictEqual(cmNumerarLista("Primeiro\n- detalhe a\n- detalhe b\nSegundo\n\n", 2).map(x => x.num + " " + x.txt),
+  ["2.1 Primeiro", "2.1.1 detalhe a", "2.1.2 detalhe b", "2.2 Segundo"]);
+assert.deepStrictEqual(cmNumerarLista("> Frase de abertura:\nItem", 1).map(x => [x.num, x.txt, !!x.par]), [["", "Frase de abertura:", true], ["1.1", "Item", false]]);
+assert.deepStrictEqual(cmNumerarLista("- solto", 3).map(x => x.num), ["3.1"]); // subitem sem item antes vira item
+console.log("ok");

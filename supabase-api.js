@@ -383,6 +383,7 @@
     TIPO: r.tipo || "CLIENTE",
     ...(comLogo ? { LOGO: r.logo || "" } : {}),
     "OBSERVAÇÃO": r.observacao || "",
+    CNPJ: r.cnpj || "", CONTATO: r.contato || "", TELEFONE: r.telefone || "", EMAIL: r.email || "", CIDADE_UF: r.cidade_uf || "",
     ATIVA: r.ativa === false ? "NÃO" : "SIM",
   });
 
@@ -1322,13 +1323,13 @@
     // --- Comercial ---
     if (acao === "getComercial") {
       const [prop, rev, cont, ev, doc, ko, emp] = await Promise.all([
-        sb.from("com_propostas").select("id,ref,obra,empresa,cliente,tipo_servico,status,rev,data_emissao,validade_dias,volume_m3,valor_m3,valor_total,prazo_fabricacao_dias,prazo_inicio_dias,previsao_inicio,escopo_base,responsavel,escopo_contratada,escopo_contratante,pagamento,condicoes,obs,obra_abrev,atualizado_em,cabecalho,local_emissao"),
+        sb.from("com_propostas").select("id,ref,obra,empresa,cliente,tipo_servico,status,rev,data_emissao,validade_dias,volume_m3,valor_m3,valor_total,prazo_fabricacao_dias,prazo_inicio_dias,previsao_inicio,escopo_base,responsavel,escopo_contratada,escopo_contratante,pagamento,condicoes,obs,obra_abrev,atualizado_em,cabecalho,local_emissao,quantidade,unidade,valor_unitario,forma_faturamento,adiantamento_pct"),
         sb.from("com_revisoes").select("id,id_proposta,rev,data,volume_m3,valor_m3,valor_total,motivo"),
         sb.from("com_contatos").select("*"),
         sb.from("com_eventos").select("*"),
         sb.from("com_documentos").select("*"),
         sb.from("com_kickoff").select("*"),
-        sb.from("empresas").select("nome,tipo,ativa"),
+        sb.from("empresas").select("nome,tipo,ativa,cnpj,contato,telefone,email,cidade_uf"),
       ]);
       const emps = chk(emp).filter(e => e.ativa !== false);
       return {
@@ -1344,7 +1345,8 @@
           ESCOPO_CONTRATANTE: p.escopo_contratante || "", PAGAMENTO: p.pagamento || "",
           CONDICOES: p.condicoes || "", OBS: p.obs || "", OBRA_ABREV: p.obra_abrev || "",
           ATUALIZADO_EM: p.atualizado_em || "", CABECALHO: typeof p.cabecalho === "string" ? p.cabecalho : (p.cabecalho?.texto || ""),
-          LOCAL_EMISSAO: p.local_emissao || "",
+          LOCAL_EMISSAO: p.local_emissao || "", QUANTIDADE: p.quantidade ?? "", UNIDADE: p.unidade || "", VALOR_UNITARIO: p.valor_unitario ?? "",
+          FORMA_FATURAMENTO: p.forma_faturamento || "", ADIANTAMENTO_PCT: p.adiantamento_pct ?? "",
         })),
         revisoes: chk(rev).map(r => ({
           ID: r.id, ID_PROPOSTA: r.id_proposta, REV: r.rev || "", DATA: iso(r.data),
@@ -1364,11 +1366,12 @@
         })),
         kickoff: chk(ko).map(k => ({
           ID: k.id, ID_PROPOSTA: k.id_proposta, ITEM: k.item || "", RESPONSAVEL: k.responsavel || "",
-          PRAZO: iso(k.prazo), STATUS: k.status || "PENDENTE", FEITO_EM: iso(k.feito_em), OBS: k.obs || "",
+          PRAZO: iso(k.prazo), STATUS: k.status || "PENDENTE", FEITO_EM: iso(k.feito_em), OBS: k.obs || "", SETOR: k.setor || "",
         })),
         empresas: {
           grupo: emps.filter(e => e.tipo === "GRUPO").map(e => e.nome).sort(),
           clientes: emps.filter(e => e.tipo === "CLIENTE").map(e => e.nome).sort(),
+          dadosClientes: Object.fromEntries(emps.filter(e => e.tipo === "CLIENTE").map(e => [e.nome, { cnpj: e.cnpj || "", contato: e.contato || "", telefone: e.telefone || "", email: e.email || "", cidade: e.cidade_uf || "" }])),
         },
         constantes: {
           status: ["EM ABERTO", "APROVADA", "PERDIDA", "CANCELADA"],
@@ -1390,7 +1393,8 @@
       if (tipo === "propostas") {
         const id = idOrig || uid("cp");
         const vol = num(reg.VOLUME_M3), val = num(reg.VALOR_M3);
-        const tot = reg.VALOR_TOTAL !== "" && reg.VALOR_TOTAL != null ? num(reg.VALOR_TOTAL) : (vol && val ? vol * val : null);
+        const qtd = num(reg.QUANTIDADE), vu = num(reg.VALOR_UNITARIO);
+        const tot = reg.VALOR_TOTAL !== "" && reg.VALOR_TOTAL != null ? num(reg.VALOR_TOTAL) : (vol && val ? vol * val : qtd && vu ? Math.round(qtd * vu * 100) / 100 : null);
         if (idOrig) {
           const prev = chk(await sb.from("com_propostas").select("*").eq("id", idOrig).single());
           if (prev.rev !== reg.REV) {
@@ -1411,7 +1415,8 @@
           valor_total: tot, prazo_fabricacao_dias: num(reg.PRAZO_FABRICACAO_DIAS), prazo_inicio_dias: num(reg.PRAZO_INICIO_DIAS),
           previsao_inicio: txt(reg.PREVISAO_INICIO), escopo_base: escBase,
           responsavel: txt(reg.RESPONSAVEL), obs: txt(reg.OBS), cabecalho: reg.CABECALHO ? { texto: reg.CABECALHO } : null,
-          local_emissao: txt(reg.LOCAL_EMISSAO), secoes: reg.SECOES ? JSON.parse(reg.SECOES) : null, atualizado_em: spAgora(),
+          local_emissao: txt(reg.LOCAL_EMISSAO), quantidade: qtd, unidade: txt(reg.UNIDADE), valor_unitario: vu,
+          forma_faturamento: txt(reg.FORMA_FATURAMENTO), adiantamento_pct: num(reg.ADIANTAMENTO_PCT), secoes: reg.SECOES ? JSON.parse(reg.SECOES) : null, atualizado_em: spAgora(),
         }, { onConflict: "id" }));
       } else if (tipo === "contatos") {
         chk(await sb.from("com_contatos").insert({ id: uid("cc"), id_proposta: reg.ID_PROPOSTA, lado: txt(reg.LADO), nome: txt(reg.NOME), funcao: txt(reg.FUNCAO), telefone: txt(reg.TELEFONE), email: txt(reg.EMAIL) }));
@@ -1420,7 +1425,7 @@
       } else if (tipo === "documentos") {
         chk(await sb.from("com_documentos").insert({ id: uid("cd"), id_proposta: reg.ID_PROPOSTA, tipo: txt(reg.TIPO), numero: txt(reg.NUMERO), data: txt(reg.DATA), valor: num(reg.VALOR), status: txt(reg.STATUS), link: txt(reg.LINK), obs: txt(reg.OBS) }));
       } else if (tipo === "kickoff") {
-        chk(await sb.from("com_kickoff").upsert({ id: idOrig || uid("ck"), id_proposta: reg.ID_PROPOSTA, item: txt(reg.ITEM), responsavel: txt(reg.RESPONSAVEL), prazo: txt(reg.PRAZO), status: txt(reg.STATUS), feito_em: reg.STATUS === "FEITO" ? new Date().toLocaleDateString("sv-SE") : null, obs: txt(reg.OBS) }, { onConflict: "id" }));
+        chk(await sb.from("com_kickoff").upsert({ id: idOrig || uid("ck"), id_proposta: reg.ID_PROPOSTA, item: txt(reg.ITEM), responsavel: txt(reg.RESPONSAVEL), setor: txt(reg.SETOR), prazo: txt(reg.PRAZO), status: txt(reg.STATUS), feito_em: reg.STATUS === "FEITO" ? new Date().toLocaleDateString("sv-SE") : null, obs: txt(reg.OBS) }, { onConflict: "id" }));
       }
       return sbApi("getComercial");
     }
@@ -1436,21 +1441,50 @@
       const [idProp, abrev] = args;
       const ob = String(abrev || "").trim().toUpperCase();
       if (!ob) throw err("Informe a abreviação da obra.");
-      const propRow = chk(await sb.from("com_propostas").select("tipo_servico,escopo_base").eq("id", idProp).maybeSingle());
+      if (ob.includes(" — ") || ob.length > 40) throw err('A abreviação tem até 40 letras e não pode conter " — ".');
+      const pr = chk(await sb.from("com_propostas").select("*").eq("id", idProp).maybeSingle());
+      if (!pr) throw err("Proposta não encontrada. Atualize a tela.");
+      const esc = Array.isArray(pr.escopo_base) ? pr.escopo_base.map(String) : [];
+      const tem = re => esc.some(x => re.test(x)) || re.test(String(pr.tipo_servico || ""));
+      const temMont = tem(/montagem/i);
       chk(await sb.from("com_propostas").update({ status: "APROVADA", obra_abrev: ob, atualizado_em: spAgora() }).eq("id", idProp));
-      const temMont = (Array.isArray(propRow?.escopo_base) && propRow.escopo_base.some(x => /montagem/i.test(String(x)))) || /montagem/i.test(String(propRow?.tipo_servico || ""));
-      if (temMont) await sb.from("obras").update({ tem_montagem: true }).ilike("abreviacao", ob);
-      const padrao = ["Contrato / OC assinado", "Projetos executivos recebidos", "ART de execução emitida", "Cronograma definido com cliente", "Carta traço e materiais liberados"];
+      // a obra nasce da proposta (se ainda não existe); a Engenharia completa código, etapas etc.
+      const jaObra = chk(await sb.from("obras").select("abreviacao").ilike("abreviacao", ob)).length;
+      if (!jaObra) chk(await sb.from("obras").insert({ abreviacao: ob, nome: txt(pr.obra), tipo: "CLIENTE", contratante: txt(pr.cliente), proposta_ref: txt((pr.ref || "") + " REV " + (pr.rev || "00")), tem_montagem: temMont, ativa: true,
+        observacao: "Criada pela aprovação da proposta " + (pr.ref || "") + " REV " + (pr.rev || "00") + "." }));
+      else if (temMont) await sb.from("obras").update({ tem_montagem: true }).ilike("abreviacao", ob);
+      // contrato para Medições: só se ainda não houver; o valor fica vazio (vem das propostas aprovadas)
+      const PCT = { NOTA_ENTREGA: [0, 100, 0], NOTA_FABRICACAO: [100, 0, 0] }[pr.forma_faturamento] || [0, 0, 0];
+      const total = num(pr.valor_total), adi = total && pr.adiantamento_pct ? Math.round(total * Number(pr.adiantamento_pct)) / 100 : 0;
+      const ctr = await sb.from("obra_contratos").select("obra").eq("obra", ob);
+      if (!ctr.error && !ctr.data.length) {
+        const forma = { NOTA_ENTREGA: "Nota de venda a cada carga fabricada e entregue", NOTA_FABRICACAO: "Nota de venda ao fabricar", ETAPAS: "Medição por etapas", MENSAL: "Medição mensal" }[pr.forma_faturamento];
+        await sb.from("obra_contratos").insert({ obra: ob, adiantamento: adi, pct_fabricacao: PCT[0], pct_entrega: PCT[1], pct_montagem: PCT[2],
+          obs: ["Proposta " + (pr.ref || "") + " REV " + (pr.rev || "00"), forma, pr.adiantamento_pct ? "adiantamento de " + pr.adiantamento_pct + "%" : ""].filter(Boolean).join(" · ").slice(0, 500) });
+        // sem medicoes.sql no servidor: segue sem o contrato (a Engenharia informa depois)
+      }
+      const padrao = cmKickoffPadrao({ fab: tem(/fabrica/i), transp: tem(/transporte/i), mont: temMont, adiPct: Number(pr.adiantamento_pct || 0) });
       const existing = chk(await sb.from("com_kickoff").select("id").eq("id_proposta", idProp));
       if (!existing.length) {
-        chk(await sb.from("com_kickoff").insert(padrao.map(item => ({ id: uid("ck"), id_proposta: idProp, item, status: "PENDENTE" }))));
+        chk(await sb.from("com_kickoff").insert(padrao.map(([setor, item]) => ({ id: uid("ck"), id_proposta: idProp, item, setor, status: "PENDENTE" }))));
       }
+      await registrarLog("Comercial", "aprovarProposta", `aprovou a proposta ${pr.ref} (obra ${ob})`);
       return sbApi("getComercial");
+    }
+    if (acao === "getKickoff") {
+      const r = await sb.rpc("kickoff_lista");
+      if (r.error && ["PGRST202", "42883"].includes(r.error.code)) return { falta: true, itens: [] }; // comercial_obras.sql ainda não rodado
+      return { itens: chk(r).map(k => ({ id: k.id, obra: k.obra || "", ref: k.ref || "", cliente: k.cliente || "", item: k.item || "", setor: k.setor || "", status: k.status || "PENDENTE", prazo: iso(k.prazo), feitoEm: iso(k.feito_em), responsavel: k.responsavel || "" })) };
+    }
+    if (acao === "marcarKickoff") {
+      chk(await sb.rpc("kickoff_marcar", { p_id: args[0], p_feito: !!args[1] }));
+      await registrarLog("Comercial", "marcarKickoff", (args[1] ? "concluiu" : "reabriu") + " a tarefa de kick-off " + (args[2] || ""));
+      return sbApi("getKickoff");
     }
 
     // --- Engenharia / Empresas ---
     if (acao === "getEmpresas") {
-      return { linhas: chk(await sb.from("empresas").select("id,nome,tipo,observacao,ativa").order("nome")).map(r => mapEmpresaOut(r, false)) };
+      return { linhas: chk(await sb.from("empresas").select("id,nome,tipo,observacao,ativa,cnpj,contato,telefone,email,cidade_uf").order("nome")).map(r => mapEmpresaOut(r, false)) };
     }
     if (acao === "getEmpresaLogos") {
       const rows = chk(await sb.from("empresas").select("id,logo"));
@@ -1460,6 +1494,7 @@
       const [dados, origId] = args;
       const id = origId || uid("e");
       const up = { id, nome: txt(dados.NOME), tipo: txt(dados.TIPO), observacao: txt(dados["OBSERVAÇÃO"]), ativa: toBool(dados.ATIVA, true) };
+      for (const c of ["CNPJ", "CONTATO", "TELEFONE", "EMAIL", "CIDADE_UF"]) if (dados[c] !== undefined) up[c.toLowerCase()] = txt(dados[c]); // cadastro rápido da proposta só manda o nome
       if (dados.LOGO !== undefined) up.logo = txt(dados.LOGO);
       chk(await sb.from("empresas").upsert(up, { onConflict: "id" }));
       return sbApi("getEmpresas");
@@ -1569,7 +1604,7 @@
       return { faltaTabela: !!falta, linhas: emp.map(e => {
         const r = por[e.id] || {};
         return { ID: e.id, NOME: e.nome || "", ATIVA: e.ativa === false ? "NÃO" : "SIM", SIGLA: r.sigla || "", CNPJ: r.cnpj || "", RAZAO_SOCIAL: r.razao_social || "", IE: r.ie || "", IM: r.im || "", ENDERECO: r.endereco || "",
-          CIDADE_UF: r.cidade_uf || "", TELEFONE: r.telefone || "", EMAIL: r.email || "", RESP_LEGAL: r.resp_legal || "", RESP_TECNICO: r.resp_tecnico || "", CREA: r.crea || "", SINDICATO: r.sindicato || "",
+          CIDADE_UF: r.cidade_uf || "", TELEFONE: r.telefone || "", EMAIL: r.email || "", SITE: r.site || "", RESP_LEGAL: r.resp_legal || "", RESP_TECNICO: r.resp_tecnico || "", CREA: r.crea || "", SINDICATO: r.sindicato || "",
           CONVENCAO_ATE: iso(r.convencao_ate) || "", BAIXADA_CADA: r.baixada_cada || "", BAIXADA_DIAS: r.baixada_dias || "", PESSOAS: r.nome_pessoas || "" };
       }) };
     }
@@ -1578,6 +1613,7 @@
       const res = await sb.rpc("salvar_empresa_grupo", { p });
       if (res.error && ["PGRST202", "42883"].includes(res.error.code)) throw err("Empresas do grupo ainda não ativadas no servidor: rode supabase/empresas_grupo.sql no Supabase.");
       const id = chk(res);
+      if (d.SITE !== undefined) chk(await sb.rpc("salvar_empresa_grupo_site", { p_id: id, p_site: d.SITE || "" }));
       await registrarLog("Administração", "salvarEmpresaGrupo", `salvou a empresa do grupo ${d.NOME}`);
       return id;
     }
@@ -2051,9 +2087,9 @@
     // --- Avisos de pessoas e frota: supabase/avisos.sql cria e decide quem recebe ---
     if (acao === "getAvisos") {
       await sb.rpc("caixa_lembretes"); // contagem semanal e agenda do dia; sem caixa2.sql ou sem caixa: não faz nada
-      const [lista, pes, fro, cx, apr] = await Promise.all([sb.rpc("meus_avisos"), ...["PESSOAS", "FROTA", "CAIXA", "APROVA"].map(g => sb.rpc("avisos_pode", { p_grupo: g }))]);
+      const [lista, pes, fro, cx, apr, obr] = await Promise.all([sb.rpc("meus_avisos"), ...["PESSOAS", "FROTA", "CAIXA", "APROVA", "OBRAS"].map(g => sb.rpc("avisos_pode", { p_grupo: g }))]);
       if (lista.error && ["PGRST202", "42883"].includes(lista.error.code)) return { recebe: false, itens: [] }; // SQL ainda não rodado: sem sino
-      return { recebe: [pes, fro, cx, apr].some(x => x.data === true) || (lista.data || []).length > 0, itens: chk(lista).map(a => ({ id: a.id, tipo: a.tipo, nome: a.nome, detalhe: a.detalhe || "", data: iso(a.data_ref), por: a.criado_por || "", lido: a.lido })) };
+      return { recebe: [pes, fro, cx, apr, obr].some(x => x.data === true) || (lista.data || []).length > 0, itens: chk(lista).map(a => ({ id: a.id, tipo: a.tipo, nome: a.nome, detalhe: a.detalhe || "", data: iso(a.data_ref), por: a.criado_por || "", lido: a.lido })) };
     }
     if (acao === "lerAvisos") {
       chk(await sb.from("avisos_lidos").upsert(args[0].map(id => ({ aviso_id: id })), { onConflict: "aviso_id,user_id", ignoreDuplicates: true })); // lido em outro aparelho: sem erro
