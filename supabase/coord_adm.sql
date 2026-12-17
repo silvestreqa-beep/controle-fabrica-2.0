@@ -1,6 +1,6 @@
 -- Perfil COORD_ADM (Coordenação Administrativa): tudo o que o ADMINISTRATIVO tem (vê todos os módulos, edita a Administração)
--- e também edita o Financeiro. No banco o Financeiro já aceita o ADMINISTRATIVO (fin_pode), então basta o perfil novo
--- entrar em toda regra que hoje cita o ADMINISTRATIVO. Quem trava a gravação nos outros módulos é a tela (so-leitura.js)
+-- e também edita o Financeiro (fin_pode em financeiro.sql: o ADMINISTRATIVO só lê, por fin_ver). Aqui o perfil novo
+-- entra em toda regra que hoje cita o ADMINISTRATIVO. Rodar DEPOIS do financeiro.sql novo. Quem trava a gravação nos outros módulos é a tela (so-leitura.js)
 -- e as regras "administrativo_nao_*" (so_administrativo), que passam a valer também para ele.
 -- Rodar no Supabase (SQL Editor) por ÚLTIMO, depois de todos os outros .sql; se um .sql antigo for rodado de novo, rodar este outra vez.
 -- Pode rodar de novo sem problema. Não altera nem apaga dados.
@@ -51,8 +51,12 @@ grant execute on function public.so_administrativo() to authenticated;
 do $$
 declare v text;
 begin
-  select string_agg(p.proname, ', ') into v from pg_proc p
-   where p.pronamespace = 'public'::regnamespace and p.prosrc like '%''ADMINISTRATIVO''%' and p.prosrc not like '%''COORD_ADM''%';
+  select string_agg(p.proname, ', ') into v from pg_proc p -- cada 'ADMINISTRATIVO' precisa de um 'COORD_ADM' ao lado
+   where p.pronamespace = 'public'::regnamespace
+     and length(p.prosrc) - length(replace(p.prosrc, '''ADMINISTRATIVO''', '')) > (length(p.prosrc) - length(replace(p.prosrc, '''COORD_ADM''', ''))) * 16 / 11;
+  if v is null and not exists (select 1 from pg_proc where proname = 'fin_ver' and pronamespace = 'public'::regnamespace) then
+    raise exception 'Rode antes o supabase/financeiro.sql novo (fin_ver). Nada foi gravado.';
+  end if;
   if v is not null then raise exception 'Ficaram sem o COORD_ADM: %. Nada foi gravado.', v; end if;
   select string_agg(tablename || '.' || policyname, ', ') into v from pg_policies
    where schemaname = 'public' and (coalesce(qual, '') like '%ADMINISTRATIVO%' or coalesce(with_check, '') like '%ADMINISTRATIVO%');

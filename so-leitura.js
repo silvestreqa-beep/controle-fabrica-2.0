@@ -9,7 +9,7 @@ const soVer = () => visitante() || (administrativo() && !svEdita(modAtual)); // 
 // o que o Administrativo pode gravar; qualquer outra gravação é recusada antes de sair do aparelho
 const SV_GRAVA = /^(salvar|excluir|importar|renomear|reabrir|finalizar|aprovar|set[A-Z]|mudar|cancelar|criar|gerar|revogar|marcar|passar|registrar)/;
 const SV_LIVRE = /^(salvar(MeuNome|MinhaFoto|RH|EmpresaRH|NomeEmpresa|EmpresaGrupo|Caixa|CaixaCategoria|CaixaLote|CaixaAgenda|CaixaCentro|Pedido|FeriasPessoas|FeriasRegra|FeriasFolha)|excluir(Ausencia|FeriasFolha|CaixaCategoria|CaixaAgenda|CaixaCentro|Pedido)|cancelarCaixa|marcarFerias|passarFerias|registrarAusencia|marcarAtividadesVistas|(salvar|excluir)Aloj[A-Za-z]+|(salvar|excluir)Evento)$/;
-const svRecusa = acao => administrativo() && SV_GRAVA.test(acao) && !SV_LIVRE.test(acao) && !(coordAdm() && /^(salvar|excluir)Fin[A-Z]/.test(acao));
+const svRecusa = acao => administrativo() && SV_GRAVA.test(acao) && !SV_LIVRE.test(acao) && !(coordAdm() && /^((salvar|excluir)Fin[A-Z]\w*|marcarKickoff)$/.test(acao)); // marcarKickoff: as tarefas do setor Financeiro
 
 const SV_BOTAO = /^\s*(\+|salvar|excluir|importar|adicionar|aprovar|finalizar|reabrir|remover|renomear|desfazer|duplicar|copiar dia|completar|tirar foto|escolher da galeria|marcar todos|selecionar todas as ativas|inativar|ativar|[↑↓×]\s*$)/i;
 const SV_IDS = "#bmais, #bant, #bmt, #bpres, #enlimpar, #qlprel, #cmexemplo, .eqacoes, .eqalca, .eqcard select, [type=file]";

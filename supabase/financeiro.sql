@@ -1,6 +1,6 @@
 -- Módulo FINANCEIRO, etapa 1: fornecedores e tabela de preços com data de início (reajustes ficam no histórico).
 -- Rodar no Supabase (SQL Editor > New query > colar > Run). Pode rodar de novo: não apaga nada.
--- Preços são confidenciais: só ADMIN, FINANCEIRO e ADMINISTRATIVO leem e gravam. O perfil FINANCEIRO também
+-- Preços são confidenciais: ADMIN, FINANCEIRO e COORD_ADM leem e gravam; o ADMINISTRATIVO só lê. O perfil FINANCEIRO também
 -- precisa entrar em PERFIS_VALIDOS na Edge Function admin-auth (painel do Supabase) para poder ser convidado.
 begin;
 
@@ -20,8 +20,15 @@ end $$;
 -- 2) quem lê e grava
 create or replace function public.fin_pode() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.perfis where user_id = auth.uid() and ativo and perfil in ('ADMIN', 'FINANCEIRO', 'ADMINISTRATIVO'));
+  select exists (select 1 from public.perfis where user_id = auth.uid() and ativo and perfil in ('ADMIN', 'FINANCEIRO', 'COORD_ADM'));
 $$;
+-- quem só lê: também o ADMINISTRATIVO (vê todos os módulos)
+create or replace function public.fin_ver() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.perfis where user_id = auth.uid() and ativo and perfil in ('ADMIN', 'FINANCEIRO', 'ADMINISTRATIVO', 'COORD_ADM'));
+$$;
+revoke all on function public.fin_ver() from public, anon;
+grant execute on function public.fin_ver() to authenticated;
 create or replace function public.fin_autor() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -72,8 +79,11 @@ begin
     execute format('drop trigger if exists fin_autor on public.%I', t);
     execute format('create trigger fin_autor before insert or update on public.%I for each row execute function public.fin_autor()', t);
     execute format('alter table public.%I enable row level security', t);
-    execute format('drop policy if exists fin_tudo on public.%I', t);
-    execute format('create policy fin_tudo on public.%I for all to authenticated using ((select public.fin_pode())) with check ((select public.fin_pode()))', t);
+    execute format('drop policy if exists fin_tudo on public.%I', t); -- regra antiga (ler e gravar juntos)
+    execute format('drop policy if exists fin_ler on public.%I', t);
+    execute format('create policy fin_ler on public.%I for select to authenticated using ((select public.fin_ver()))', t);
+    execute format('drop policy if exists fin_gravar on public.%I', t);
+    execute format('create policy fin_gravar on public.%I for all to authenticated using ((select public.fin_pode())) with check ((select public.fin_pode()))', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;

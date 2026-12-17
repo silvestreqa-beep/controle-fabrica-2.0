@@ -31,7 +31,7 @@ grant execute on function public.adm_pode() to authenticated;
 
 create or replace function public.so_administrativo() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.perfis where user_id = auth.uid() and perfil = 'ADMINISTRATIVO');
+  select exists (select 1 from public.perfis where user_id = auth.uid() and perfil in ('ADMINISTRATIVO', 'COORD_ADM')); -- COORD_ADM: ver coord_adm.sql
 $$;
 revoke all on function public.so_administrativo() from public, anon;
 grant execute on function public.so_administrativo() to authenticated;
