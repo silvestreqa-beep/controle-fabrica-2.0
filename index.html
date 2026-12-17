@@ -98,7 +98,7 @@
   /* barra de rolagem horizontal sempre à vista */
   #barrah { display: none; position: fixed; bottom: 0; z-index: 15; height: 18px; overflow-x: scroll; overflow-y: hidden; background: #e8edf2; border-top: 1px solid var(--borda); }
   #barrah.on { display: block; } #barrah > div { height: 1px; }
-  body.combarrah #flutuante { bottom: 30px; }
+  body.combarrah #flutuante { bottom: calc(30px + var(--offh, 0px)); }
   @media print { #barrah { display: none !important; } }
   :is(#barrah, #eqquadro, #app .rolagem, #qlilista, #dsaida, #lrsaida)::-webkit-scrollbar { width: 14px; height: 16px; }
   :is(#barrah, #eqquadro, #app .rolagem, #qlilista, #dsaida, #lrsaida)::-webkit-scrollbar-track { background: #e8edf2; }
@@ -124,7 +124,7 @@
   .painelaus div { padding: 2px 0; }
   .painelaus span { padding: 0 6px; border-radius: 8px; border: 1px solid #0003; }
   /* aviso flutuante reutilizável (flutuar()) */
-  #flutuante { position: fixed; right: 12px; bottom: 12px; z-index: 30; max-width: 380px; display: flex; align-items: center; gap: 8px;
+  #flutuante { position: fixed; right: 12px; bottom: calc(12px + var(--offh, 0px)); z-index: 30; max-width: 380px; display: flex; align-items: center; gap: 8px;
     background: #fff; border: 1px solid var(--borda); border-left: 4px solid #d97706; border-radius: 8px; box-shadow: 0 6px 20px #0004; padding: 10px 12px; }
   #flutuante:empty { display: none; }
   #flutuante div { flex: 1; }
@@ -431,7 +431,7 @@
   .lgprog { height: 6px; background: #e8edf2; border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
   .lgprog i { display: block; height: 100%; width: 0; background: #16a34a; transition: width .2s; }
   .lgdatabar input { flex: 1 1 150px; max-width: 220px; }
-  .lgfixa { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: flex-end; background: #fff; border-top: 1px solid var(--borda); padding: 10px 12px; margin: 8px -10px 0; }
+  .lgfixa { position: sticky; bottom: var(--offh, 0px); z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: flex-end; background: #fff; border-top: 1px solid var(--borda); padding: 10px 12px; margin: 8px -10px 0; }
   .lgfixa small { color: #1d4ed8; font-weight: 600; margin-right: auto; }
   #lgsalvar { min-height: 48px; font-size: 17px; padding: 0 28px; }
   @media (max-width: 600px) { #lgsalvar { flex: 1; } }
@@ -1289,11 +1289,13 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   #legenda { display: none; } /* cada campo já mostra a situação por extenso e na cor */
 
   #apsalvar { display: none; }
-  #apsalvar.pendente { display: flex; flex-direction: row-reverse; justify-content: space-between; position: fixed; inset: auto 0 0; z-index: 20; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  #apsalvar.pendente { display: flex; flex-direction: row-reverse; justify-content: space-between; position: fixed; inset: auto 0 var(--offh, 0px); z-index: 20; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
     background: #fff; border-top: 1px solid var(--borda); box-shadow: 0 -6px 20px #0f172a26; font-weight: 600; }
   #apsalvar #bsalvar { min-height: 48px; padding-inline: 24px; }
   #apontamento:has(#apsalvar.pendente) { padding-bottom: 90px; }
-  body:has(#apontamento:not([hidden]) #apsalvar.pendente) #flutuante { bottom: 84px; }
+  /* faixa "Sem internet" (offline.js mede a altura em --offh): o que fica no pé da tela sobe e empilha em cima dela, em vez de ficar tampado */
+  body::after { content: ""; display: block; height: var(--offh, 0px); }
+  body:has(#apontamento:not([hidden]) #apsalvar.pendente) #flutuante { bottom: calc(84px + var(--offh, 0px)); }
 }
   body.sover .svfora { display: none !important; } /* perfil Administrativo: some o que grava (so-leitura.js) */
 </style>
@@ -2503,7 +2505,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="equipes-a2.js?v=v2.111226-1"></script>
 <script src="equipes-dia.js?v=v2.111226-1"></script>
 <script src="so-leitura.js?v=v2.161226-1"></script>
-<script src="offline.js?v=v2.161226-4"></script>
+<script src="offline.js?v=v2.171226-1"></script>
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
 <script src="ferias-folha.js?v=v2.151226-3"></script>
 <script src="ferias-folha-janela.js?v=v2.151226-2"></script>
@@ -8262,7 +8264,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.171226-1";
 const NOVIDADES = [
-  ["v2.171226-1", "17/12/2026", ["JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
+  ["v2.171226-1", "17/12/2026", ["JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
   ["v2.161226-1", "16/12/2026", ["MEDIÇÕES E PLEITOS: nova aba por obra no Comercial e na Engenharia, que lançam. Montagem, Planejamento, Logística e Administração consultam.", "Medição: tipo (fabricação, entrega, montagem, marco ou extra), corte, valor, glosa com motivo, retenção, desconto do adiantamento, valor líquido, situação, nota fiscal e pagamento.", "Medição: o botão Sugerir calcula o m³ e o valor a partir do que a obra já produziu, enviou ou montou, com o preço do m³ e a porcentagem de cada etapa.", "Pleito: motivo, data do fato, prazo para notificar o cliente (calculado pelo contrato), valor e dias pedidos e aprovados, aditivo e os dias de RDO que servem de prova.", "Resumo da obra: contratado mais aditivos, medido, a medir, recebido, retenção a receber, adiantamento a descontar e pleitos abertos. Também há o Excel.", "Alertas no alto da aba: prazo de notificar pleito chegando ou vencido, medição sem resposta do cliente, pagamento atrasado e medido acima do contratado. As datas também aparecem no Calendário.", "Férias e baixada › Controle da folha: o perfil Administrativo volta a salvar e excluir os períodos (antes aparecia \"Aqui é só para ver\").", "MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
     "Quando a internet volta, o que estava guardado vai sozinho para o servidor (ou pelo botão Enviar agora). Se outra pessoa mudou o mesmo registro nesse meio tempo, o programa pergunta qual fica antes de enviar: o do servidor ou o do aparelho.",
     "As outras telas precisam de internet e avisam quando ela falta. Ao Sair com envios guardados, o programa avisa antes.",

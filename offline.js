@@ -306,12 +306,19 @@ function offRedeCaiu(copiaEm) { offSemRede = true; if (copiaEm) offCopiaEm = cop
 function offBarra() {
   const n = offMeus().length, sem = offSemRede || !navigator.onLine;
   let b = document.getElementById("offbarra");
-  if (!n && !sem) { if (b) b.remove(); return; }
+  if (!n && !sem) { if (b) b.remove(); offAltura(); return; }
   if (!b) { b = h("div", { id: "offbarra", role: "status" }); document.body.append(b); }
   const txt = offEnviando ? "Enviando o que estava guardado…" : [sem ? "Sem internet" + (offCopiaEm ? " · dados baixados em " + offDataHora(offCopiaEm) : "") : "",
     n ? n + (n === 1 ? " envio guardado" : " envios guardados") + " neste aparelho" : ""].filter(Boolean).join(" · ");
   b.replaceChildren(h("span", {}, txt), ...(n && !offEnviando ? [h("button", { type: "button", onclick: offEnviar }, "Enviar agora")] : []));
+  offAltura();
 }
+// a altura da faixa vai para --offh: o botão Salvar, os avisos e a barra de rolagem ficam em cima dela, sem ser tampados
+function offAltura() {
+  const b = document.getElementById("offbarra");
+  document.documentElement.style.setProperty("--offh", (b ? b.offsetHeight : 0) + "px");
+}
+addEventListener("resize", offAltura);
 
 addEventListener("online", () => { offRedeVoltou(); offEnviar(); });
 addEventListener("offline", () => offBarra());

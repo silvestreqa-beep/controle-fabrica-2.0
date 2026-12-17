@@ -93,7 +93,8 @@ function psLigarBarra() {
   }) || null;
   const posicionar = () => {
     pedido = 0;
-    const rodape = $("#apsalvar.pendente"), baixo = innerHeight - (rodape ? rodape.offsetHeight : 0); // não fica atrás da barra "Salvar" do Apontamento
+    // não fica atrás da faixa "Sem internet" nem da barra "Salvar" do Apontamento (as duas empilham no pé da tela)
+    const baixo = innerHeight - [$("#offbarra"), $("#apsalvar.pendente")].reduce((t, el) => t + (el ? el.offsetHeight : 0), 0);
     alvo = achar(baixo);
     barra.classList.toggle("on", !!alvo); document.body.classList.toggle("combarrah", !!alvo);
     if (!alvo) return;
