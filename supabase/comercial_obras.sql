@@ -34,7 +34,7 @@ create or replace function public.kickoff_setor_de(p_perfil text) returns text
 language sql immutable as $$
   select case p_perfil when 'ENGENHARIA' then 'ENGENHARIA' when 'QUALIDADE' then 'QUALIDADE' when 'PLANEJAMENTO' then 'PLANEJAMENTO'
     when 'FROTAS' then 'LOGISTICA' when 'MONTAGEM' then 'MONTAGEM' when 'COORDENADOR' then 'FABRICA' when 'ENCARREGADO' then 'FABRICA'
-    when 'FINANCEIRO' then 'FINANCEIRO' when 'ADMINISTRATIVO' then 'FINANCEIRO' when 'SEGURANCA' then 'SEGURANCA' end;
+    when 'FINANCEIRO' then 'FINANCEIRO' when 'ADMINISTRATIVO' then 'FINANCEIRO' when 'COORD_ADM' then 'FINANCEIRO' when 'SEGURANCA' then 'SEGURANCA' end;
 $$;
 
 -- tarefas do kick-off das propostas aprovadas, para a tela inicial de cada setor
