@@ -6941,7 +6941,7 @@ function cmHtmlProposta(p) {
   const destinatario = "<p><b>" + cmEsc(p.CLIENTE || "—") + "</b>" + (cliente ? (cliente.NOME ? "<br>A/C: " + cmEsc(cliente.NOME) : "") + (cliente.FUNCAO ? " (" + cmEsc(cliente.FUNCAO) + ")" : "") + [cliente.TELEFONE && "Fone: " + cmEsc(cliente.TELEFONE), cliente.EMAIL && "E-mail: " + cmEsc(cliente.EMAIL)].filter(Boolean).map(x => "<br>" + x).join("") : "") + "</p>";
   const obra = "<p><b>Obra:</b> " + cmEsc(p.OBRA || "—") + "</p>";
   // assinatura como no papel: razão social, CNPJ e o responsável uma vez só (técnico com CREA, se for a mesma pessoa)
-  const tecnico = eg?.RESP_TECNICO ? [eg.RESP_TECNICO, eg.CREA && (/^\s*CREA/i.test(eg.CREA) ? eg.CREA.trim() : "CREA " + eg.CREA.trim())].filter(Boolean).join(" · ") : "";
+  const tecnico = eg?.RESP_TECNICO ? [eg.RESP_TECNICO, eg.CREA && (/CREA/i.test(eg.CREA) ? eg.CREA.trim() : "CREA " + eg.CREA.trim())].filter(Boolean).join(" · ") : "";
   const quem = p.RESPONSAVEL || eg?.RESP_LEGAL || "", mesmo = quem && eg?.RESP_TECNICO && quem.trim().toLowerCase() === eg.RESP_TECNICO.trim().toLowerCase();
   const assinaturaNossa = "<div class=\"assina\"><div><b>" + cmEsc(eg?.RAZAO_SOCIAL || p.EMPRESA || "") + "</b>" + [eg?.CNPJ && "CNPJ " + eg.CNPJ, mesmo ? "" : quem, tecnico && (mesmo ? "" : "Responsável técnico: ") + tecnico, nosso && [nosso.TELEFONE, nosso.EMAIL].filter(Boolean).join(" · ")].filter(Boolean).map(x => "<br>" + cmEsc(x)).join("") + "</div>"
     + "<div><b>De acordo: " + cmEsc(p.CLIENTE || "") + "</b><br>Nome:<br>Cargo:<br>Data:</div></div>";
