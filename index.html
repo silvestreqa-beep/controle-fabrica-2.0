@@ -2644,7 +2644,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="seguranca-fichas.js?v=v2.151226-5"></script>
 <script src="seguranca-dds.js?v=v2.161226-1"></script>
 <script src="calendario.js?v=v2.161226-2"></script>
-<script src="medicoes.js?v=v2.171226-2"></script>
+<script src="medicoes.js?v=v2.171226-13"></script>
 <script src="medicoes-janelas.js?v=v2.161226-1"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
@@ -6870,7 +6870,8 @@ function cmSecoesPadrao(p) {
 }
 function cmSecoesDe(p) {
   if (p.SECOES) {
-    try { const s = JSON.parse(p.SECOES); if (Array.isArray(s)) return s; } catch (e) { /* seções salvas inválidas: volta ao modelo padrão */ }
+    // o servidor devolve a lista pronta (getPropostaSecoes); texto JSON só vem da visualização
+    try { const s = typeof p.SECOES === "string" ? JSON.parse(p.SECOES) : p.SECOES; if (Array.isArray(s)) return s; } catch (e) { /* seções salvas inválidas: volta ao modelo padrão */ }
   }
   return cmSecoesPadrao(p);
 }

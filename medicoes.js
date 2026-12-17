@@ -101,7 +101,7 @@ async function medAbrir() {
   const s = $("#obmed");
   if (!medDados) s.replaceChildren(h("p", { className: "dica" }, "Carregando medições e pleitos…"));
   try {
-    const [d, ob] = await Promise.all([api("getMedicoes"), medCad.length ? null : api("getObras").catch(() => null)]);
+    const [d, ob] = await Promise.all([api("getMedicoes"), api("getObras").catch(() => null)  /* sempre: obra cadastrada depois tem que aparecer */]);
     medDados = d;
     if (ob) medCad = ob.linhas.filter(o => o.ATIVA !== "NÃO").map(o => ({ obra: String(o["ABREVIAÇÃO"] || "").toUpperCase(), nome: o.NOME || "" })).filter(o => o.obra);
   } catch (x) { s.replaceChildren(h("p", { className: "lgerro" }, x.message || String(x))); return; }
