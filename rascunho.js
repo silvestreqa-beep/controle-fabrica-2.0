@@ -1,9 +1,9 @@
 // RASCUNHO (campo sem internet): Apontamento do dia e RDO da Montagem preenchidos sem entrar no app.
 // Ficam só neste aparelho. Depois que alguém entra com internet, revisa e envia: o rascunho vai para a fila do offline.js,
 // que confere com o servidor e pergunta o que fazer se alguém já lançou o mesmo dia.
-// Dados básicos (pessoas ativas, situações, obras e atividades) ficam guardados no aparelho sempre que há internet,
+// Dados básicos (pessoas ativas, situações, obras, atividades e peças das obras com montagem) ficam guardados no aparelho sempre que há internet,
 // de qualquer usuário, para o rascunho ter a lista mesmo sem login.
-const RASC_BASE = "cf2:rasc:base", RASC_KEY = "cf2:rascunhos";
+const RASC_BASE = "cf2:rasc:base", RASC_KEY = "cf2:rascunhos", RASC_PECAS = "cf2:rasc:pecas";
 
 // ---- dados básicos no aparelho ----
 function rascGuardarBase(cad) {
@@ -12,11 +12,22 @@ function rascGuardarBase(cad) {
     em: new Date().toISOString(),
     pessoas: cad.pessoas.filter(p => p.NOME && p.ATIVO !== "NÃO").map(({ NOME, EQUIPE, "FUNÇÃO": FUNCAO, "CLASSIFICAÇÃO": CLASSIF, EMPRESA, TC }) => ({ NOME, EQUIPE, "FUNÇÃO": FUNCAO, "CLASSIFICAÇÃO": CLASSIF, EMPRESA, TC })),
     situacoes: (cad.situacoes || []).map(s => ({ "SITUAÇÃO": s["SITUAÇÃO"], COR: s.COR || "" })).filter(s => s["SITUAÇÃO"]),
-    obras: (cad.obras || []).filter(o => o.ATIVA !== "NÃO").map(o => ({ "ABREVIAÇÃO": o["ABREVIAÇÃO"], NOME: o.NOME, ETAPAS: o.ETAPAS, ATIVA: o.ATIVA })),
+    obras: (cad.obras || []).filter(o => o.ATIVA !== "NÃO").map(o => ({ "ABREVIAÇÃO": o["ABREVIAÇÃO"], NOME: o.NOME, ETAPAS: o.ETAPAS, ATIVA: o.ATIVA, TEM_MONTAGEM: !!o.TEM_MONTAGEM })),
     atividades: (cad.atividades || []).filter(a => a.ATIVA !== "NÃO"),
   };
   try { localStorage.setItem(RASC_BASE, JSON.stringify(base)); } catch (e) { /* aparelho cheio: fica a cópia anterior */ }
 }
+// Peças de cada obra com montagem, com a situação de cada unidade, para lançar no RDO sem internet.
+async function rascGuardarPecas(cad) {
+  const obras = [...new Set((cad?.obras || []).filter(o => o.TEM_MONTAGEM && o.ATIVA !== "NÃO" && o["ABREVIAÇÃO"]).map(o => o["ABREVIAÇÃO"]))];
+  if (!obras.length) return;
+  const res = await Promise.all(obras.map(o => window.sbApi("getMontagemPecas", o).then(x => [o, x.lista], () => null)));
+  const ant = rascPecasBase()?.obras || {}, novas = { ...ant };
+  for (const x of res.filter(Boolean)) novas[x[0]] = x[1].map(e => ({ nomePeca: e.nomePeca, etapa: e.etapa, volUnit: e.volUnit || 0, idQual: e.idQual || "", unidades: (e.unidades || []).map(({ n, m, rep }) => ({ n, m, rep })) }));
+  try { localStorage.setItem(RASC_PECAS, JSON.stringify({ em: new Date().toISOString(), obras: novas })); } catch (e) { /* aparelho cheio: fica a cópia anterior */ }
+}
+const rascPecasBase = () => { try { return JSON.parse(localStorage.getItem(RASC_PECAS) || "null"); } catch (e) { return null; } };
+const rascPecasDe = obra => rascPecasBase()?.obras?.[obra] || [];
 const rascBase = () => { try { return JSON.parse(localStorage.getItem(RASC_BASE) || "null"); } catch (e) { return null; } };
 const rascLista = () => { try { return JSON.parse(localStorage.getItem(RASC_KEY) || "[]"); } catch (e) { return []; } };
 const rascGravarLista = l => { localStorage.setItem(RASC_KEY, JSON.stringify(l)); rascBotao(); };
@@ -32,7 +43,10 @@ const RASC_MODS = {
 const rascDoTipo = tipo => rascLista().filter(r => (r.tipo || "apont") === tipo);
 // [título, detalhe] para as listas de rascunhos
 function rascResumo(r) {
-  if (r.tipo === "rdo") return [`${r.obra || "Obra a escolher"} · ${br(r.data)}`, rascPlural(rascLinhas(r.atividades).length, "atividade", "atividades")];
+  if (r.tipo === "rdo") {
+    const horas = (r.paradas || []).reduce((s, o) => s + (Number(o.impactoHoras) || 0), 0);
+    return [`${r.obra || "Obra a escolher"} · ${br(r.data)}`, [rascPlural(rascLinhas(r.atividades).length, "atividade", "atividades"), rascPlural((r.pecas || []).length, "peça", "peças"), ...(horas ? [mpNum(horas) + " h paradas"] : [])].join(" · ")];
+  }
   return [`Dia ${br(r.data)}`, rascPlural(rascPreenchidas(r).length, "pessoa apontada", "pessoas apontadas")];
 }
 const rascItem = (r, quando, ...botoes) => { const [t, det] = rascResumo(r); return h("li", {}, h("span", {}, h("b", {}, t), h("small", {}, `${det} · ${quando} ${r.autor} · ${offDataHora(r.em)}`)), ...botoes); };
@@ -130,26 +144,64 @@ function rascRdo(orig) {
   const climas = ["Tempo bom", "Nublado", "Chuva leve", "Chuva forte"].map(c => [c]);
   const autor = h("input", { value: r.autor, maxLength: 60, autocomplete: "name" }), data = h("input", { type: "date", value: r.data });
   // o RDO é por obra inteira (sem etapa): só as abreviações
-  const obrasRdo = [...new Map((rascBase()?.obras || []).filter(o => o["ABREVIAÇÃO"]).map(o => [o["ABREVIAÇÃO"], o.NOME && o.NOME !== o["ABREVIAÇÃO"] ? o["ABREVIAÇÃO"] + " — " + o.NOME : o["ABREVIAÇÃO"]])).entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
+  const todas = rascBase()?.obras || [], comMont = todas.filter(o => o.TEM_MONTAGEM); // lista guardada antes desta versão não tem a marca: mostra todas
+  const obrasRdo = [...new Map((comMont.length ? comMont : todas).filter(o => o["ABREVIAÇÃO"]).map(o => [o["ABREVIAÇÃO"], o.NOME && o.NOME !== o["ABREVIAÇÃO"] ? o["ABREVIAÇÃO"] + " — " + o.NOME : o["ABREVIAÇÃO"]])).entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
   const obra = obrasRdo.length ? rascSelect(obrasRdo, r.obra) : h("input", { value: r.obra, placeholder: "Abreviação da obra" });
   const resp = h("input", { value: r.responsavel }), cm = rascSelect(climas, r.climaManha), ct = rascSelect(climas, r.climaTarde);
   const area = (v, ph) => h("textarea", { rows: 3, placeholder: ph, value: v });
+  // peças e impedimentos: o mesmo formato do RDO completo (montagem-pecas.js); w faz o papel do RDO
+  const w = { obra: r.obra, pecas: structuredClone(r.pecas || []), ocorrencias: structuredClone(r.paradas || []) };
+  const secPecas = h("div"), secPar = h("div");
+  const redesenhar = () => { rdoPecas(); rdoParadas(); };
+  const rdoPecas = () => {
+    w.obra = obra.value.trim().toUpperCase();
+    if (!w.obra) return secPecas.replaceChildren(h("p", { className: "dica" }, "Escolha a obra para lançar as peças."));
+    const cat = rascPecasDe(w.obra), pb = rascPecasBase();
+    secPecas.replaceChildren(...(cat.length ? [h("p", { className: "dica" }, `Lista de peças guardada neste celular em ${offDataHora(pb.em)}. O que foi lançado depois disso não aparece em "Antes".`)]
+      : [h("p", { className: "dica" }, "Este celular ainda não tem a lista de peças desta obra: ela é baixada quando alguém entra com internet. Dá para lançar uma peça fora da lista.")]),
+    ...mpSecaoPecas(w, false, cat, () => {}, redesenhar).slice(1), h("button", { type: "button", className: "sec", onclick: () => mpEscolher(w, cat, redesenhar) }, "+ Lançar peças"));
+  };
+  const rdoParadas = () => {
+    const tot = w.ocorrencias.reduce((s, o) => [s[0] + (Number(o.impactoHoras) || 0), s[1] + mpHH(o, 0)], [0, 0]);
+    secPar.replaceChildren(...w.ocorrencias.map((o, i) => {
+      const num = (k, rot, passo) => { const e = h("input", { type: "number", min: 0, step: passo, inputMode: "decimal", value: o[k] ?? "" }); e.oninput = () => { o[k] = e.value === "" ? "" : Number(e.value); hh.textContent = mpNum(mpHH(o, 0)); }; return rascCampo(rot, e); };
+      const sel = (k, itens, rot) => { const e = rascSelect(itens.map(x => [x]), o[k]); e.onchange = () => { o[k] = e.value; }; return rascCampo(rot, e); };
+      const desc = h("input", { value: o.descricao || "", maxLength: 200, placeholder: "O que aconteceu" }); desc.oninput = () => { o.descricao = desc.value; };
+      const hh = h("b", {}, mpNum(mpHH(o, 0)));
+      return h("div", { className: "mppeca" }, h("div", { className: "mptit" }, h("b", {}, "Impedimento " + (i + 1))),
+        h("button", { type: "button", className: "sec mptira", "aria-label": `Tirar o impedimento ${i + 1}`, onclick: () => { w.ocorrencias = w.ocorrencias.filter(x => x !== o); w.pecas.forEach(p => { if (p.ocId === o.id) delete p.ocId; }); rdoParadas(); } }, "×"),
+        h("div", { className: "rasccampos" }, sel("tipo", MT_TIPOS_OC, "Tipo"), sel("responsavel", MP_RESP, "Responsabilidade"), num("impactoHoras", "Horas paradas", 0.5), num("pessoasParadas", "Pessoas paradas", 1),
+          h("span", { className: "rasccampo" }, "Homem-hora", hh), rascCampo("Descrição", desc, "cheio")));
+    }), h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => { w.ocorrencias.push({ id: lgOcId(), tipo: "Frente não liberada / Aguardando cliente", responsavel: "Cliente", descricao: "", acao: "", impactoHoras: "", pessoasParadas: "" }); rdoParadas(); } }, "+ Impedimento"),
+      ...(tot[0] ? [h("small", { className: "dica" }, `Total: ${mpNum(tot[0])} h paradas · ${mpNum(tot[1])} homem-hora`)] : [])));
+  };
+  let obraAntes = r.obra;
+  obra.onchange = async () => {
+    if (w.pecas.length && obra.value !== obraAntes && !(await confirmar("Trocar a obra tira as peças já lançadas neste rascunho. Trocar?"))) { obra.value = obraAntes; return; }
+    if (obra.value !== obraAntes) { w.pecas.forEach(p => mpTirarOc(w, p)); w.pecas = []; }
+    obraAntes = obra.value; redesenhar();
+  };
   const ativ = area(r.atividades, "Uma atividade por linha"), ocor = area(r.ocorrencias, "Uma ocorrência por linha"), pend = area(r.pendencias, "Uma pendência por linha"), obs = area(r.observacoesGerais, "");
   const erro = h("p", { className: "lgerro", role: "alert" });
   const salvar = () => {
     if (autor.value.trim().split(/\s+/).length < 2) return (erro.textContent = "Escreva seu nome e sobrenome: quem revisar precisa saber quem preencheu.");
     if (!data.value || !obra.value.trim()) return (erro.textContent = "Escolha a data e a obra.");
+    const semMotivo = mpFaltaMotivo(w);
+    if (semMotivo.length) return (erro.textContent = `Diga o motivo da reprovação de ${mpRot(semMotivo[0])}.`);
+    if (w.ocorrencias.some(o => Number(o.impactoHoras) > 0 && (o.pessoasParadas === "" || o.pessoasParadas == null))) return (erro.textContent = "Diga quantas pessoas ficaram paradas em cada impedimento.");
     rascSalvar({ ...r, autor: autor.value.trim(), data: data.value, obra: obra.value.trim().toUpperCase(), responsavel: resp.value.trim() || autor.value.trim(),
-      climaManha: cm.value, climaTarde: ct.value, atividades: ativ.value, ocorrencias: ocor.value, pendencias: pend.value, observacoesGerais: obs.value });
+      climaManha: cm.value, climaTarde: ct.value, atividades: ativ.value, ocorrencias: ocor.value, pendencias: pend.value, observacoesGerais: obs.value, pecas: w.pecas, paradas: w.ocorrencias });
     d.close(); flutuar("Rascunho guardado neste aparelho", "Para enviar, entre com internet e revise.", "", null, 6000);
   };
   const d = rascJanela("Montagem · RDO · rascunho",
     h("div", { className: "rasccampos" }, rascCampo("Seu nome e sobrenome *", autor, "cheio"), rascCampo("Obra *", obra, "cheio"), rascCampo("Data *", data), rascCampo("Responsável", resp),
       rascCampo("Clima de manhã", cm), rascCampo("Clima à tarde", ct)),
-    rascCampo("Atividades do dia", ativ), rascCampo("Ocorrências e dificuldades", ocor), rascCampo("Pendências", pend), rascCampo("Observações gerais", obs),
-    h("p", { className: "dica" }, "Equipe, peças montadas, equipamentos e fotos são lançados depois, no RDO completo, já com internet."),
+    h("h4", { className: "rascgrupo" }, "Peças do dia"), secPecas,
+    h("h4", { className: "rascgrupo" }, "Impedimentos com hora parada"), h("p", { className: "dica" }, "Homem-hora = horas paradas × pessoas paradas. Soma na Apropriação e, se for do cliente, vira sugestão de pleito."), secPar,
+    rascCampo("Atividades do dia", ativ), rascCampo("Outras ocorrências (sem hora parada)", ocor), rascCampo("Pendências", pend), rascCampo("Observações gerais", obs),
+    h("p", { className: "dica" }, "Equipe, equipamentos e fotos são lançados depois, no RDO completo, já com internet."),
     rascRodape(erro, salvar, orig.id && (() => { rascExcluir(r); d.close(); })));
-  rascSemPerder(d);
+  rascSemPerder(d); redesenhar();
 }
 
 // ---- depois de entrar: revisar e enviar ----
@@ -179,9 +231,10 @@ async function rascEnviarRdo(r) {
   if (!cadAgora.obras.some(o => o["ABREVIAÇÃO"] === r.obra && o.ATIVA !== "NÃO")) { await confirmar(`A obra "${r.obra}" não está no cadastro de obras ativas. Abra o rascunho e escolha a obra certa.`); return false; }
   const body = {
     id: "", frente: "", empresa: "RB PRÉ-FABRICADOS", responsavel: r.responsavel, climaManha: r.climaManha, climaTarde: r.climaTarde, horarioPadrao: "07:00 - 17:00", status: "ABERTO",
-    pessoas: [], pecas: [], equipamentos: [],
+    pessoas: [], pecas: r.pecas || [], equipamentos: [],
     atividades: rascLinhas(r.atividades).map(descricao => ({ frente: "", descricao, responsavel: "", status: "C" })),
-    ocorrencias: rascLinhas(r.ocorrencias).map(descricao => ({ id: lgOcId(), tipo: "Outros", descricao, acao: "", impactoHoras: 0 })),
+    ocorrencias: [...(r.paradas || []).map(o => ({ ...o, impactoHoras: Number(o.impactoHoras) || 0, pessoasParadas: Number(o.pessoasParadas) || 0 })),
+      ...rascLinhas(r.ocorrencias).map(descricao => ({ id: lgOcId(), tipo: "Outros", descricao, acao: "", impactoHoras: 0 }))],
     pendencias: rascLinhas(r.pendencias).map(atividade => ({ atividade, responsavel: "", prazo: "", prioridade: "média" })),
     fotos: { enviados: false, naoSeAplica: false, pendentes: false },
     observacoesGerais: [r.observacoesGerais.trim(), `(Rascunho preenchido sem internet por ${r.autor} em ${offDataHora(r.em)}.)`].filter(Boolean).join("\n"), fiscalizacaoCliente: "",
@@ -212,7 +265,7 @@ function rascRevisar() {
 // Chamado por mostrarApp: atualiza os dados básicos do aparelho e avisa dos rascunhos.
 function rascAoEntrar() {
   if (visitante()) return;
-  if (navigator.onLine) window.sbApi("getCadastros").then(rascGuardarBase).catch(() => {}); // sem rede: fica a cópia anterior
+  if (navigator.onLine) window.sbApi("getCadastros").then(cad => { rascGuardarBase(cad); return rascGuardarPecas(cad); }).catch(() => {}); // sem rede: fica a cópia anterior
   const n = rascLista().length;
   if (n) flutuar(`📝 ${rascPlural(n, "rascunho feito", "rascunhos feitos")} sem internet neste aparelho`, "Revise e envie para o servidor.", "Revisar", rascRevisar, 60000);
 }
