@@ -402,7 +402,7 @@
   .egbloco .chk input { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; }
   .egcampos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 8px 12px; align-items: end; }
   .egcampos label { display: grid; gap: 2px; margin: 0; min-width: 0; }
-  .egcampos input { width: 100%; min-width: 0; margin: 0; font: inherit; }
+  .egcampos input, .egcampos select { width: 100%; min-width: 0; margin: 0; font: inherit; }
   .egcampos .lgfotobox { grid-column: 1 / -1; }
   .egprev { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 8px 12px; margin: 0 0 8px; }
   .egprev dt { font-size: 12px; color: #52606d; } .egprev dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
@@ -422,6 +422,19 @@
   .enlogo { height: 28px; max-width: 96px; object-fit: contain; border-radius: 4px; background: #fff; }
   .enlogo.vazia { display: none; }
   #empcorpo .enlogo { margin-right: 8px; vertical-align: middle; }
+  .ccsec { margin: 14px 0; } .ccsec .barra { margin: 6px 0; }
+  .ccsoma { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 4px 0; } .ccsoma span { color: #52606d; }
+  .ccaplics { display: grid; gap: 6px; } .ccaplic { display: grid; grid-template-columns: 1fr 90px auto; gap: 6px; align-items: center; }
+  .ccaplic input { margin: 0; min-width: 0; }
+  .finlista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr)); gap: 10px; margin-top: 8px; }
+  .fincod { color: #52606d; font-weight: 400; }
+  .finprecos, .finhist { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda); border-radius: 8px; }
+  .finprecos li + li, .finhist li + li { border-top: 1px solid var(--borda); }
+  .finprecos button { all: unset; box-sizing: border-box; display: grid; gap: 2px; width: 100%; padding: 8px 10px; cursor: pointer; }
+  .finprecos button:hover { background: #f1f5f9; } .finprecos button:focus-visible { outline: 3px solid #0071e3; outline-offset: -3px; }
+  .finprod { font-weight: 700; overflow-wrap: anywhere; }
+  .finval { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; } .finval small { color: #52606d; }
+  .finhist li { display: grid; gap: 4px; padding: 8px 10px; } .finhist .barra { margin: 0; }
   .enlista-emp { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px; margin-top: 8px; }
   .encard .barra { margin: 0; }
   .encard .barra button:hover { background: #fee2e2; border-color: #b91c1c; }
@@ -1092,6 +1105,46 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   .plgrade td.real { background: #f8fafc; color: #334155; }
   .plgrade tr.tot td { font-weight: 600; background: #f1f5f9; }
   .plgrade input[type=number] { width: 56px; }
+  /* Planejamento em estilo Gantt (planejamento-gantt.js) */
+  .plrolo { overflow: auto; max-height: calc(100dvh - 210px); border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; }
+  #plgrade { border-collapse: separate; border-spacing: 0; font-size: 12px; table-layout: fixed; }
+  #plgrade th, #plgrade td { border-bottom: 1px solid #eef0f3; padding: 0; text-align: center; white-space: nowrap; height: 26px; }
+  #plgrade thead th { position: sticky; top: 0; background: #f8fafc; z-index: 2; font-weight: 600; color: #475569; }
+  #plgrade thead tr:nth-child(2) th { top: 22px; } #plgrade tr.plmeses th { height: 22px; }
+  #plgrade th.plmes { text-align: left; padding-left: 4px; border-left: 1px solid #cbd5e1; text-transform: capitalize; }
+  #plgrade .pldiacab { width: var(--pldia); min-width: var(--pldia); max-width: var(--pldia); line-height: 1.05; font-size: 11px; }
+  #plgrade .pldiacab small { display: block; font-size: 9px; font-weight: 400; color: #94a3b8; }
+  #plgrade .pldia { width: var(--pldia); min-width: var(--pldia); max-width: var(--pldia); }
+  #plgrade .fds { background: #f3f4f6; } #plgrade .mes1 { border-left: 1px solid #cbd5e1; }
+  #plgrade .hoje { box-shadow: inset 2px 0 #dc2626, inset -2px 0 #dc2626; } #plgrade thead .hoje { color: #dc2626; }
+  #plgrade .plfixo { position: sticky; background: #fff; z-index: 1; padding: 0 4px; }
+  #plgrade thead .plfixo { z-index: 3; background: #f8fafc; }
+  #plgrade .plel { left: 0; width: 150px; min-width: 150px; max-width: 150px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+  #plgrade .plnum { width: 38px; min-width: 38px; font-variant-numeric: tabular-nums; }
+  #plgrade .plnum:nth-child(2) { left: 150px; } #plgrade .plnum:nth-child(3) { left: 188px; } #plgrade .plnum:nth-child(4) { left: 226px; }
+  #plgrade .plpct { left: 264px; width: 64px; min-width: 64px; border-right: 2px solid #cbd5e1; }
+  #plgrade tbody .plnum:nth-child(2) { left: 150px; }
+  .plprog { display: inline-block; width: 26px; height: 5px; background: #e5e7eb; border-radius: 3px; margin-right: 3px; vertical-align: middle; overflow: hidden; }
+  .plprog i { display: block; height: 100%; background: #16a34a; }
+  .plitem { all: unset; cursor: pointer; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #1e3a8a; }
+  .plitem:focus-visible { outline: 2px solid #2563eb; }
+  .plcel { all: unset; box-sizing: border-box; display: block; width: 100%; height: 20px; line-height: 20px; cursor: pointer; font-size: 11px; font-variant-numeric: tabular-nums; color: #64748b; text-align: center; }
+  .plcel:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+  .plcel.tem { background: #bfdbfe; color: #1e3a8a; font-weight: 600; margin: 0; }
+  .plcel.tem.ini { border-radius: 4px 0 0 4px; margin-left: 1px; width: calc(100% - 1px); } .plcel.tem.fim { border-radius: 0 4px 4px 0; width: calc(100% - 1px); }
+  .plcel.tem.ini.fim { width: calc(100% - 2px); border-radius: 4px; }
+  .plcel.ok { background: #86efac; color: #14532d; } .plcel.parcial { background: #fde68a; color: #713f12; } .plcel.atrasado { background: #fca5a5; color: #7f1d1d; }
+  .plcel.extra { color: #15803d; font-weight: 600; text-decoration: underline dotted; }
+  .plinp { width: 100%; height: 22px; box-sizing: border-box; padding: 0 2px; margin: 0; font-size: 12px; text-align: center; -moz-appearance: textfield; }
+  .plinp::-webkit-inner-spin-button { display: none; }
+  #plgrade tr.tot td { font-weight: 600; background: #f1f5f9; font-size: 11px; } #plgrade tr.tot td.plfixo { background: #f1f5f9; }
+  #plgrade.plmini .pldiacab small { display: none; } #plgrade.plmini .plcel, #plgrade.plmini tr.tot td.pldia { font-size: 10px; letter-spacing: -.3px; }
+  .plleg { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; } .plleg .plcel { display: inline-block; width: 20px; cursor: default; border-radius: 4px; }
+  @media (max-width: 699px) {
+    #plgrade .plnum, #plgrade .plpct { display: none; }
+    #plgrade .plel { width: 110px; min-width: 110px; max-width: 110px; }
+    #plgrade tr.tot td.plfixo.plel { white-space: normal; line-height: 1.1; font-size: 10px; }
+  }
   @media print {
     header, .barra, #msg, .mudagrupo, #gfil, .legenda, #flutuante, .painelaus, small.ver { display: none !important; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -1428,6 +1481,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <button data-aba="segctl" data-mod="seguranca">EQUIPAMENTOS</button>
     <button data-aba="segdocs" data-mod="seguranca">DOCUMENTOS</button>
     <button data-aba="segefe" data-mod="seguranca">EFETIVO</button>
+    <button data-aba="finforn" data-mod="financeiro">FORNECEDORES</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
   </nav>
 </header>
@@ -1536,7 +1590,6 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
       <p>Cadastro de obras: criar, editar, categorizar, excluir e finalizar. Obra finalizada deixa de aparecer nos apontamentos.</p>
       <span class="abrir">Abrir ›</span>
     </button>
-    <!-- Administração, Planejamento e Financeiro: só placeholders, ainda sem módulo (botões desabilitados) -->
     <button type="button" class="modcard adm" data-modulo="administracao">
       <span class="modicone"><img src="modulo-administracao.png" alt=""></span>
       <h3>Administração</h3>
@@ -1562,11 +1615,11 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
       <p class="segmes"></p>
       <span class="abrir">Abrir ›</span>
     </button>
-    <button type="button" class="modcard fin soon" data-modulo="financeiro" disabled aria-disabled="true">
+    <button type="button" class="modcard fin" data-modulo="financeiro">
       <span class="modicone"><img src="modulo-financeiro.png" alt=""></span>
       <h3>Financeiro</h3>
-      <p>Módulo previsto para uma próxima versão.</p>
-      <span class="abrir">Em breve</span>
+      <p>Fornecedores, tabela de preços com reajustes e regras de retenção (ISS, INSS e desconto de frete).</p>
+      <span class="abrir">Abrir ›</span>
     </button>
   </div>
 </section>
@@ -1687,7 +1740,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <form class="barra" id="fnovo">
     <input id="unome" placeholder="Novo usuário" autocomplete="off" autocapitalize="none" required>
     <input id="usenha" type="password" placeholder="Senha inicial" autocomplete="new-password" required>
-    <select id="uperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option><option value="SEGURANCA">SEGURANCA (Técnico de Segurança do Trabalho)</option></select>
+    <select id="uperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option><option value="SEGURANCA">SEGURANCA (Técnico de Segurança do Trabalho)</option><option value="FINANCEIRO">FINANCEIRO (só o módulo Financeiro)</option></select>
     <input id="ufoto" type="file" accept="image/*" hidden>
     <div id="ufotoprev" class="avatar-prev" style="width:32px;height:32px;font-size:15px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#e2e8f0" hidden>👤</div>
     <button type="button" class="sec" id="ufotobtn">Foto (opcional)</button>
@@ -1700,7 +1753,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   </table></div>
   <h3>Convidar</h3>
   <div class="barra">
-    <select id="ivperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option><option value="SEGURANCA">SEGURANCA (Técnico de Segurança do Trabalho)</option></select>
+    <select id="ivperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option><option value="SEGURANCA">SEGURANCA (Técnico de Segurança do Trabalho)</option><option value="FINANCEIRO">FINANCEIRO (só o módulo Financeiro)</option></select>
     <button id="ivgerar">Gerar link de convite</button>
   </div>
   <div class="barra" id="ivcaixa" hidden>
@@ -1726,7 +1779,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <div class="barra">
     <input type="month" id="kmes" aria-label="Mês">
     <button class="sec" id="kexportar" title="Exportar gráfico e métricas em PNG">Exportar</button>
-    <button id="knovo" data-admin>+ Novo Apontamento</button>
+    <button id="knovo" class="sec" data-admin title="Só o total do dia, sem nota: prefira + Caminhão">+ Total do dia</button>
     <button class="sec" id="kimportar" data-admin>Importar JSON</button>
     <input type="file" id="karq" accept=".json,application/json" hidden>
   </div>
@@ -1736,11 +1789,14 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <div class="kcab"><h3>Visualização Volume/Dia</h3><span id="kmedia"></span></div>
     <div id="kgraf"></div>
   </div>
-  <div class="fn"><h3>Histórico de Apontamentos</h3><span id="kcont" class="dica"></span></div>
+  <div id="kcc"></div>
+  <div id="kantigo">
+  <div class="fn"><h3>Total do dia (lançamento antigo)</h3><span id="kcont" class="dica"></span></div>
   <div class="rolagem"><table>
     <thead><tr><th>DATA</th><th>VOLUME (m³)</th><th>FORNECEDOR</th><th>OBSERVAÇÕES</th><th data-admin>AÇÕES</th></tr></thead>
     <tbody id="kcorpo"></tbody>
   </table></div>
+  </div>
   <dialog id="kdlg" class="pergunta">
     <form id="kform">
       <b>Novo Apontamento de Concreto</b><br><br>
@@ -2232,6 +2288,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <section id="segctl" hidden></section>
 <section id="segdocs" hidden></section>
 <section id="segefe" hidden></section>
+<section id="finforn" hidden></section>
 <section id="admaloj" hidden>
   <p class="dica" id="alaviso" role="alert" hidden></p>
   <div class="fbnums" id="alnums"></div>
@@ -2376,10 +2433,12 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <button type="button" class="sec" id="plant">‹ Anterior</button>
     <button type="button" class="sec" id="plhoje">Hoje</button>
     <button type="button" class="sec" id="plprox">Próxima ›</button>
+    <select id="plzoom" aria-label="Largura dos dias"><option value="compacto">Dias estreitos</option><option value="medio">Dias médios</option><option value="largo">Dias largos</option></select>
     <button type="button" id="plnovo">+ Item</button>
   </div>
   <p class="dica" id="plres" aria-live="polite"></p>
-  <div style="overflow-x:auto"><table class="plgrade" id="plgrade"></table></div>
+  <div class="plrolo"><table id="plgrade"></table></div>
+  <p class="dica plleg"><span class="plcel tem ok">3</span> cumpriu <span class="plcel tem parcial">3</span> em parte <span class="plcel tem atrasado">3</span> atrasado <span class="plcel tem futuro">3</span> planejado <span class="plcel extra">2</span> feito sem plano · toque no dia para mudar o planejado</p>
   <dialog id="pldlg" class="pergunta">
     <form id="plform">
       <b id="pltitulo">Item</b>
@@ -2578,6 +2637,8 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="ferias-folha.js?v=v2.151226-3"></script>
 <script src="ferias-folha-janela.js?v=v2.151226-2"></script>
 <script src="seguranca.js?v=v2.161226-1"></script>
+<script src="financeiro.js?v=v2.171226-13"></script>
+<script src="concreto-cargas.js?v=v2.171226-12"></script>
 <script src="seguranca-janela.js?v=v2.151226-5"></script>
 <script src="seguranca-itens.js?v=v2.151226-5"></script>
 <script src="seguranca-fichas.js?v=v2.151226-5"></script>
@@ -2589,7 +2650,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.141226-2"></script>
 <script src="qualidade.js"></script>
-<script src="atividade.js?v=v2.151226-2"></script>
+<script src="atividade.js?v=v2.171226-13"></script>
 <script src="pessoas-sinais.js?v=v2.171226-1"></script>
 <script src="janelas.js?v=v2.171226-1"></script>
 <script src="rascunho.js?v=v2.171226-4"></script>
@@ -2597,7 +2658,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="montagem-fotos.js?v=v2.171226-3"></script>
 <script src="montagem-impressao.js?v=v2.171226-3"></script>
 <script src="montagem-pecas.js?v=v2.171226-3"></script>
-<script src="supabase-api.js?v=v2.171226-3"></script>
+<script src="supabase-api.js?v=v2.171226-13"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -2804,7 +2865,7 @@ async function mostrarApp() {
   avisoNome();
   $("#breembolso").hidden = visitante() || seguranca(); // o Técnico de Segurança só tem o próprio módulo
   trocarModulo("inicio"); // ao abrir, sempre a tela inicial com os cartões dos módulos
-  if (!gestorAdm() && !visitante() && !seguranca()) { // usuário liberado no caixa ganha o módulo Administração, só com a aba CAIXA (o Técnico de Segurança não)
+  if (!gestorAdm() && !visitante() && !seguranca() && !financeiro()) { // usuário liberado no caixa ganha o módulo Administração, só com a aba CAIXA (o Técnico de Segurança e o Financeiro não)
     const dono = eu;
     window.sbApi("possoCaixa").then(pode => { if (eu !== dono) return; eu.caixa = pode; document.querySelector('.modcard[data-modulo="administracao"]').hidden = !pode; montarDock(); }).catch(() => {});
   }
@@ -2979,6 +3040,7 @@ function mostrar(id) {
   if (id === "admferias") fbAbrir();
   if (id === "admaloj") alAbrir();
   if (id.startsWith("seg")) segAbrir(id);
+  if (id === "finforn") finAbrir();
   if (id === "planejamento") plAbrir();
   if (id === "cmpropostas" || id === "cmkickoff") cmAbrir(id);
   if (id === "obmed") medAbrir();
@@ -3000,12 +3062,12 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 // As alterações não salvas do apontamento ficam na memória ao trocar de módulo; só Equipes pede confirmação.
 let modAtual = "inicio";
 // cor de cada módulo = cor do seu ícone: [destaque escuro (texto branco >= 4,5:1), tom claro]
-const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"], montagem: ["#5b21b6", "#f3e8ff"], administracao: ["#4b5563", "#e5e7eb"], seguranca: [segMes().cor, segMes().claro] };
-const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? (gestorAdm() ? "administracao" : "admcaixa") : modAtual === "planejamento" ? "planejamento" : modAtual === "seguranca" ? "segpainel" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
+const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"], montagem: ["#5b21b6", "#f3e8ff"], administracao: ["#4b5563", "#e5e7eb"], seguranca: [segMes().cor, segMes().claro], financeiro: ["#991b1b", "#fee2e2"] };
+const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? (gestorAdm() ? "administracao" : "admcaixa") : modAtual === "planejamento" ? "planejamento" : modAtual === "seguranca" ? "segpainel" : modAtual === "financeiro" ? "finforn" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
 // quem entra em qual módulo: APONTADOR só Apontamento Diário, FROTAS só Logística, QUALIDADE só Qualidade, MONTAGEM só Montagem, ADMIN em todos, VISITANTE (chefes) leitura
-const moduloPermitido = m => administrativo() || (m === "seguranca" ? admin() || seguranca() : seguranca() ? false : m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "administracao" ? admin() || !!(eu && eu.caixa) : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
+const moduloPermitido = m => administrativo() || (m === "financeiro" ? admin() || financeiro() : financeiro() ? false : m === "seguranca" ? admin() || seguranca() : seguranca() ? false : m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "administracao" ? admin() || !!(eu && eu.caixa) : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
 function trocarModulo(m) {
-  if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "montagem", "planejamento", "comercial", "administracao", "seguranca"].includes(m)) m = "apontamento";
+  if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "montagem", "planejamento", "comercial", "administracao", "seguranca", "financeiro"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
   modAtual = m; svAplicar();
   const [cor, corClaro] = MODCOR[m];
@@ -3014,6 +3076,7 @@ function trocarModulo(m) {
   if (m === "logistica") { lgDados = null; lgXMeses = {}; lgXSel = null; } // entrar pelo cartão sempre busca a frota atualizada (e roda as migrações do servidor)
   if (m === "qualidade") { qlDados = null; qlPObra = qlTObra = ""; } // idem: sempre busca peças e instrumentos atualizados
   if (m === "engenharia") enObras = null;
+  if (m === "financeiro") finDados = null; // preços sempre frescos do servidor
   if (m === "seguranca") segDados = null; // idem: vencimentos e efetivo sempre frescos // idem: a lista de obras vem sempre fresca do servidor
   if (m === "montagem") { mtCtx = null; mtRdoDia = ""; mtRdoObra = ""; mtRdoSujo = false; }
   const ini = m === "inicio";
@@ -3021,7 +3084,7 @@ function trocarModulo(m) {
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
   $("#binicio").hidden = ini; $("nav").hidden = ini;
-  $("#titulo").textContent = ini ? "" : m === "concreto" ? "Concreto" : m === "logistica" ? "Logística" : m === "qualidade" ? "Qualidade" : m === "engenharia" ? "Engenharia" : m === "montagem" ? "Montagem" : m === "planejamento" ? "Planejamento" : m === "comercial" ? "Comercial" : m === "administracao" ? "Administração" : m === "seguranca" ? "Segurança do Trabalho" : "Apontamento Diário";
+  $("#titulo").textContent = ini ? "" : m === "concreto" ? "Concreto" : m === "logistica" ? "Logística" : m === "qualidade" ? "Qualidade" : m === "engenharia" ? "Engenharia" : m === "montagem" ? "Montagem" : m === "planejamento" ? "Planejamento" : m === "comercial" ? "Comercial" : m === "administracao" ? "Administração" : m === "seguranca" ? "Segurança do Trabalho" : m === "financeiro" ? "Financeiro" : "Apontamento Diário";
   if (ini) return mostrar("inicio");
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod || "apontamento";
@@ -3060,10 +3123,14 @@ async function abrirConcreto(forcar) {
     const ult = kRegs.reduce((m, r) => String(r.DATA) > m ? String(r.DATA) : m, "");
     if (ult && !kRegs.some(r => String(r.DATA).startsWith($("#kmes").value + "-"))) $("#kmes").value = ult.slice(0, 7);
   }
+  try { await ccCarregar($("#kmes").value || hoje.slice(0, 7), forcar); } catch (x) { /* sem caminhões, o total do dia continua */ }
   desenharConcreto();
 }
+// total do dia antigo + caminhões do mês (o gráfico e a tabela somam os dois)
+const kMes = () => $("#kmes").value || hoje.slice(0, 7);
+const kComCaminhoes = () => (kRegs || []).concat(ccParaDia(ccCargas[kMes()] || []));
 function desenharConcreto() {
-  const k = resumoConcreto(kRegs || [], $("#kmes").value || hoje.slice(0, 7));
+  const k = resumoConcreto(kComCaminhoes(), kMes()), antigos = k.registros.filter(r => !String(r.ID).startsWith("cc"));
   const n1 = v => fmtM3(v, 1);
   $("#ktab").replaceChildren(
     h("thead", {}, h("tr", {}, h("th", {}, "DATA"), ...k.dias.map(d => h("th", {}, d.dia)))),
@@ -3072,14 +3139,16 @@ function desenharConcreto() {
   $("#kmedia").textContent = n1(k.media) + " m³ médio";
   $("#kgraf").replaceChildren(k.dias.length ? graficoConcreto(k.dias, Math.max(320, $("#kpainel").clientWidth - 32))
     : h("div", { className: "kvazio" }, "Sem concreto lançado neste mês."));
-  $("#kcont").textContent = k.registros.length + " registros no mês";
-  $("#kcorpo").replaceChildren(...(k.registros.length ? k.registros.map(r => h("tr", {},
+  $("#kcc").replaceChildren(ccSecao(kMes()));
+  $("#kcont").textContent = antigos.length + " registros no mês";
+  $("#kantigo").hidden = !antigos.length && !admin();
+  $("#kcorpo").replaceChildren(...(antigos.length ? antigos.map(r => h("tr", {},
     h("td", {}, br(r.DATA)), h("td", { className: "vol" }, fmtM3(r.VOLUME, 2)), h("td", {}, r.FORNECEDOR || "-"),
     h("td", { className: "obs" }, r.OBSERVAÇÕES || "-"),
     ...(admin() ? [h("td", {}, h("button", { type: "button", className: "sec salvarlinha", title: "Excluir", onclick: () => excluirConcreto(r) }, "Excluir"))] : []))
   ) : [h("tr", {}, h("td", { colSpan: 5, className: "kvazio" }, "Nenhum apontamento de concreto neste mês."))]));
 }
-$("#kmes").onchange = desenharConcreto;
+$("#kmes").onchange = async () => { try { await ccCarregar(kMes()); } catch (x) { /* idem */ } desenharConcreto(); };
 addEventListener("resize", () => { if (!$("#concreto").hidden && kRegs) desenharConcreto(); });
 $("#knovo").onclick = () => {
   $("#kform").reset(); $("#kdata").value = hoje; $("#kforn").value = localStorage.getItem("cf2:lastConcreteSupplier") || "";
@@ -3116,7 +3185,7 @@ $("#karq").onchange = async e => {
   await abrirConcreto(true);
 };
 $("#kexportar").onclick = async () => {
-  const k = resumoConcreto(kRegs || [], $("#kmes").value || hoje.slice(0, 7));
+  const k = resumoConcreto(kComCaminhoes(), kMes());
   try {
     const url = await pngConcreto(k);
     // nome como no módulo original: data do último lançamento do mês (DD-MM-AA), senão MM-AA
@@ -4275,6 +4344,7 @@ const qualidade = () => eu && eu.perfil === "QUALIDADE"; // declarada junto de f
 const engenharia = () => eu && eu.perfil === "ENGENHARIA"; // idem
 const planejamento = () => eu && eu.perfil === "PLANEJAMENTO"; // idem
 const montagem = () => eu && eu.perfil === "MONTAGEM"; // idem
+const financeiro = () => eu && eu.perfil === "FINANCEIRO"; // Financeiro: só o módulo Financeiro
 const seguranca = () => eu && eu.perfil === "SEGURANCA"; // Técnico de Segurança: só o módulo Segurança do Trabalho
 const brl = n => (Number(n) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const brMes = m => m.slice(5) + "/" + m.slice(0, 4);
@@ -6362,7 +6432,7 @@ async function acaoUsuario(usuario, perfil, ativo, senha, ok, foto) {
 async function listarUsuarios() {
   const l = await api("listarUsuarios");
   $("#ucorpo").replaceChildren(...l.map(u => {
-    const p = h("select", {}, ...["APONTADOR", "COORDENADOR", "ENCARREGADO", "MONTAGEM", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA", "PLANEJAMENTO", "ADMINISTRATIVO", "SEGURANCA"].map(x => h("option", { value: x }, x)));
+    const p = h("select", {}, ...["APONTADOR", "COORDENADOR", "ENCARREGADO", "MONTAGEM", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA", "PLANEJAMENTO", "ADMINISTRATIVO", "SEGURANCA", "FINANCEIRO"].map(x => h("option", { value: x }, x)));
     p.value = u.perfil;
     p.onchange = () => acaoUsuario(u.usuario, p.value, u.ativo, "", "Perfil de " + u.usuario + " alterado.");
     const alterna = h("button", { className: "sec", onclick: () => acaoUsuario(u.usuario, u.perfil, !u.ativo, "", u.usuario + (u.ativo ? " desativado." : " ativado.")) }, u.ativo ? "Desativar" : "Ativar");
@@ -6567,60 +6637,27 @@ $("#lrimg").onclick = () => {
 };
 
 // ---- MÓDULO PLANEJAMENTO: grade diária por item. Regras no servidor (getPlanejamento, salvarItemPlan, excluirItemPlan, salvarPlanDia); aqui só a tela ----
-const PL_JANELA = 14; // dias mostrados por vez (duas semanas)
 let plObra = "", plIni = "", plDados = null, plEditId = "";
 const plSoma = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
 const plSegunda = () => plSoma(hoje, -((new Date().getDay() + 6) % 7));
-const plDias = () => Array.from({ length: PL_JANELA }, (_, k) => plSoma(plIni, k));
 const plRotulo = iso => new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "") + " " + br(iso).slice(0, 5);
 const plSomar = linhas => linhas.reduce((t, x) => t + x, 0);
 const plReais = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const plInicio = () => (innerWidth < 700 ? plSoma(hoje, -2) : plSoma(plSegunda(), -7)); // um pouco para trás, para ver o atraso
 const plAb = o => String(o["ABREVIAÇÃO"]).trim();
 async function plAbrir() {
   const obras = (await api("getObras")).linhas.filter(o => plAb(o) && o.ATIVA !== "NÃO");
   $("#plobra").replaceChildren(...obras.map(o => h("option", { value: plAb(o) }, plAb(o) + (o.NOME ? " — " + o.NOME : ""))));
   if (!obras.some(o => plAb(o) === plObra)) plObra = obras.length ? plAb(obras[0]) : "";
   $("#plobra").value = plObra;
-  if (!plIni) plIni = plSegunda();
+  if (!plIni) plIni = plInicio();
   await plCarregar();
 }
 async function plCarregar() {
   plDados = plObra ? await api("getPlanejamento", plObra) : { itens: [], dias: [], realizado: {} };
   plDesenhar();
 }
-// Planejado por item e dia (editável) e realizado por item e dia (somente leitura, vindo da concretagem e da qualidade)
-function plDesenhar() {
-  const dias = plDias(), { itens, realizado: real } = plDados;
-  const plan = Object.fromEntries(plDados.dias.map(d => [d.ID_ITEM + "|" + d.DATA, Number(d.QTD) || 0]));
-  const planDia = (id, d) => plan[id + "|" + d] || 0, realDia = (id, d) => (real[id] && real[id][d]) || 0;
-  const valorDia = d => plSomar(itens.map(i => realDia(i.ID, d) * (Number(i.VALOR_UN) || 0)));
-  const linhas = itens.flatMap(i => {
-    const totPlan = plSomar(dias.map(d => planDia(i.ID, d))), totReal = plSomar(dias.map(d => realDia(i.ID, d)));
-    return [
-      h("tr", {}, h("td", { className: "el", rowSpan: 2 }, h("button", { type: "button", className: "sec", onclick: () => plAbrirItem(i) }, i.ELEMENTO)),
-        h("td", { rowSpan: 2 }, String(i.QTD)), h("td", {}, "Plan."),
-        ...dias.map(d => h("td", {}, h("input", { type: "number", min: "0", step: "1", value: planDia(i.ID, d) || "", "aria-label": "Planejado " + i.ELEMENTO + " " + br(d), onchange: e => plSalvarDia(i.ID, d, e.target.value) }))),
-        h("td", {}, String(totPlan))),
-      h("tr", {}, h("td", { className: "real" }, "Real."),
-        ...dias.map(d => h("td", { className: "real" }, realDia(i.ID, d) ? String(realDia(i.ID, d)) : "")),
-        h("td", { className: "real" }, String(totReal))),
-    ];
-  });
-  const totais = [
-    ["Total planejado (peças)", d => plSomar(itens.map(i => planDia(i.ID, d))), String],
-    ["Total realizado (peças)", d => plSomar(itens.map(i => realDia(i.ID, d))), String],
-    ["Realizado (R$)", valorDia, plReais],
-  ].map(([rotulo, valor, formato]) => {
-    const vals = dias.map(valor);
-    return h("tr", { className: "tot" }, h("td", { colSpan: 3 }, rotulo), ...vals.map(v => h("td", {}, formato(v))), h("td", {}, formato(plSomar(vals))));
-  });
-  const cabecalho = h("tr", {}, h("th", {}, "Elemento"), h("th", {}, "Contratado"), h("th", {}, ""), ...dias.map(d => h("th", {}, plRotulo(d))), h("th", {}, "Total"));
-  const corpo = itens.length ? [...linhas, ...totais] : [h("tr", {}, h("td", { colSpan: PL_JANELA + 4 }, "Nenhum item para esta obra. Use + Item."))];
-  $("#plgrade").replaceChildren(h("thead", {}, cabecalho), h("tbody", {}, ...corpo));
-  const contratado = plSomar(itens.map(i => Number(i.QTD) || 0)), realAcum = plSomar(itens.map(i => plSomar(Object.values(real[i.ID] || {}))));
-  const semana = k => plReais(plSomar(dias.slice(k * 7, k * 7 + 7).map(valorDia)));
-  $("#plres").textContent = "Contratado: " + contratado + " peças · Realizado acumulado: " + realAcum + " (" + pct(contratado ? realAcum / contratado : 0) + ") · R$ realizado: semana 1 " + semana(0) + ", semana 2 " + semana(1);
-}
+// plDesenhar (grade em estilo Gantt) fica em planejamento-gantt.js
 // Guarda o planejado de um dia (0 apaga) e atualiza só o que mudou; o servidor valida
 async function plSalvarDia(id, data, valor) {
   const qtd = valor === "" ? 0 : Number(valor);
@@ -6643,9 +6680,10 @@ function plAbrirItem(item) {
 $("#plnovo").onclick = () => (plObra ? plAbrirItem(null) : aviso("Escolha uma obra.", true));
 $("#plcancelar").onclick = () => $("#pldlg").close();
 $("#plobra").onchange = () => { plObra = $("#plobra").value; plCarregar(); };
-$("#plant").onclick = () => { plIni = plSoma(plIni, -PL_JANELA); plDesenhar(); };
-$("#plprox").onclick = () => { plIni = plSoma(plIni, PL_JANELA); plDesenhar(); };
-$("#plhoje").onclick = () => { plIni = plSegunda(); plDesenhar(); };
+const plPasso = () => 7 * Math.max(1, Math.floor(plN / 14)); // anda meia tela, em semanas inteiras
+$("#plant").onclick = () => { plIni = plSoma(plIni, -plPasso()); plDesenhar(); };
+$("#plprox").onclick = () => { plIni = plSoma(plIni, plPasso()); plDesenhar(); };
+$("#plhoje").onclick = () => { plIni = plInicio(); plDesenhar(); };
 $("#plform").onsubmit = async e => {
   e.preventDefault(); $("#plerro").textContent = "";
   try {
@@ -8312,7 +8350,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.171226-1";
 const NOVIDADES = [
-  ["v2.171226-1", "17/12/2026", ["JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, em \"Sem internet? Preencha um rascunho\", cada módulo tem seu cartão: Apontamento Diário (presença do dia) e Montagem (RDO). Dá para preencher sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "RDO DA MONTAGEM, PEÇA A PEÇA: em \"+ Lançar peças\" escolha as peças cadastradas na Qualidade e marque o que aconteceu no dia com cada uma: recebida, montada, solidarizada, acabamento ou reprovada (com motivo e foto). A aba Peças da obra mostra quantas estão em cada etapa e, tocando na linha, a data de cada unidade.", "ASSINATURA DO CLIENTE NO CELULAR: no RDO da Montagem, o responsável do cliente digita nome, CPF e função e assina com o dedo na tela. Assinar já salva o RDO. Se o RDO mudar depois, a assinatura é apagada e ele assina de novo. Funciona também no rascunho sem internet.", "RDO IMPRESSO EM UMA FOLHA A4: o RDO da Montagem foi redesenhado para caber numa folha (peças iguais viram uma linha, como LAJE nº 1–12; a letra encolhe sozinha num dia muito cheio), com as duas assinaturas e o número da página no rodapé.", "FOTOS DO RDO: até 10 fotos por RDO da Montagem, tiradas na hora ou da galeria, reduzidas no celular (cerca de 100 KB cada) e impressas numa folha de anexo. As fotos das ocorrências da Montagem, que não estavam sendo gravadas direito, foram corrigidas.", "PEÇAS REPARADAS E DEVOLVIDAS: além de reprovada, a peça pode ser marcada como reparada (consertada em campo) ou devolvida à fábrica (com motivo). A devolvida recomeça as etapas quando chega de novo; a aba Peças da obra mostra as devolvidas.", "RASCUNHO DO RDO COM PEÇAS: o rascunho sem internet da Montagem também lança as peças do dia (com a lista da obra guardada no celular) e os impedimentos com horas e pessoas paradas.", "HORAS PARADAS: cada impedimento do RDO diz de quem é a responsabilidade (cliente, nossa empresa, terceiro ou clima), as horas paradas e quantas pessoas pararam; o homem-hora sai sozinho. O acumulado aparece em Apropriação & H.E.", "SUGESTÃO DE PLEITO: em Medições e pleitos, a obra com horas paradas por responsabilidade do cliente mostra o total e um botão que cria o pleito já preenchido com os dias do RDO.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
+  ["v2.171226-1", "17/12/2026", ["PLANEJAMENTO EM ESTILO GANTT: a grade mostra quantos dias couberem na tela (uns 30 no computador), uma linha por item, com o hoje marcado em vermelho. As cores contam a situação: verde cumpriu, amarelo em parte, vermelho atrasado, azul ainda vai acontecer. Toque no dia para mudar o planejado. Em Dias estreitos, médios ou largos você escolhe quanto quer ver de uma vez.", "CONCRETO CAMINHÃO POR CAMINHÃO: em + Caminhão, lance a nota, o fornecedor, o traço, de quem é o frete e onde o concreto foi aplicado (um caminhão pode ir para mais de um lugar). O gráfico do mês soma os caminhões, e o mês mostra o total por aplicação e por traço. Frete nosso pede o caminhão da Frota (e o motorista, se quiser). Preço não aparece no Concreto: fica no Financeiro. Lançam o administrador, o coordenador e o encarregado.", "FINANCEIRO: o módulo abriu, com o novo perfil FINANCEIRO (só vê o Financeiro). Entram o Financeiro, o Administrativo e o administrador; os preços não aparecem para mais ninguém.", "FINANCEIRO › FORNECEDORES: cadastro do fornecedor com as regras do boletim (ISS e a parte da nota que é base, INSS e o desconto por m³ quando o frete é nosso) e a tabela de preços. Reajuste é um preço novo com a data em que passa a valer; o anterior fica no histórico com a variação em %.", "JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, em \"Sem internet? Preencha um rascunho\", cada módulo tem seu cartão: Apontamento Diário (presença do dia) e Montagem (RDO). Dá para preencher sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "RDO DA MONTAGEM, PEÇA A PEÇA: em \"+ Lançar peças\" escolha as peças cadastradas na Qualidade e marque o que aconteceu no dia com cada uma: recebida, montada, solidarizada, acabamento ou reprovada (com motivo e foto). A aba Peças da obra mostra quantas estão em cada etapa e, tocando na linha, a data de cada unidade.", "ASSINATURA DO CLIENTE NO CELULAR: no RDO da Montagem, o responsável do cliente digita nome, CPF e função e assina com o dedo na tela. Assinar já salva o RDO. Se o RDO mudar depois, a assinatura é apagada e ele assina de novo. Funciona também no rascunho sem internet.", "RDO IMPRESSO EM UMA FOLHA A4: o RDO da Montagem foi redesenhado para caber numa folha (peças iguais viram uma linha, como LAJE nº 1–12; a letra encolhe sozinha num dia muito cheio), com as duas assinaturas e o número da página no rodapé.", "FOTOS DO RDO: até 10 fotos por RDO da Montagem, tiradas na hora ou da galeria, reduzidas no celular (cerca de 100 KB cada) e impressas numa folha de anexo. As fotos das ocorrências da Montagem, que não estavam sendo gravadas direito, foram corrigidas.", "PEÇAS REPARADAS E DEVOLVIDAS: além de reprovada, a peça pode ser marcada como reparada (consertada em campo) ou devolvida à fábrica (com motivo). A devolvida recomeça as etapas quando chega de novo; a aba Peças da obra mostra as devolvidas.", "RASCUNHO DO RDO COM PEÇAS: o rascunho sem internet da Montagem também lança as peças do dia (com a lista da obra guardada no celular) e os impedimentos com horas e pessoas paradas.", "HORAS PARADAS: cada impedimento do RDO diz de quem é a responsabilidade (cliente, nossa empresa, terceiro ou clima), as horas paradas e quantas pessoas pararam; o homem-hora sai sozinho. O acumulado aparece em Apropriação & H.E.", "SUGESTÃO DE PLEITO: em Medições e pleitos, a obra com horas paradas por responsabilidade do cliente mostra o total e um botão que cria o pleito já preenchido com os dias do RDO.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
   ["v2.161226-1", "16/12/2026", ["MEDIÇÕES E PLEITOS: nova aba por obra no Comercial e na Engenharia, que lançam. Montagem, Planejamento, Logística e Administração consultam.", "Medição: tipo (fabricação, entrega, montagem, marco ou extra), corte, valor, glosa com motivo, retenção, desconto do adiantamento, valor líquido, situação, nota fiscal e pagamento.", "Medição: o botão Sugerir calcula o m³ e o valor a partir do que a obra já produziu, enviou ou montou, com o preço do m³ e a porcentagem de cada etapa.", "Pleito: motivo, data do fato, prazo para notificar o cliente (calculado pelo contrato), valor e dias pedidos e aprovados, aditivo e os dias de RDO que servem de prova.", "Resumo da obra: contratado mais aditivos, medido, a medir, recebido, retenção a receber, adiantamento a descontar e pleitos abertos. Também há o Excel.", "Alertas no alto da aba: prazo de notificar pleito chegando ou vencido, medição sem resposta do cliente, pagamento atrasado e medido acima do contratado. As datas também aparecem no Calendário.", "Férias e baixada › Controle da folha: o perfil Administrativo volta a salvar e excluir os períodos (antes aparecia \"Aqui é só para ver\").", "MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
     "Quando a internet volta, o que estava guardado vai sozinho para o servidor (ou pelo botão Enviar agora). Se outra pessoa mudou o mesmo registro nesse meio tempo, o programa pergunta qual fica antes de enviar: o do servidor ou o do aparelho.",
     "As outras telas precisam de internet e avisam quando ela falta. Ao Sair com envios guardados, o programa avisa antes.",
@@ -8652,5 +8690,6 @@ $("#xde").value = hoje.slice(0, 8) + "01"; $("#xate").value = hoje;
   if (t) { history.replaceState(null, "", location.pathname); usarLink(q.get("convite") ? "convite" : "ver", t); }
 })();
 </script>
+<script src="planejamento-gantt.js?v=v2.171226-12"></script>
 </body>
 </html>

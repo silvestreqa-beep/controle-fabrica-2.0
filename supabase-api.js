@@ -836,6 +836,59 @@
       return { importados: novos.length, ignorados: lista.length - novos.length };
     }
 
+    // --- Concreto caminhão por caminhão: supabase/concreto_cargas.sql (preço fica no Financeiro) ---
+    const chkCc = res => {
+      const c = res.error?.code;
+      if (c && ["PGRST205", "PGRST202", "42P01", "42883"].includes(c)) throw err("Caminhões de concreto ainda não ativados no servidor: rode supabase/financeiro.sql e depois supabase/concreto_cargas.sql no Supabase.");
+      if (c === "42501") throw err(res.error.message.includes("boletim") ? res.error.message : "Só o administrador, o coordenador, o encarregado e o Financeiro lançam caminhões.");
+      if (c === "23514") throw err(String(res.error.message).includes("cc_nosso_tem_caminhao") ? "Frete nosso: escolha o caminhão da Frota." : "Confira: volume de 0,001 a 30 m³ por linha, nota e aplicação preenchidas.");
+      return chk(res);
+    };
+    const cargaOut = r => ({ id: r.id, data: iso(r.data), fornecedorId: r.fornecedor_id, nota: r.nota, produto: r.produto, codigo: r.codigo || "", volume: Number(r.volume), aplicacao: r.aplicacao,
+      frete: r.frete, veiculoId: r.veiculo_id || "", placa: r.placa || "", motorista: r.motorista || "", obs: r.obs || "", boletimId: r.boletim_id || null, por: r.atualizado_por || "", em: r.atualizado_em || "" });
+    if (acao === "getCargasConcreto") { // [primeiro dia, último dia]
+      const r = await sb.from("concreto_cargas").select("*").gte("data", args[0]).lte("data", args[1]).order("data").order("nota");
+      if (r.error && ["PGRST205", "42P01"].includes(r.error.code)) return { faltaTabela: true, cargas: [] };
+      return { faltaTabela: false, cargas: chkCc(r).map(cargaOut) };
+    }
+    if (acao === "getCatalogoConcreto") {
+      const r = await sb.rpc("cc_catalogo");
+      if (r.error && ["PGRST202", "42883"].includes(r.error.code)) return [];
+      return chkCc(r).map(x => ({ fornecedorId: x.fornecedor_id, fornecedor: x.fornecedor, produto: x.produto, codigo: x.codigo || "" }));
+    }
+    if (acao === "getFrotaConcreto") { // caminhões (betoneiras primeiro) e motoristas da Frota, sem valores
+      const r = await sb.rpc("cc_frota");
+      if (r.error && ["PGRST202", "42883"].includes(r.error.code)) return { veiculos: [], motoristas: [] };
+      const l = chkCc(r);
+      return { veiculos: l.filter(x => x.tipo === "V").map(x => ({ id: x.id, placa: x.placa, nome: x.nome })), motoristas: l.filter(x => x.tipo === "M").map(x => x.nome) };
+    }
+    if (acao === "salvarNotaConcreto") { // { linhas: [{id?, data, fornecedorId, nota, produto, codigo, volume, aplicacao, frete, obs}], removidos: [id] }
+      const { linhas = [], removidos = [] } = args[0] || {};
+      if (!linhas.length) throw err("Lance ao menos uma aplicação com volume.");
+      const rows = linhas.map(l => {
+        const nota = String(l.nota || "").trim().toUpperCase(), aplicacao = String(l.aplicacao || "").trim().replace(/\s+/g, " ").toUpperCase(), volume = Number(l.volume);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(l.data || ""))) throw err("Escolha a data.");
+        if (!l.fornecedorId) throw err("Escolha o fornecedor.");
+        if (!nota) throw err("Digite o número da nota.");
+        if (!String(l.produto || "").trim()) throw err("Escolha o traço do concreto.");
+        if (!(volume > 0 && volume <= 30)) throw err("Volume de cada aplicação: de 0,001 a 30 m³.");
+        if (aplicacao.length < 2) throw err("Diga onde o concreto foi aplicado.");
+        if (l.frete !== "FORNECEDOR" && !l.veiculoId) throw err("Frete nosso: escolha o caminhão da Frota.");
+        return { id: l.id || null, linha: { data: l.data, fornecedor_id: l.fornecedorId, nota, produto: String(l.produto).trim(), codigo: txt(l.codigo), volume, aplicacao, frete: l.frete === "FORNECEDOR" ? "FORNECEDOR" : "NOSSO",
+          veiculo_id: l.frete === "FORNECEDOR" ? null : String(l.veiculoId), placa: l.frete === "FORNECEDOR" ? null : txt(l.placa), motorista: l.frete === "FORNECEDOR" ? null : txt(l.motorista), obs: txt(l.obs) } };
+      });
+      const salvas = [];
+      for (const r of rows) salvas.push(r.id ? chkCc(await sb.from("concreto_cargas").update(r.linha).eq("id", r.id).select().single()) : chkCc(await sb.from("concreto_cargas").insert(r.linha).select().single()));
+      if (removidos.length) chkCc(await sb.from("concreto_cargas").delete().in("id", removidos));
+      const total = rows.reduce((s, r) => s + r.linha.volume, 0);
+      await registrarLog("Concreto", acao, `lançou a nota ${rows[0].linha.nota} de ${rows[0].linha.data}: ${String(Math.round(total * 1000) / 1000).replace(".", ",")} m³`);
+      return salvas.map(cargaOut);
+    }
+    if (acao === "excluirNotaConcreto") {
+      if (!chkCc(await sb.from("concreto_cargas").delete().in("id", args[0] || []).select("id")).length) throw err("Não encontrado. Atualize a tela.");
+      await registrarLog("Concreto", acao, "excluiu uma nota de concreto"); return true;
+    }
+
     // --- Logística / Frota ---
     if (acao === "getFrota") {
       const dataRDA = args[0];
@@ -1763,6 +1816,50 @@
       const med = acao === "excluirMedicao";
       if (!chkMed(await sb.from(med ? "obra_medicoes" : "obra_pleitos").delete().eq("id", args[0]).select("id")).length) throw err("Não encontrado. Atualize a tela.");
       await registrarLog("Medições", acao, med ? "excluiu uma medição" : "excluiu um pleito"); return true;
+    }
+
+    // --- Financeiro, etapa 1: fornecedores e tabela de preços (supabase/financeiro.sql); só ADMIN, FINANCEIRO e ADMINISTRATIVO ---
+    const finFalta = e => e && ["PGRST205", "PGRST202", "42P01", "42883"].includes(e.code);
+    const chkFin = res => {
+      const c = res.error?.code;
+      if (finFalta(res.error)) throw err("Financeiro ainda não ativado no servidor: rode supabase/financeiro.sql no Supabase.");
+      if (c === "23505") throw err(res.error.message.includes("fin_precos") ? "Este produto já tem um preço com essa data. Edite o preço desse dia." : "Já existe um fornecedor com esse nome.");
+      if (c === "23514") throw err("Confira os valores: ISS até 10%, base do ISS de 1% a 100%, INSS até 20% e nada negativo.");
+      if (c === "42501") throw err("Só o Financeiro, o Administrativo e o administrador mexem nos fornecedores.");
+      if (c === "23503") throw err("Este fornecedor já tem caminhões lançados no Concreto. Em vez de excluir, desmarque \"Fornecedor ativo\".");
+      return chk(res);
+    };
+    const fornOut = r => ({ id: r.id, nome: r.nome, razao: r.razao_social || "", cnpj: r.cnpj || "", contato: r.contato || "", categoria: r.categoria, issPct: Number(r.iss_pct), issBasePct: Number(r.iss_base_pct),
+      inssPct: Number(r.inss_pct), descFreteM3: Number(r.desc_frete_m3), ativo: r.ativo !== false, obs: r.obs || "", por: r.atualizado_por || "", em: r.atualizado_em || "" });
+    const precoOut = r => ({ id: r.id, fornecedorId: r.fornecedor_id, produto: r.produto, codigo: r.codigo || "", unidade: r.unidade, preco: Number(r.preco), vigencia: iso(r.vigencia), obs: r.obs || "", por: r.atualizado_por || "", em: r.atualizado_em || "" });
+    if (acao === "getFinanceiro") {
+      const [f, p] = await Promise.all([sb.from("fin_fornecedores").select("*").order("nome"), sb.from("fin_precos").select("*").order("produto").order("vigencia")]);
+      if ([f, p].some(x => finFalta(x.error))) return { faltaTabela: true, fornecedores: [], precos: [] };
+      return { faltaTabela: false, fornecedores: chkFin(f).map(fornOut), precos: chkFin(p).map(precoOut) };
+    }
+    if (acao === "salvarFinFornecedor") {
+      const d = args[0], nome = String(d.nome || "").trim().replace(/\s+/g, " ").toUpperCase(), cnpj = String(d.cnpj || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (nome.length < 2) throw err("Digite o nome do fornecedor.");
+      if (cnpj && !egCnpjValido(cnpj)) throw err("CNPJ inválido. Confira os números.");
+      const linha = { nome, razao_social: txt(d.razao), cnpj: cnpj || null, contato: txt(d.contato), categoria: d.categoria || "CONCRETO", iss_pct: Number(d.issPct || 0), iss_base_pct: Number(d.issBasePct || 100),
+        inss_pct: Number(d.inssPct || 0), desc_frete_m3: Number(d.descFreteM3 || 0), ativo: d.ativo !== false, obs: txt(d.obs) };
+      const r = d.id ? chkFin(await sb.from("fin_fornecedores").update(linha).eq("id", d.id).select().single()) : chkFin(await sb.from("fin_fornecedores").insert(linha).select().single());
+      await registrarLog("Financeiro", acao, `${d.id ? "atualizou" : "cadastrou"} o fornecedor ${nome}`); return fornOut(r);
+    }
+    if (acao === "salvarFinPreco") {
+      const d = args[0], produto = String(d.produto || "").trim().replace(/\s+/g, " ").toUpperCase(), preco = Number(d.preco);
+      if (!d.fornecedorId) throw err("Escolha o fornecedor.");
+      if (produto.length < 3) throw err("Digite o produto ou serviço.");
+      if (!(preco >= 0) || d.preco === "" || d.preco == null) throw err("Digite o preço.");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.vigencia || ""))) throw err("Escolha a data em que o preço começa a valer.");
+      const linha = { fornecedor_id: d.fornecedorId, produto, codigo: txt(String(d.codigo || "").toUpperCase()), unidade: d.unidade || "M3", preco, vigencia: d.vigencia, obs: txt(d.obs) };
+      const r = d.id ? chkFin(await sb.from("fin_precos").update(linha).eq("id", d.id).select().single()) : chkFin(await sb.from("fin_precos").insert(linha).select().single());
+      await registrarLog("Financeiro", acao, `${d.id ? "corrigiu" : "lançou"} o preço de ${produto} a partir de ${d.vigencia}`); return precoOut(r);
+    }
+    if (acao === "excluirFinPreco" || acao === "excluirFinFornecedor") {
+      const forn = acao === "excluirFinFornecedor";
+      if (!chkFin(await sb.from(forn ? "fin_fornecedores" : "fin_precos").delete().eq("id", args[0]).select("id")).length) throw err("Não encontrado. Atualize a tela.");
+      await registrarLog("Financeiro", acao, forn ? "excluiu um fornecedor e os preços dele" : "excluiu um preço"); return true;
     }
 
     // --- Calendário da empresa: supabase/calendario.sql (feriados nacionais são calculados no navegador) ---
