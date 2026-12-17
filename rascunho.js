@@ -24,15 +24,27 @@ const rascId = () => "r" + Date.now().toString(36) + Math.random().toString(36).
 const rascLinhas = t => String(t || "").split("\n").map(s => s.trim()).filter(Boolean);
 const rascPreenchidas = r => Object.entries(r.linhas || {}).filter(([, v]) => v["MANHÃ"] || v.TARDE);
 const rascPlural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+// Cada rascunho pertence ao seu módulo: na tela de entrar e na revisão eles aparecem separados.
+const RASC_MODS = {
+  apont: { modulo: "Apontamento Diário", oque: "Presença da equipe no dia", icone: "modulo-apontamento.png", novo: "Novo apontamento" },
+  rdo: { modulo: "Montagem", oque: "RDO da Montagem", icone: "modulo-montagem.png", novo: "Novo RDO da Montagem" },
+};
+const rascDoTipo = tipo => rascLista().filter(r => (r.tipo || "apont") === tipo);
 // [título, detalhe] para as listas de rascunhos
 function rascResumo(r) {
-  if (r.tipo === "rdo") return [`RDO ${r.obra || "(obra a escolher)"} · ${br(r.data)}`, rascPlural(rascLinhas(r.atividades).length, "atividade", "atividades")];
-  return [`Apontamento · ${br(r.data)}`, rascPlural(rascPreenchidas(r).length, "pessoa apontada", "pessoas apontadas")];
+  if (r.tipo === "rdo") return [`${r.obra || "Obra a escolher"} · ${br(r.data)}`, rascPlural(rascLinhas(r.atividades).length, "atividade", "atividades")];
+  return [`Dia ${br(r.data)}`, rascPlural(rascPreenchidas(r).length, "pessoa apontada", "pessoas apontadas")];
 }
 const rascItem = (r, quando, ...botoes) => { const [t, det] = rascResumo(r); return h("li", {}, h("span", {}, h("b", {}, t), h("small", {}, `${det} · ${quando} ${r.autor} · ${offDataHora(r.em)}`)), ...botoes); };
-function rascBotao() { // a contagem vai no texto de baixo: no botão ele quebrava em três linhas no celular
-  const n = rascLista().length, dica = document.getElementById("brascdica");
-  if (dica) dica.textContent = n ? `${rascPlural(n, "rascunho guardado", "rascunhos guardados")} neste celular, esperando alguém entrar com internet para enviar.` : "Sem sinal no campo? Preencha o apontamento ou o RDO sem entrar. Envia depois, quando alguém entrar com internet.";
+// Tela de entrar: um cartão por módulo, com a contagem de rascunhos guardados daquele módulo.
+function rascBotao() {
+  const caixa = document.getElementById("rascmods");
+  if (!caixa) return;
+  caixa.replaceChildren(...Object.entries(RASC_MODS).map(([tipo, m]) => {
+    const n = rascDoTipo(tipo).length;
+    return h("button", { type: "button", className: "rascmod", onclick: () => rascAbrir(tipo) }, h("img", { src: m.icone, alt: "" }),
+      h("span", {}, h("b", {}, m.modulo), h("small", {}, m.oque)), ...(n ? [h("em", {}, rascPlural(n, "guardado", "guardados"))] : []));
+  }));
 }
 
 // ---- janelas ----
@@ -49,15 +61,15 @@ const rascObras = valor => rascSelect(opcoesObras(rascBase()?.obras || []).map(o
 // Fechar sem salvar pergunta antes; o X e o Esc passam por aqui (cancel).
 function rascSemPerder(d) { d.oncancel = async e => { e.preventDefault(); if (await confirmar("Sair sem salvar o rascunho? O que foi preenchido agora se perde.")) d.close(); }; }
 
-// Tela de entrar: lista dos rascunhos e botões de novo.
-function rascAbrir() {
-  const lista = rascLista(), base = rascBase();
-  const d = rascJanela("Rascunhos neste aparelho",
-    h("p", { className: "dica" }, "Preencha sem internet e sem entrar. Fica guardado só neste celular. Para mandar ao servidor, alguém entra com internet e o app mostra os rascunhos para revisar e enviar."),
-    h("p", { className: "dica" }, base ? `Lista de pessoas e obras deste aparelho: baixada em ${offDataHora(base.em)}.` : "Este aparelho ainda não tem a lista de pessoas e obras: ela é baixada quando alguém entra com internet. Dá para digitar os nomes."),
-    ...(lista.length ? [h("ul", { className: "rasclista" }, ...lista.map(r => rascItem(r, "por", h("button", { type: "button", className: "sec", onclick: () => { d.close(); rascEditar(r); } }, "Abrir"))))] : [h("p", { className: "dica" }, "Nenhum rascunho guardado.")]),
-    h("div", { className: "barra rascnovos" }, h("button", { type: "button", onclick: () => { d.close(); rascEditar({ tipo: "apont" }); } }, "Novo apontamento"),
-      h("button", { type: "button", onclick: () => { d.close(); rascEditar({ tipo: "rdo" }); } }, "Novo RDO da Montagem")));
+// Rascunhos de um módulo. Sem nenhum guardado, já abre um novo.
+function rascAbrir(tipo) {
+  const m = RASC_MODS[tipo], lista = rascDoTipo(tipo), base = rascBase();
+  if (!lista.length) return rascEditar({ tipo });
+  const d = rascJanela(`${m.modulo} · rascunhos`,
+    h("p", { className: "dica" }, `${m.oque}, preenchido sem internet. Fica só neste celular até alguém entrar com internet e enviar.`),
+    h("ul", { className: "rasclista" }, ...lista.map(r => rascItem(r, "por", h("button", { type: "button", className: "sec", onclick: () => { d.close(); rascEditar(r); } }, "Abrir")))),
+    ...(base ? [] : [h("p", { className: "dica" }, "Este celular ainda não tem a lista de pessoas e obras: ela é baixada quando alguém entra com internet.")]),
+    h("div", { className: "barra rascnovos" }, h("button", { type: "button", onclick: () => { d.close(); rascEditar({ tipo }); } }, m.novo)));
 }
 const rascEditar = r => (r.tipo === "rdo" ? rascRdo(r) : rascApont(r));
 function rascSalvar(r) {
@@ -100,7 +112,7 @@ function rascApont(orig) {
     rascSalvar({ ...r, autor: autor.value.trim(), data: data.value, obra: obra.value, linhas: pre, extras: extras.filter(n => pre[n]) });
     d.close(); flutuar("Rascunho guardado neste aparelho", "Para enviar, entre com internet e revise.", "", null, 6000);
   };
-  const d = rascJanela("Rascunho do apontamento",
+  const d = rascJanela("Apontamento Diário · rascunho",
     h("div", { className: "rasccampos" }, rascCampo("Seu nome e sobrenome *", autor, "cheio"), rascCampo("Data *", data), rascCampo("Obra do dia (para todos)", obra)),
     ...(sits.length ? [] : [h("p", { className: "lgerro" }, "Este aparelho ainda não tem a lista de situações (Presente, Falta...). Ela é baixada quando alguém entra com internet.")]),
     h("div", { className: "rasccampos" }, rascCampo("Equipe", fEquipe), rascCampo("Buscar", busca)),
@@ -131,7 +143,7 @@ function rascRdo(orig) {
       climaManha: cm.value, climaTarde: ct.value, atividades: ativ.value, ocorrencias: ocor.value, pendencias: pend.value, observacoesGerais: obs.value });
     d.close(); flutuar("Rascunho guardado neste aparelho", "Para enviar, entre com internet e revise.", "", null, 6000);
   };
-  const d = rascJanela("Rascunho do RDO da Montagem",
+  const d = rascJanela("Montagem · RDO · rascunho",
     h("div", { className: "rasccampos" }, rascCampo("Seu nome e sobrenome *", autor, "cheio"), rascCampo("Obra *", obra, "cheio"), rascCampo("Data *", data), rascCampo("Responsável", resp),
       rascCampo("Clima de manhã", cm), rascCampo("Clima à tarde", ct)),
     rascCampo("Atividades do dia", ativ), rascCampo("Ocorrências e dificuldades", ocor), rascCampo("Pendências", pend), rascCampo("Observações gerais", obs),
@@ -182,18 +194,19 @@ function rascRevisar() {
   if (!lista.length) return;
   const d = rascJanela("Rascunhos feitos sem internet neste aparelho",
     h("p", { className: "dica" }, "Confira e envie. Se alguém já lançou o mesmo dia (ou o mesmo RDO), o app pergunta qual fica. O envio vai no seu login."),
-    h("ul", { className: "rasclista" }, ...lista.map(r => {
+    ...Object.entries(RASC_MODS).filter(([tipo]) => lista.some(r => (r.tipo || "apont") === tipo)).flatMap(([tipo, m]) => [h("h4", { className: "rascgrupo" }, h("img", { src: m.icone, alt: "" }), m.modulo + " · " + m.oque),
+    h("ul", { className: "rasclista" }, ...lista.filter(r => (r.tipo || "apont") === tipo).map(r => {
       const li = rascItem(r, "preenchido por",
         h("button", { type: "button", className: "sec", onclick: () => { d.close(); rascEditar(r); } }, "Abrir"),
         h("button", { type: "button", onclick: async e => {
           e.target.disabled = true;
-          try { if (await (r.tipo === "rdo" ? rascEnviarRdo(r) : rascEnviarApont(r))) { rascExcluir(r); li.remove(); await offEnviar(); } }
+          try { if (await (r.tipo === "rdo" ? rascEnviarRdo(r) : rascEnviarApont(r))) { rascExcluir(r); const ul = li.parentElement; li.remove(); if (ul && !ul.children.length) { ul.previousElementSibling.remove(); ul.remove(); } await offEnviar(); } }
           catch (x) { /* api() já mostrou o erro; o rascunho continua guardado */ }
           e.target.disabled = false;
           if (!rascLista().length) d.close();
         } }, "Enviar"));
       return li;
-    })),
+    }))]),
     h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => d.close() }, "Revisar depois")));
 }
 // Chamado por mostrarApp: atualiza os dados básicos do aparelho e avisa dos rascunhos.
@@ -203,4 +216,4 @@ function rascAoEntrar() {
   const n = rascLista().length;
   if (n) flutuar(`📝 ${rascPlural(n, "rascunho feito", "rascunhos feitos")} sem internet neste aparelho`, "Revise e envie para o servidor.", "Revisar", rascRevisar, 60000);
 }
-document.getElementById("brasc").onclick = rascAbrir; rascBotao(); // roda antes do script principal: sem $()
+document.addEventListener("DOMContentLoaded", rascBotao); // este arquivo roda antes do script principal, que define h()
