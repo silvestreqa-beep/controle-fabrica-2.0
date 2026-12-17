@@ -23,13 +23,16 @@ const rascGravarLista = l => { localStorage.setItem(RASC_KEY, JSON.stringify(l))
 const rascId = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const rascLinhas = t => String(t || "").split("\n").map(s => s.trim()).filter(Boolean);
 const rascPreenchidas = r => Object.entries(r.linhas || {}).filter(([, v]) => v["MANHÃ"] || v.TARDE);
+const rascPlural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+// [título, detalhe] para as listas de rascunhos
 function rascResumo(r) {
-  if (r.tipo === "rdo") return `RDO da Montagem · ${r.obra || "obra a escolher"} · ${br(r.data)} · ${rascLinhas(r.atividades).length} atividade(s)`;
-  return `Apontamento · ${br(r.data)} · ${rascPreenchidas(r).length} pessoa(s) apontada(s)`;
+  if (r.tipo === "rdo") return [`RDO ${r.obra || "(obra a escolher)"} · ${br(r.data)}`, rascPlural(rascLinhas(r.atividades).length, "atividade", "atividades")];
+  return [`Apontamento · ${br(r.data)}`, rascPlural(rascPreenchidas(r).length, "pessoa apontada", "pessoas apontadas")];
 }
-function rascBotao() {
-  const b = document.getElementById("brasc"), n = rascLista().length;
-  if (b) b.textContent = "📝 Preencher sem internet (rascunho)" + (n ? ` · ${n} guardado(s)` : "");
+const rascItem = (r, quando, ...botoes) => { const [t, det] = rascResumo(r); return h("li", {}, h("span", {}, h("b", {}, t), h("small", {}, `${det} · ${quando} ${r.autor} · ${offDataHora(r.em)}`)), ...botoes); };
+function rascBotao() { // a contagem vai no texto de baixo: no botão ele quebrava em três linhas no celular
+  const n = rascLista().length, dica = document.getElementById("brascdica");
+  if (dica) dica.textContent = n ? `${rascPlural(n, "rascunho guardado", "rascunhos guardados")} neste celular, esperando alguém entrar com internet para enviar.` : "Sem sinal no campo? Preencha o apontamento ou o RDO sem entrar. Envia depois, quando alguém entrar com internet.";
 }
 
 // ---- janelas ----
@@ -37,8 +40,11 @@ function rascJanela(titulo, ...corpo) {
   const d = h("dialog", { className: "pergunta rascdlg", "aria-label": titulo }, h("h3", {}, titulo), ...corpo);
   d.onclose = () => d.remove(); document.body.append(d); d.showModal(); return d;
 }
-const rascCampo = (rot, el) => h("label", { className: "rasccampo" }, rot, el);
-const rascSelect = (itens, valor) => { const s = h("select", {}, h("option", { value: "" }, ""), ...itens.map(([v, t]) => h("option", { value: v }, t ?? v))); s.value = valor || ""; return s; };
+const rascCampo = (rot, el, cls = "") => h("label", { className: "rasccampo " + cls }, rot, el);
+// Erro e botões presos no pé da janela: a lista de pessoas é comprida e o Salvar fica sempre à mão.
+const rascRodape = (erro, salvar, excluir) => h("div", { className: "rascrodape" }, erro, h("div", { className: "barra" }, h("button", { type: "button", onclick: salvar }, "Salvar rascunho"),
+  ...(excluir ? [h("button", { type: "button", className: "sec", onclick: async () => { if (await confirmar("Excluir este rascunho? Não dá para desfazer.")) excluir(); } }, "Excluir")] : [])));
+const rascSelect = (itens, valor, vazio = "") => { const s = h("select", {}, h("option", { value: "" }, vazio), ...itens.map(([v, t]) => h("option", { value: v }, t ?? v))); s.value = valor || ""; return s; };
 const rascObras = valor => rascSelect(opcoesObras(rascBase()?.obras || []).map(o => [o.value, o.grupo ? o.grupo + " · " + o.text : o.text]), valor);
 // Fechar sem salvar pergunta antes; o X e o Esc passam por aqui (cancel).
 function rascSemPerder(d) { d.oncancel = async e => { e.preventDefault(); if (await confirmar("Sair sem salvar o rascunho? O que foi preenchido agora se perde.")) d.close(); }; }
@@ -49,11 +55,9 @@ function rascAbrir() {
   const d = rascJanela("Rascunhos neste aparelho",
     h("p", { className: "dica" }, "Preencha sem internet e sem entrar. Fica guardado só neste celular. Para mandar ao servidor, alguém entra com internet e o app mostra os rascunhos para revisar e enviar."),
     h("p", { className: "dica" }, base ? `Lista de pessoas e obras deste aparelho: baixada em ${offDataHora(base.em)}.` : "Este aparelho ainda não tem a lista de pessoas e obras: ela é baixada quando alguém entra com internet. Dá para digitar os nomes."),
-    ...(lista.length ? [h("ul", { className: "rasclista" }, ...lista.map(r => h("li", {}, h("span", {}, h("b", {}, rascResumo(r)), h("small", {}, "por " + r.autor + " · salvo em " + offDataHora(r.em))),
-      h("button", { type: "button", className: "sec", onclick: () => { d.close(); rascEditar(r); } }, "Abrir"))))] : [h("p", {}, "Nenhum rascunho guardado.")]),
-    h("div", { className: "barra" }, h("button", { type: "button", onclick: () => { d.close(); rascEditar({ tipo: "apont" }); } }, "Novo apontamento do dia"),
-      h("button", { type: "button", onclick: () => { d.close(); rascEditar({ tipo: "rdo" }); } }, "Novo RDO da Montagem"),
-      h("button", { type: "button", className: "sec", onclick: () => d.close() }, "Fechar")));
+    ...(lista.length ? [h("ul", { className: "rasclista" }, ...lista.map(r => rascItem(r, "por", h("button", { type: "button", className: "sec", onclick: () => { d.close(); rascEditar(r); } }, "Abrir"))))] : [h("p", { className: "dica" }, "Nenhum rascunho guardado.")]),
+    h("div", { className: "barra rascnovos" }, h("button", { type: "button", onclick: () => { d.close(); rascEditar({ tipo: "apont" }); } }, "Novo apontamento"),
+      h("button", { type: "button", onclick: () => { d.close(); rascEditar({ tipo: "rdo" }); } }, "Novo RDO da Montagem")));
 }
 const rascEditar = r => (r.tipo === "rdo" ? rascRdo(r) : rascApont(r));
 function rascSalvar(r) {
@@ -73,7 +77,10 @@ function rascApont(orig) {
   const pessoas = () => [...(base?.pessoas || []), ...extras.map(n => ({ NOME: n, EQUIPE: "", "FUNÇÃO": "fora da lista deste aparelho" }))];
   const linha = p => {
     const v = (linhas[p.NOME] ||= { "MANHÃ": "", TARDE: "" });
-    const sel = turno => { const s = rascSelect(sits, v[turno]); s.setAttribute("aria-label", turno + " de " + p.NOME); s.onchange = () => { v[turno] = s.value; }; return s; };
+    const sel = turno => { // vazio mostra o nome do turno: no celular não há cabeçalho de coluna
+      const s = rascSelect(sits, v[turno], turno === "MANHÃ" ? "Manhã…" : "Tarde…"), pinta = () => s.classList.toggle("rascvazio", !s.value);
+      s.setAttribute("aria-label", turno + " de " + p.NOME); s.onchange = () => { v[turno] = s.value; pinta(); }; pinta(); return s;
+    };
     return h("div", { className: "rascl" }, h("span", {}, h("b", {}, p.NOME), h("small", {}, [p["FUNÇÃO"], p.EQUIPE].filter(Boolean).join(" · "))), sel("MANHÃ"), sel("TARDE"));
   };
   const desenhar = () => {
@@ -94,16 +101,14 @@ function rascApont(orig) {
     d.close(); flutuar("Rascunho guardado neste aparelho", "Para enviar, entre com internet e revise.", "", null, 6000);
   };
   const d = rascJanela("Rascunho do apontamento",
-    h("div", { className: "rasccampos" }, rascCampo("Seu nome e sobrenome *", autor), rascCampo("Data *", data), rascCampo("Obra do dia (vale para todos)", obra)),
+    h("div", { className: "rasccampos" }, rascCampo("Seu nome e sobrenome *", autor, "cheio"), rascCampo("Data *", data), rascCampo("Obra do dia (para todos)", obra)),
     ...(sits.length ? [] : [h("p", { className: "lgerro" }, "Este aparelho ainda não tem a lista de situações (Presente, Falta...). Ela é baixada quando alguém entra com internet.")]),
     h("div", { className: "rasccampos" }, rascCampo("Equipe", fEquipe), rascCampo("Buscar", busca)),
-    h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: todos(v => { if (!v["MANHÃ"] && sits.some(([s]) => s === "PRESENTE")) v["MANHÃ"] = "PRESENTE"; }) }, "Presente para quem está sem manhã"),
-      h("button", { type: "button", className: "sec", onclick: todos(v => { if (v["MANHÃ"] && !v.TARDE) v.TARDE = v["MANHÃ"]; }) }, "Copiar manhã para a tarde")),
+    h("div", { className: "rascacoes" }, h("button", { type: "button", className: "sec", title: "Marca PRESENTE na manhã de quem está em branco", onclick: todos(v => { if (!v["MANHÃ"] && sits.some(([s]) => s === "PRESENTE")) v["MANHÃ"] = "PRESENTE"; }) }, "Presente nos vazios"),
+      h("button", { type: "button", className: "sec", title: "Copia a manhã para a tarde de quem está com a tarde em branco", onclick: todos(v => { if (v["MANHÃ"] && !v.TARDE) v.TARDE = v["MANHÃ"]; }) }, "Copiar manhã → tarde")),
     corpo,
     h("div", { className: "rasccampos" }, rascCampo("Pessoa que não está na lista", novo), h("button", { type: "button", className: "sec", onclick: acrescentar }, "Acrescentar")),
-    erro,
-    h("div", { className: "barra" }, h("button", { type: "button", onclick: salvar }, "Salvar rascunho"),
-      ...(orig.id ? [h("button", { type: "button", className: "sec", onclick: async () => { if (await confirmar("Excluir este rascunho? Não dá para desfazer.")) { rascExcluir(r); d.close(); } } }, "Excluir")] : [])));
+    rascRodape(erro, salvar, orig.id && (() => { rascExcluir(r); d.close(); })));
   rascSemPerder(d); desenhar();
 }
 
@@ -112,7 +117,9 @@ function rascRdo(orig) {
   const r = { id: rascId(), data: hoje, autor: "", obra: "", responsavel: "", climaManha: "Tempo bom", climaTarde: "Tempo bom", atividades: "", ocorrencias: "", pendencias: "", observacoesGerais: "", ...orig, tipo: "rdo" };
   const climas = ["Tempo bom", "Nublado", "Chuva leve", "Chuva forte"].map(c => [c]);
   const autor = h("input", { value: r.autor, maxLength: 60, autocomplete: "name" }), data = h("input", { type: "date", value: r.data });
-  const temObras = (rascBase()?.obras || []).length, obra = temObras ? rascObras(r.obra) : h("input", { value: r.obra, placeholder: "Abreviação da obra" });
+  // o RDO é por obra inteira (sem etapa): só as abreviações
+  const obrasRdo = [...new Map((rascBase()?.obras || []).filter(o => o["ABREVIAÇÃO"]).map(o => [o["ABREVIAÇÃO"], o.NOME && o.NOME !== o["ABREVIAÇÃO"] ? o["ABREVIAÇÃO"] + " — " + o.NOME : o["ABREVIAÇÃO"]])).entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
+  const obra = obrasRdo.length ? rascSelect(obrasRdo, r.obra) : h("input", { value: r.obra, placeholder: "Abreviação da obra" });
   const resp = h("input", { value: r.responsavel }), cm = rascSelect(climas, r.climaManha), ct = rascSelect(climas, r.climaTarde);
   const area = (v, ph) => h("textarea", { rows: 3, placeholder: ph, value: v });
   const ativ = area(r.atividades, "Uma atividade por linha"), ocor = area(r.ocorrencias, "Uma ocorrência por linha"), pend = area(r.pendencias, "Uma pendência por linha"), obs = area(r.observacoesGerais, "");
@@ -120,18 +127,16 @@ function rascRdo(orig) {
   const salvar = () => {
     if (autor.value.trim().split(/\s+/).length < 2) return (erro.textContent = "Escreva seu nome e sobrenome: quem revisar precisa saber quem preencheu.");
     if (!data.value || !obra.value.trim()) return (erro.textContent = "Escolha a data e a obra.");
-    rascSalvar({ ...r, autor: autor.value.trim(), data: data.value, obra: obra.value.split(SEP_ETAPA)[0].trim().toUpperCase(), responsavel: resp.value.trim() || autor.value.trim(),
+    rascSalvar({ ...r, autor: autor.value.trim(), data: data.value, obra: obra.value.trim().toUpperCase(), responsavel: resp.value.trim() || autor.value.trim(),
       climaManha: cm.value, climaTarde: ct.value, atividades: ativ.value, ocorrencias: ocor.value, pendencias: pend.value, observacoesGerais: obs.value });
     d.close(); flutuar("Rascunho guardado neste aparelho", "Para enviar, entre com internet e revise.", "", null, 6000);
   };
   const d = rascJanela("Rascunho do RDO da Montagem",
-    h("div", { className: "rasccampos" }, rascCampo("Seu nome e sobrenome *", autor), rascCampo("Data *", data), rascCampo("Obra *", obra), rascCampo("Responsável pela montagem", resp),
+    h("div", { className: "rasccampos" }, rascCampo("Seu nome e sobrenome *", autor, "cheio"), rascCampo("Obra *", obra, "cheio"), rascCampo("Data *", data), rascCampo("Responsável", resp),
       rascCampo("Clima de manhã", cm), rascCampo("Clima à tarde", ct)),
     rascCampo("Atividades do dia", ativ), rascCampo("Ocorrências e dificuldades", ocor), rascCampo("Pendências", pend), rascCampo("Observações gerais", obs),
     h("p", { className: "dica" }, "Equipe, peças montadas, equipamentos e fotos são lançados depois, no RDO completo, já com internet."),
-    erro,
-    h("div", { className: "barra" }, h("button", { type: "button", onclick: salvar }, "Salvar rascunho"),
-      ...(orig.id ? [h("button", { type: "button", className: "sec", onclick: async () => { if (await confirmar("Excluir este rascunho? Não dá para desfazer.")) { rascExcluir(r); d.close(); } } }, "Excluir")] : [])));
+    rascRodape(erro, salvar, orig.id && (() => { rascExcluir(r); d.close(); })));
   rascSemPerder(d);
 }
 
@@ -176,9 +181,9 @@ function rascRevisar() {
   const lista = rascLista();
   if (!lista.length) return;
   const d = rascJanela("Rascunhos feitos sem internet neste aparelho",
-    h("p", { className: "dica" }, "Confira e envie. Se alguém já lançou o mesmo dia (ou o mesmo RDO), o app pergunta qual fica. Vão no seu nome, com o nome de quem preencheu."),
+    h("p", { className: "dica" }, "Confira e envie. Se alguém já lançou o mesmo dia (ou o mesmo RDO), o app pergunta qual fica. O envio vai no seu login."),
     h("ul", { className: "rasclista" }, ...lista.map(r => {
-      const li = h("li", {}, h("span", {}, h("b", {}, rascResumo(r)), h("small", {}, "preenchido por " + r.autor + " · " + offDataHora(r.em))),
+      const li = rascItem(r, "preenchido por",
         h("button", { type: "button", className: "sec", onclick: () => { d.close(); rascEditar(r); } }, "Abrir"),
         h("button", { type: "button", onclick: async e => {
           e.target.disabled = true;
@@ -189,13 +194,13 @@ function rascRevisar() {
         } }, "Enviar"));
       return li;
     })),
-    h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => d.close() }, "Depois")));
+    h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => d.close() }, "Revisar depois")));
 }
 // Chamado por mostrarApp: atualiza os dados básicos do aparelho e avisa dos rascunhos.
 function rascAoEntrar() {
   if (visitante()) return;
   if (navigator.onLine) window.sbApi("getCadastros").then(rascGuardarBase).catch(() => {}); // sem rede: fica a cópia anterior
   const n = rascLista().length;
-  if (n) flutuar(`📝 ${n} rascunho(s) feito(s) sem internet neste aparelho`, "Revise e envie para o servidor.", "Revisar", rascRevisar, 60000);
+  if (n) flutuar(`📝 ${rascPlural(n, "rascunho feito", "rascunhos feitos")} sem internet neste aparelho`, "Revise e envie para o servidor.", "Revisar", rascRevisar, 60000);
 }
 document.getElementById("brasc").onclick = rascAbrir; rascBotao(); // roda antes do script principal: sem $()

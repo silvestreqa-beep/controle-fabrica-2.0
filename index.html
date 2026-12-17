@@ -1089,14 +1089,20 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
 #offbarra{position:fixed;left:0;right:0;bottom:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#b45309;color:#fff;padding:8px 14px;font-size:14px;box-shadow:0 -2px 8px rgba(0,0,0,.25)}
 #offbarra button{font-size:14px;font-weight:600;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#b45309;cursor:pointer}
 .rascentrada{max-width:360px;margin:14px auto 0;text-align:center}.rascentrada button{width:100%}.rascentrada small{display:block;margin-top:6px;color:var(--aco)}
-.rascdlg{width:min(96vw,720px);max-width:min(96vw,720px);max-height:92vh;overflow:auto}.rascdlg h3{margin:0 0 8px}
-.rasccampos{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin:8px 0}.rasccampo{display:flex;flex-direction:column;gap:3px;flex:1 1 180px;font-size:14px}.rascdlg>.rasccampo{margin:8px 0}
-.rasccampo :is(textarea,select,input){width:100%;min-width:0;max-width:100%;box-sizing:border-box}.rasccampo textarea{font:inherit}.rasccampo{min-width:0}
-.rascpessoas{border:1px solid var(--borda);border-radius:8px;max-height:52vh;overflow:auto;margin:8px 0}
-.rascl{display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,130px) minmax(84px,130px);gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--borda)}.rascl small{display:block;color:var(--aco);font-size:12px}
-.rasccab{position:sticky;top:0;background:#f3f5f7;font-weight:700;font-size:13px;z-index:1}
-.rasclista{list-style:none;padding:0;margin:8px 0}.rasclista li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--borda)}.rasclista li>span{flex:1}.rasclista small{display:block;color:var(--aco)}
-.offdlg{max-width:560px}.offdlg h3{margin:0 0 8px}.offconf{border:1px solid #d0d7de;border-radius:10px;margin:10px 0;padding:8px 10px}.offconf legend{font-weight:700;padding:0 4px}
+/* rascunho sem internet (rascunho.js): uma rolagem só, a da janela; o rodapé com Salvar fica preso embaixo */
+.rascdlg{width:min(96vw,720px);max-width:min(96vw,720px);max-height:92vh;overflow:auto;padding-bottom:0}.rascdlg h3{margin:0 0 8px;padding-right:36px}
+.rasccampos{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin:8px 0}.rasccampo{display:flex;flex-direction:column;gap:3px;flex:1 1 120px;min-width:0;font-size:14px}.rasccampo.cheio{flex-basis:100%}.rascdlg>.rasccampo{margin:8px 0}
+.rasccampo :is(textarea,select,input){width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin:0}.rasccampo textarea{font:inherit}
+.rascacoes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.rascacoes button{flex:1 1 140px;padding:8px 10px}
+.rascpessoas{border:1px solid var(--borda);border-radius:8px;margin:8px 0}
+.rascl{display:grid;grid-template-columns:minmax(0,1fr) 140px 140px;gap:6px 8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--borda)}.rascl:last-child{border-bottom:0}
+.rascl b{overflow-wrap:anywhere}.rascl small{display:block;color:var(--aco);font-size:12px}.rascl select{width:100%;margin:0}.rascl select.rascvazio{color:#7b8794}
+.rasccab{background:#f3f5f7;font-weight:700;font-size:13px;border-radius:8px 8px 0 0}
+@media (max-width: 560px) { .rascl{grid-template-columns:1fr 1fr} .rascl>span{grid-column:1/-1} .rasccab{display:none} }
+.rascrodape{position:sticky;bottom:0;z-index:2;background:#fff;border-top:1px solid var(--borda);margin:8px -16px 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom))}.rascrodape .lgerro:empty{display:none}.rascrodape .barra{margin:0}
+.rasclista{list-style:none;padding:0;margin:8px 0}.rasclista li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--borda)}.rasclista li>span{flex:1 1 180px;min-width:0}.rasclista small{display:block;color:var(--aco);margin-top:2px}
+.rascnovos button{flex:1 1 140px}
+.offdlg{max-width:560px;max-height:92vh;overflow:auto;padding-bottom:0}.offdlg>.barra:last-child{position:sticky;bottom:0;z-index:2;background:#fff;border-top:1px solid var(--borda);margin:8px -16px 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom))}.offdlg h3{margin:0 0 8px}.offconf{border:1px solid #d0d7de;border-radius:10px;margin:10px 0;padding:8px 10px}.offconf legend{font-weight:700;padding:0 4px}
 .offopc{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}.offopc input{width:20px;height:20px;margin-top:2px;flex:none}.offopc span{display:flex;flex-direction:column}.offopc small{color:#555}.offerro{color:#b91c1c;min-height:1em;margin:4px 0}
 #versaobanner button{font-size:14px;font-weight:600;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#1f6feb;cursor:pointer}
 .avatar{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid #fff6;vertical-align:middle;flex:none;background:#e2e8f0}
@@ -1394,7 +1400,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <button>Entrar</button>
   </form>
   <div class="rascentrada"><button type="button" class="sec" id="brasc">📝 Preencher sem internet (rascunho)</button>
-    <small>Sem sinal no campo? Preencha o apontamento ou o RDO sem entrar. Envia depois, quando alguém entrar com internet.</small></div>
+    <small id="brascdica">Sem sinal no campo? Preencha o apontamento ou o RDO sem entrar. Envia depois, quando alguém entrar com internet.</small></div>
   <form class="form" id="fprimeiro" hidden>
     <b>Primeiro acesso — criar administrador</b>
     <label>Usuário <input id="puusuario" autocomplete="username" autocapitalize="none" required></label>
