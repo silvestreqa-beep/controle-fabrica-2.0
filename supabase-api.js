@@ -885,6 +885,14 @@
       await registrarLog("Concreto", acao, `lançou a nota ${rows[0].linha.nota} de ${rows[0].linha.data}: ${String(Math.round(total * 1000) / 1000).replace(".", ",")} m³`);
       return salvas.map(cargaOut);
     }
+    if (acao === "centroCustoConcreto") { // (ids, centro) — centro de custo em lote; "" tira
+      const ids = (args[0] || []).filter(Boolean), centro = txt(args[1]);
+      if (!ids.length) throw err("Marque ao menos uma linha.");
+      if (centro && centro.length > 120) throw err("Centro de custo longo demais.");
+      const n = chkCc(await sb.from("concreto_cargas").update({ centro_custo: centro }).in("id", ids).select("id")).length;
+      if (!n) throw err("Nada alterado. Atualize a tela.");
+      await registrarLog("Concreto", acao, `centro de custo ${centro || "(vazio)"} em ${n} linha(s)`); return n;
+    }
     if (acao === "excluirNotaConcreto") {
       if (!chkCc(await sb.from("concreto_cargas").delete().in("id", args[0] || []).select("id")).length) throw err("Não encontrado. Atualize a tela.");
       await registrarLog("Concreto", acao, "excluiu uma nota de concreto"); return true;

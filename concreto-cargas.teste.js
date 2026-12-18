@@ -1,6 +1,6 @@
 // node concreto-cargas.teste.js  →  "ok"
 const assert = require("assert");
-const { ccNotas, ccSomar, ccParaDia, ccFck, ccPrecoNaData, ccValores, ccSugerirCentro } = require("./concreto-cargas.js");
+const { ccNotas, ccSomar, ccParaDia, ccFck, ccPrecoNaData, ccValores } = require("./concreto-cargas.js");
 // uma nota que foi para quatro aplicações no mesmo dia (dados de exemplo)
 const C = [
   { id: 1, data: "2026-11-03", fornecedorId: 1, nota: "1001", produto: "FCK 40", codigo: "40B0", volume: 1.2, aplicacao: "OBRA A", frete: "NOSSO" },
@@ -27,12 +27,4 @@ assert.strictEqual(ccPrecoNaData(P, 1, "FCK 40", "2026-10-15"), 550);
 assert.strictEqual(ccPrecoNaData(P, 1, "FCK 40", "2025-12-31"), null);
 assert.deepStrictEqual(ccValores(2.5, 550, "NOSSO", 80), { precoM3: 550, total: 1375, realM3: 470, totalReal: 1175, economia: 200 });
 assert.strictEqual(ccValores(2.5, 550, "FORNECEDOR", 80).economia, 0);
-// centro de custo sugerido (obras de exemplo)
-const O = [{ ab: "001-XYZ-2026 - GALPAO NORTE", nome: "NORTE", etapas: ["FASE A", "FASE B"] }, { ab: "002-XYZ-2026 - GALPAO NORTE", nome: "NORTE", etapas: ["PONTE SUL"] },
-  { ab: "FABRICA", nome: "FABRICA", etapas: [] }, { ab: "FABRICA BLOCOS", nome: "FABRICA BLOCOS DE CONCRETO", etapas: [] }, { ab: "TECNOVA", nome: "TECNOVA", etapas: [] }];
-assert.strictEqual(ccSugerirCentro("GALPÃO NORTE - PONTE SUL", O), "002-XYZ-2026 - GALPAO NORTE — PONTE SUL");
-assert.strictEqual(ccSugerirCentro("SOBRA DE BLOCOS FABRICA", O), "FABRICA BLOCOS");
-assert.strictEqual(ccSugerirCentro("TEC NOVA", O), "TECNOVA");
-assert.strictEqual(ccSugerirCentro("LUGAR NENHUM", O), "");
-assert.strictEqual(ccSugerirCentro("lugar nenhum", O, { "LUGAR NENHUM": "FABRICA" }), "FABRICA");
 console.log("ok");
