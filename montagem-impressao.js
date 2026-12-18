@@ -78,8 +78,9 @@ function htmlMontagemRDO(d, cor, zoom = 1) {
   const eqp = L("equipamentos").map(e => [e.nome, e.operador, `${e.inicio || ""}–${e.fim || ""}`, `${mpNum(e.horasTrab)}/${mpNum(e.horasParadas)}`, e.status]);
   const ats = L("atividades").map(a => [a.frente, a.descricao, a.responsavel, a.status]);
   const fOc = id => ((d.fotosOcorrencias || {})[id] || []).filter(x => x && _RDA_JPG.test(x.foto));
-  const ocs = L("ocorrencias").map(o => [o.tipo, o.descricao + (fOc(o.id).length ? ` (${fOc(o.id).length} foto(s) no anexo)` : ""), o.responsavel && o.responsavel !== "—" ? o.responsavel : "", o.acao,
-    mpNum(o.impactoHoras), mpNum(mpHH(o, L("pessoas").length))]);
+  const ocs = L("ocorrencias").map(o => [o.tipo, [o.descricao, o.acao ? "Ação: " + o.acao : ""].filter(Boolean).join(" · ") + (fOc(o.id).length ? ` (${fOc(o.id).length} foto(s) no anexo)` : ""),
+    o.responsavel && o.responsavel !== "—" ? o.responsavel : "", o.inicio || o.fim ? `${o.inicio || ""}–${o.fim || ""}` : "",
+    Array.isArray(o.pessoasNomes) && o.pessoasNomes.length ? o.pessoasNomes.join(", ") : mpNum(o.pessoasParadas ?? L("pessoas").length), mpNum(o.impactoHoras), mpNum(mpHH(o, L("pessoas").length))]);
   const pen = L("pendencias").map(p => [p.atividade, p.responsavel, _rfD(p.prazo), p.prioridade]);
 
   const fotosRdo = ((d.fotosOcorrencias || {})[MF_OC] || []).map(x => x && x.foto).filter(mfOk).slice(0, MF_MAX);
@@ -102,7 +103,7 @@ function htmlMontagemRDO(d, cor, zoom = 1) {
     ${S(3, "Equipamentos em campo", tab(["Equipamento", "Operador", "Horário", "H. trab./par.", "Situação"], [27, 22, 16, 14, 0], eqp, "Nenhum equipamento lançado."))}
   </div>
   ${S(4, "Atividades executadas", tab(["Frente / eixo", "Descrição do serviço", "Responsável", "Status"], [16, 0, 16, 8], ats, "Nenhuma atividade lançada."))}
-  ${S(5, "Ocorrências e impedimentos", tab(["Tipo", "Ocorrência", "Respons.", "Ação tomada", "H. par.", "H.H."], [15, 0, 10, 24, 6, 6], ocs, "Nenhuma ocorrência."))}
+  ${S(5, "Ocorrências e impedimentos", tab(["Motivo", "Ocorrência", "Respons.", "Horário", "Pessoas paradas", "H. par.", "H.H."], [14, 0, 9, 9, 20, 6, 6], ocs, "Nenhuma ocorrência."))}
   <div class="gr">
     ${S(6, "Pendências e programação", tab(["Atividade", "Responsável", "Prazo", "Prior."], [0, 24, 15, 12], pen, "Nenhuma pendência."))}
     ${S(7, "Observações", `<p class="vz" style="font-style:normal;color:#111">${E(d.observacoesGerais) || "—"}</p><p class="leg">Registro fotográfico: ${box(f.enviados, "enviado ao grupo")}${box(f.naoSeAplica, "não se aplica")}${box(f.pendentes, "pendente")}${fotosRdo.length ? ` · ${fotosRdo.length} foto(s) no anexo` : ""}</p>`)}

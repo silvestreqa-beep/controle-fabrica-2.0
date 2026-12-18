@@ -1,7 +1,7 @@
 // Confere as contas de montagem-pecas.js: node montagem-pecas.teste.js
 const assert = require("assert");
 global.br = s => s;
-const { mpSituacao, mpContar, mpParadas } = require("./montagem-pecas.js");
+const { mpSituacao, mpContar, mpParadas, mpHH, mpHorasEntre, mpAcertarParada } = require("./montagem-pecas.js");
 
 // RDO antigo (3 montadas) + marcas novas por unidade
 const un = mpSituacao(4, [
@@ -35,4 +35,13 @@ const p = mpParadas([{ data: "2026-12-05", obra: "X", dados: { pessoas: [{}, {},
   { tipo: "Outros", impactoHoras: 0 },
 ] } }]);
 assert.deepStrictEqual(p.map(x => [x.responsavel, x.hh]), [["Clima", 12], ["Não informado", 4.5]]);
+// parada com início, fim e pessoas
+assert.strictEqual(mpHorasEntre("08:00", "09:30"), 1.5);
+assert.strictEqual(mpHorasEntre("13:10", "13:30"), 0.33);
+assert.strictEqual(mpHorasEntre("10:00", "09:00"), null);
+assert.strictEqual(mpHorasEntre("", "09:00"), null);
+const par = mpAcertarParada({ inicio: "07:00", fim: "10:00", pessoasNomes: ["A", "B", "C", "D"], impactoHoras: 0 });
+assert.strictEqual(par.impactoHoras, 3); assert.strictEqual(par.pessoasParadas, 4); assert.strictEqual(mpHH(par, 9), 12);
+const antiga = mpAcertarParada({ impactoHoras: 2, pessoasParadas: 5 }); // RDO antigo, sem horário
+assert.strictEqual(antiga.impactoHoras, 2); assert.strictEqual(antiga.pessoasParadas, 5);
 console.log("ok");

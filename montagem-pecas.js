@@ -44,6 +44,19 @@ const mpContar = un => Object.fromEntries([...MP_ETAPAS.map(e => [e, un.filter(u
 // impedimentos com hora parada de uma lista de RDOs {data, obra, dados}
 const mpPessoas = (oc, nRdo) => (oc.pessoasParadas == null || oc.pessoasParadas === "" ? nRdo : Number(oc.pessoasParadas) || 0);
 const mpHH = (oc, nRdo) => Math.round((Number(oc.impactoHoras) || 0) * mpPessoas(oc, nRdo) * 100) / 100;
+// tempo parado em horas entre "HH:MM" e "HH:MM" do mesmo dia; null se faltar um dos dois ou o fim não vier depois do início
+function mpHorasEntre(ini, fim) {
+  const min = s => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return x ? Number(x[1]) * 60 + Number(x[2]) : null; };
+  const a = min(ini), b = min(fim);
+  return a == null || b == null || b <= a ? null : Math.round((b - a) / 60 * 100) / 100;
+}
+// parada com início, fim e pessoas escolhidas: horas e quantidade saem daí (RDO antigo fica com os números digitados)
+function mpAcertarParada(o) {
+  const hs = mpHorasEntre(o.inicio, o.fim);
+  if (hs != null) o.impactoHoras = hs;
+  if (Array.isArray(o.pessoasNomes)) o.pessoasParadas = o.pessoasNomes.length;
+  return o;
+}
 function mpParadas(rdos) {
   return rdos.flatMap(r => {
     const d = r.dados || {}, n = (d.pessoas || []).length;
@@ -199,4 +212,4 @@ function mpVerPeca(e) {
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
 
-if (typeof module !== "undefined") module.exports = { mpSituacao, mpContar, mpParadas, mpHH, mpUid, MP_ETAPAS };
+if (typeof module !== "undefined") module.exports = { mpSituacao, mpContar, mpParadas, mpHH, mpUid, MP_ETAPAS, mpHorasEntre, mpAcertarParada };

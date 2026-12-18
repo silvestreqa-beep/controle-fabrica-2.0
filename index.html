@@ -426,7 +426,7 @@
   .ccsoma { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 4px 0; } .ccsoma span { color: #52606d; }
   .ccaplics { display: grid; gap: 6px; } .ccaplic { display: grid; grid-template-columns: 1fr 90px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
   @media (max-width: 560px) { .ccaplic { grid-template-columns: 1fr 80px auto; } .ccaplic select { grid-column: 1 / 3; grid-row: 2; } }
-  .ccaplic select { margin: 0; min-width: 0; } .ccvalores { background: #f2fbf4; border-radius: 8px; padding: 6px 10px; } .cclote { align-items: center; flex-wrap: wrap; } .cctab .ccmarca { width: 28px; max-width: 28px; } .cctab .ccmarca input[type=checkbox] { width: 20px !important; min-width: 0; height: 20px; min-height: 0; margin: 0; padding: 0; } .cclote select { margin: 0; max-width: 100%; width: auto; }
+  .ccaplic select { margin: 0; min-width: 0; } .mtparpes { display: grid; gap: 6px; max-height: 50vh; overflow: auto; margin: 8px 0; } .ccvalores { background: #f2fbf4; border-radius: 8px; padding: 6px 10px; } .cclote { align-items: center; flex-wrap: wrap; } .cctab .ccmarca { width: 28px; max-width: 28px; } .cctab .ccmarca input[type=checkbox] { width: 20px !important; min-width: 0; height: 20px; min-height: 0; margin: 0; padding: 0; } .cclote select { margin: 0; max-width: 100%; width: auto; }
   .ccaplic input { margin: 0; min-width: 0; }
   .finlista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr)); gap: 10px; margin-top: 8px; }
   .fincod { color: #52606d; font-weight: 400; }
@@ -2678,8 +2678,8 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="rascunho.js?v=v2.171226-4"></script>
 <script src="assinatura.js?v=v2.171226-4"></script>
 <script src="montagem-fotos.js?v=v2.171226-3"></script>
-<script src="montagem-impressao.js?v=v2.171226-3"></script>
-<script src="montagem-pecas.js?v=v2.171226-3"></script>
+<script src="montagem-impressao.js?v=v2.181226-1"></script>
+<script src="montagem-pecas.js?v=v2.181226-1"></script>
 <script src="comercial-regras.js?v=v2.181226-1"></script>
 <script src="supabase-api.js?v=v2.181226-3"></script>
 <script>
@@ -7654,7 +7654,7 @@ async function mtRdoMudar(d, obra) {
   mtRdoCarregar(d, obra);
 }
 function mtRdoResumo(r) {
-  const ps = (r && r.pessoas) || [], pc = (r && r.pecas) || [], eq = (r && r.equipamentos) || [], oc = (r && r.ocorrencias) || [];
+  const ps = (r && r.pessoas) || [], pc = (r && r.pecas) || [], eq = (r && r.equipamentos) || [], oc = ((r && r.ocorrencias) || []).map(mpAcertarParada);
   return {
     pessoas: ps.length,
     he: ps.reduce((s, p) => s + (Number(p.horasExtra) || 0), 0),
@@ -7827,11 +7827,11 @@ function mtRdoDesenhar() {
     const render = () => {
       const corpo = [...(sub ? [h("p", { className: "dica" }, sub)] : [])];
       if (ro) corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)))),
-        h("tbody", {}, ...lista.flatMap(it => [h("tr", {}, ...cols.map(c => td(c.calc ? c.calc(it) : c.tipo === "date" && it[c.k] ? br(it[c.k]) : it[c.k] || "", c.t))), ...(comFotos ? [linhaFotos(it, cols.length)] : [])]))))] : [h("p", { className: "dica" }, "Nenhum registro.")]));
+        h("tbody", {}, ...lista.flatMap(it => [h("tr", {}, ...cols.map(c => td(c.calc ? c.calc(it) : c.ro ? c.ro(it) : c.tipo === "date" && it[c.k] ? br(it[c.k]) : it[c.k] || "", c.t))), ...(comFotos ? [linhaFotos(it, cols.length)] : [])]))))] : [h("p", { className: "dica" }, "Nenhum registro.")]));
       else {
         const tab = h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)), h("th", {}))),
           h("tbody", {}, ...lista.flatMap((it, i) => { const calcs = new Map(cols.filter(c => c.calc).map(c => [c, h("b", {}, c.calc(it))])), conta = () => calcs.forEach((el, c) => { el.textContent = c.calc(it); });
-            return [h("tr", {}, ...cols.map(c => td(c.calc ? calcs.get(c) : c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo, ...(c.step ? { step: c.step, min: 0 } : {}) } : {}, conta), c.t)),
+            return [h("tr", {}, ...cols.map(c => td(c.calc ? calcs.get(c) : c.el ? c.el(it, conta) : c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo, ...(c.step ? { step: c.step, min: 0 } : {}) } : {}, conta), c.t)),
             h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover", onclick: () => { lista.splice(i, 1); sujo(); render(); } }, "×"))), ...(comFotos ? [linhaFotos(it, cols.length + 1)] : [])]; })));
         corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, tab)] : [h("p", { className: "dica" }, "Nenhum registro.")]));
       }
@@ -7847,15 +7847,35 @@ function mtRdoDesenhar() {
     { t: "Status", k: "status", ops: ["C", "A", "P"] },
   ], r.atividades, () => ({ frente: "", descricao: "", responsavel: "", status: "C" }));
 
-  const s5 = editSimples(5, "OCORRÊNCIAS, CHUVA E IMPEDIMENTOS (COM FOTOS)", "Em cada impedimento diga de quem é a responsabilidade, quantas horas a equipe ficou parada e quantas pessoas pararam: o homem-hora sai sozinho e entra no acumulado da obra. Anexe fotos depois de salvar.", [
-    { t: "Tipo", k: "tipo", ops: MT_TIPOS_OC },
-    { t: "Descrição da ocorrência", k: "descricao" },
+  // pessoas paradas: escolhidas da equipe do dia (seção 2); o homem-hora é o tempo parado × quantas foram marcadas
+  const nomesParada = o => (Array.isArray(o.pessoasNomes) ? o.pessoasNomes : []);
+  const pessoasParada = (o, conta) => {
+    const b = h("button", { type: "button", className: "sec", "aria-label": "Escolher as pessoas paradas" });
+    const rotulo = () => { const n = nomesParada(o).length; b.textContent = n ? n + " pessoa(s)" : Array.isArray(o.pessoasNomes) ? "Escolher" : (o.pessoasParadas ?? r.pessoas.length) + " (escolher)"; };
+    b.onclick = () => {
+      const equipe = [...new Set([...r.pessoas.map(p => String(p.nome || "").trim()).filter(Boolean), ...nomesParada(o)])];
+      if (!equipe.length) return aviso("Lance primeiro a equipe do dia (seção 2) para escolher quem ficou parado.", true);
+      const caixas = equipe.map(nm => h("input", { type: "checkbox", checked: nomesParada(o).includes(nm), value: nm }));
+      const todos = h("button", { type: "button", className: "sec", onclick: () => { const marcar = caixas.some(c => !c.checked); caixas.forEach(c => (c.checked = marcar)); } }, "Marcar / desmarcar todos");
+      const ok = h("button", { type: "button", onclick: () => { o.pessoasNomes = caixas.filter(c => c.checked).map(c => c.value); dlg.close(); rotulo(); conta(); sujo(); } }, "OK");
+      const dlg = h("dialog", { className: "pergunta", onclose: () => dlg.remove() }, h("b", {}, "Quem ficou parado?"),
+        h("div", { className: "mtparpes" }, ...caixas.map((c, i) => h("label", { className: "chk" }, c, " " + equipe[i]))),
+        h("div", { className: "barra" }, ok, todos, h("button", { type: "button", className: "sec", onclick: () => dlg.close() }, "Cancelar")));
+      document.body.append(dlg); dlg.showModal();
+    };
+    rotulo(); return b;
+  };
+  const s5 = editSimples(5, "OCORRÊNCIAS, CHUVA E IMPEDIMENTOS (COM FOTOS)", "Em cada parada escolha o motivo, a responsabilidade, o horário de início e fim e quem ficou parado: o tempo parado e o homem-hora saem sozinhos e entram no acumulado da obra. Anexe fotos depois de salvar.", [
+    { t: "Motivo da parada", k: "tipo", ops: MT_TIPOS_OC },
+    { t: "Descrição", k: "descricao" },
     { t: "Responsabilidade", k: "responsavel", ops: MP_RESP },
+    { t: "Início", k: "inicio", tipo: "time" },
+    { t: "Fim", k: "fim", tipo: "time" },
+    { t: "Pessoas paradas", el: pessoasParada, ro: o => nomesParada(o).length ? nomesParada(o).join(", ") : String(o.pessoasParadas ?? "") },
+    { t: "Tempo parado", calc: o => mpNum(mpAcertarParada(o).impactoHoras) + " h" },
+    { t: "Homem-hora", calc: o => mpNum(mpHH(mpAcertarParada(o), r.pessoas.length)) },
     { t: "Ação tomada / apoio", k: "acao" },
-    { t: "Horas paradas", k: "impactoHoras", tipo: "number", step: 0.5 },
-    { t: "Pessoas paradas", k: "pessoasParadas", tipo: "number", step: 1 },
-    { t: "Homem-hora", calc: o => mpNum(mpHH(o, r.pessoas.length)) },
-  ], r.ocorrencias, () => ({ id: lgOcId(), tipo: "Outros", descricao: "", responsavel: "—", acao: "", impactoHoras: 0, pessoasParadas: r.pessoas.length }), true);
+  ], r.ocorrencias, () => ({ id: lgOcId(), tipo: "Outros", descricao: "", responsavel: "—", acao: "", inicio: "", fim: "", pessoasNomes: [], impactoHoras: 0, pessoasParadas: 0 }), true);
 
   const s6 = editSimples(6, "PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA", "", [
     { t: "Atividade / programação", k: "atividade" },
@@ -7894,6 +7914,9 @@ $("#mtrdo_atu").onclick = async () => { if (mtRdoSujo && !(await confirmar("Reca
 $("#mtrdo_salvar").onclick = () => mtRdoSalvar();
 async function mtRdoSalvar() {
   const r = mtRdoD; if (!r) return;
+  const horaRuim = (r.ocorrencias || []).findIndex(o => (o.inicio || o.fim) && mpHorasEntre(o.inicio, o.fim) == null);
+  if (horaRuim >= 0) return aviso(`Parada ${horaRuim + 1} (seção 5): preencha início e fim, com o fim depois do início.`, true);
+  (r.ocorrencias || []).forEach(mpAcertarParada);
   const semMotivo = mpFaltaMotivo(r);
   if (semMotivo.length) { if (r.asNova) { delete r.assinaturaCliente.img; delete r.asNova; mtRdoDesenhar(); } return aviso(`Diga o motivo da reprovação ou devolução de ${semMotivo.map(mpRot).join(", ")} antes de salvar.`, true); }
   const ac = r.assinaturaCliente || {};
@@ -8466,7 +8489,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.181226-1";
 const NOVIDADES = [
-  ["v2.181226-1", "18/12/2026", ["CONCRETO EM DUAS ABAS: SOLICITADO (o total do dia, com o resumo e o gráfico) e RECEBIDO (caminhão por caminhão, como na planilha da concreteira: data, nota, FCK, aplicação, centro de custo, m³ e frete). Os caminhões não entram mais na soma do Solicitado.", "RECEBIDO COM VALORES (para o administrador, o Financeiro e o Administrativo): valor R$/m³ da tabela do fornecedor na data, total, valor real com o nosso caminhão e a economia do mês.", "PERFIS NOVOS: PCP e COORD_PCP (Coordenador de PCP e Montagem) editam Planejamento e Montagem; ENC_MONTAGEM (Encarregado de Montagem) vê a Montagem e preenche o RDO.", "CENTRO DE CUSTO EM CADA APLICAÇÃO: escolha a obra (ou obra e etapa) quando quiser, na nota ou em lote: marque as linhas na tabela e aplique o centro de uma vez.", "O campo Fornecedor do + Total do dia sugere as concreteiras cadastradas no Financeiro."]],
+  ["v2.181226-1", "18/12/2026", ["CONCRETO EM DUAS ABAS: SOLICITADO (o total do dia, com o resumo e o gráfico) e RECEBIDO (caminhão por caminhão, como na planilha da concreteira: data, nota, FCK, aplicação, centro de custo, m³ e frete). Os caminhões não entram mais na soma do Solicitado.", "RECEBIDO COM VALORES (para o administrador, o Financeiro e o Administrativo): valor R$/m³ da tabela do fornecedor na data, total, valor real com o nosso caminhão e a economia do mês.", "RDO DE MONTAGEM, PARADAS: em cada parada escolha o motivo, quem ficou parado (da equipe do dia), o início e o fim; o tempo parado e o homem-hora são calculados sozinhos.", "PERFIS NOVOS: PCP e COORD_PCP (Coordenador de PCP e Montagem) editam Planejamento e Montagem; ENC_MONTAGEM (Encarregado de Montagem) vê a Montagem e preenche o RDO.", "CENTRO DE CUSTO EM CADA APLICAÇÃO: escolha a obra (ou obra e etapa) quando quiser, na nota ou em lote: marque as linhas na tabela e aplique o centro de uma vez.", "O campo Fornecedor do + Total do dia sugere as concreteiras cadastradas no Financeiro."]],
   ["v2.171226-1", "17/12/2026", ["DESFAZER NA PROPOSTA: o botão ↶ Desfazer, sempre no topo da janela, volta até as 10 últimas alterações (campos, escopo, seções e tabelas).", "NOVO PERFIL COORD_ADM (Coordenação Administrativa): vê todos os módulos e edita a Administração e o Financeiro. O link sai em Usuários › Convidar.", "PROPOSTA APROVADA AVISA TODO MUNDO: ao aprovar no Comercial, a obra já é criada (com o contratante), o contrato de Medições já sai com a forma de faturamento e o adiantamento, e todos os setores recebem o aviso no sino. O kick-off agora tem o setor de cada tarefa, e cada setor vê e marca as suas na tela inicial.", "PROPOSTA MAIS COMPLETA: cliente novo direto da proposta (+ Novo cliente); cadastro de clientes com CNPJ, contato, telefone, e-mail e cidade, que viram o A/C da proposta; quantidade e valor unitário, com a conta conferida contra o valor total; forma de faturamento (ex.: nota de venda a cada carga entregue) e % de adiantamento.", "IMPRESSÃO DA PROPOSTA NO PADRÃO DO PAPEL: itens numerados 2.1, 2.2 e subitens 2.1.1 (comece a linha com -); seção sem número para a abertura; assinatura com razão social e CNPJ; rodapé em todas as folhas com os dados da empresa do cadastro (razão social, CNPJ, telefone, endereço, e-mail e o novo campo Site). Também corrigido: a proposta reaberta perdia o texto digitado.", "PLANEJAMENTO EM ESTILO GANTT: a grade mostra quantos dias couberem na tela (uns 30 no computador), uma linha por item, com o hoje marcado em vermelho. As cores contam a situação: verde cumpriu, amarelo em parte, vermelho atrasado, azul ainda vai acontecer. Toque no dia para mudar o planejado. Em Dias estreitos, médios ou largos você escolhe quanto quer ver de uma vez.", "CONCRETO CAMINHÃO POR CAMINHÃO: em + Caminhão, lance a nota, o fornecedor, o traço, de quem é o frete e onde o concreto foi aplicado (um caminhão pode ir para mais de um lugar). O gráfico do mês soma os caminhões, e o mês mostra o total por aplicação e por traço. Frete nosso pede o caminhão da Frota (e o motorista, se quiser). Preço não aparece no Concreto: fica no Financeiro. Lançam o administrador, o coordenador e o encarregado.", "FINANCEIRO: o módulo abriu, com o novo perfil FINANCEIRO (só vê o Financeiro). Entram o Financeiro, o Administrativo e o administrador; os preços não aparecem para mais ninguém.", "FINANCEIRO › FORNECEDORES: cadastro do fornecedor com as regras do boletim (ISS e a parte da nota que é base, INSS e o desconto por m³ quando o frete é nosso) e a tabela de preços. Reajuste é um preço novo com a data em que passa a valer; o anterior fica no histórico com a variação em %.", "JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, em \"Sem internet? Preencha um rascunho\", cada módulo tem seu cartão: Apontamento Diário (presença do dia) e Montagem (RDO). Dá para preencher sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "RDO DA MONTAGEM, PEÇA A PEÇA: em \"+ Lançar peças\" escolha as peças cadastradas na Qualidade e marque o que aconteceu no dia com cada uma: recebida, montada, solidarizada, acabamento ou reprovada (com motivo e foto). A aba Peças da obra mostra quantas estão em cada etapa e, tocando na linha, a data de cada unidade.", "ASSINATURA DO CLIENTE NO CELULAR: no RDO da Montagem, o responsável do cliente digita nome, CPF e função e assina com o dedo na tela. Assinar já salva o RDO. Se o RDO mudar depois, a assinatura é apagada e ele assina de novo. Funciona também no rascunho sem internet.", "RDO IMPRESSO EM UMA FOLHA A4: o RDO da Montagem foi redesenhado para caber numa folha (peças iguais viram uma linha, como LAJE nº 1–12; a letra encolhe sozinha num dia muito cheio), com as duas assinaturas e o número da página no rodapé.", "FOTOS DO RDO: até 10 fotos por RDO da Montagem, tiradas na hora ou da galeria, reduzidas no celular (cerca de 100 KB cada) e impressas numa folha de anexo. As fotos das ocorrências da Montagem, que não estavam sendo gravadas direito, foram corrigidas.", "PEÇAS REPARADAS E DEVOLVIDAS: além de reprovada, a peça pode ser marcada como reparada (consertada em campo) ou devolvida à fábrica (com motivo). A devolvida recomeça as etapas quando chega de novo; a aba Peças da obra mostra as devolvidas.", "RASCUNHO DO RDO COM PEÇAS: o rascunho sem internet da Montagem também lança as peças do dia (com a lista da obra guardada no celular) e os impedimentos com horas e pessoas paradas.", "HORAS PARADAS: cada impedimento do RDO diz de quem é a responsabilidade (cliente, nossa empresa, terceiro ou clima), as horas paradas e quantas pessoas pararam; o homem-hora sai sozinho. O acumulado aparece em Apropriação & H.E.", "SUGESTÃO DE PLEITO: em Medições e pleitos, a obra com horas paradas por responsabilidade do cliente mostra o total e um botão que cria o pleito já preenchido com os dias do RDO.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
   ["v2.161226-1", "16/12/2026", ["MEDIÇÕES E PLEITOS: nova aba por obra no Comercial e na Engenharia, que lançam. Montagem, Planejamento, Logística e Administração consultam.", "Medição: tipo (fabricação, entrega, montagem, marco ou extra), corte, valor, glosa com motivo, retenção, desconto do adiantamento, valor líquido, situação, nota fiscal e pagamento.", "Medição: o botão Sugerir calcula o m³ e o valor a partir do que a obra já produziu, enviou ou montou, com o preço do m³ e a porcentagem de cada etapa.", "Pleito: motivo, data do fato, prazo para notificar o cliente (calculado pelo contrato), valor e dias pedidos e aprovados, aditivo e os dias de RDO que servem de prova.", "Resumo da obra: contratado mais aditivos, medido, a medir, recebido, retenção a receber, adiantamento a descontar e pleitos abertos. Também há o Excel.", "Alertas no alto da aba: prazo de notificar pleito chegando ou vencido, medição sem resposta do cliente, pagamento atrasado e medido acima do contratado. As datas também aparecem no Calendário.", "Férias e baixada › Controle da folha: o perfil Administrativo volta a salvar e excluir os períodos (antes aparecia \"Aqui é só para ver\").", "MODO SEM INTERNET no celular para o Apontamento diário, o RDO da Montagem e o apontamento da Logística: sem sinal, o programa abre e mostra os dados baixados da última vez, e o que você salvar fica guardado no aparelho. Uma faixa laranja embaixo avisa que está sem internet e quantos envios estão guardados.",
     "Quando a internet volta, o que estava guardado vai sozinho para o servidor (ou pelo botão Enviar agora). Se outra pessoa mudou o mesmo registro nesse meio tempo, o programa pergunta qual fica antes de enviar: o do servidor ou o do aparelho.",
