@@ -19,6 +19,7 @@ function ccSomar(cargas, campo) {
 // para o gráfico do mês: cada linha vira um lançamento {DATA, VOLUME}, igual aos lançamentos antigos do total do dia
 const ccParaDia = cargas => cargas.map(c => ({ ID: "cc" + c.id, DATA: c.data, VOLUME: c.volume }));
 
+if (typeof document !== "undefined" && document.getElementById("ccmes")) document.getElementById("ccmes").onchange = () => abrirRecebido();
 if (typeof module !== "undefined") module.exports = { ccNotas, ccSomar, ccParaDia };
 
 // ---- tela ----
@@ -34,6 +35,12 @@ async function ccCarregar(mes, forcar) {
   return ccCargas[mes];
 }
 
+// aba RECEBIDO: caminhões do mês escolhido
+async function abrirRecebido() {
+  const mes = $("#ccmes").value || ($("#ccmes").value = $("#kmes").value || hoje.slice(0, 7));
+  try { await ccCarregar(mes); } catch (x) { aviso(x.message, true); }
+  $("#ccrec").replaceChildren(ccSecao(mes));
+}
 function ccSecao(mes) {
   const cargas = ccCargas[mes] || [], notas = ccNotas(cargas), m3 = v => fmtM3(v, 2) + " m³";
   const cab = h("div", { className: "fn" }, h("h3", {}, "Caminhões do mês"), h("span", { className: "dica" }, notas.length ? `${notas.length} nota(s) · ${m3(cargas.reduce((s, c) => s + c.volume, 0))}` : ""));
@@ -105,14 +112,14 @@ function ccJanela(n) {
     localStorage.setItem("cf2:ccUlt", JSON.stringify({ forn: fid, frete: el.frete.value, traco: el.traco.value, veic: el.veic.value }));
     dlg.close(); aviso(`Nota ${notaTxt} salva.`);
     if (n && n.data.slice(0, 7) !== mes) delete ccCargas[n.data.slice(0, 7)];
-    delete ccCargas[mes]; await abrirConcreto();
+    delete ccCargas[mes]; $("#ccmes").value = mes; await abrirRecebido();
     if (outra) ccJanela(null);
   };
   const bts = [h("button", { type: "button", onclick: () => salvar(false) }, "Salvar"), ...(n ? [] : [h("button", { type: "button", className: "sec", onclick: () => salvar(true) }, "Salvar e lançar outra nota")])];
   const excluir = n ? h("button", { type: "button", className: "sec", onclick: async () => {
     if (!(await confirmar(`Excluir a nota ${n.nota} (${fmtM3(n.volume, 2)} m³)? Não dá para desfazer.`))) return;
     try { await api("excluirNotaConcreto", n.linhas.map(l => l.id)); } catch (x) { return; }
-    dlg.close(); aviso("Nota excluída."); delete ccCargas[n.data.slice(0, 7)]; abrirConcreto();
+    dlg.close(); aviso("Nota excluída."); delete ccCargas[n.data.slice(0, 7)]; abrirRecebido();
   } }, "Excluir nota") : "";
   const f = h("div", { className: "egform" },
     h("div", { className: "egcampos" }, finCampo("Data", el.data, 1), finCampo("Fornecedor", el.forn, 1), finCampo("Nº da nota", el.nota, 1), finCampo("Traço", el.traco, 1), finCampo("Frete", el.frete, 1)), nosso,
