@@ -1810,7 +1810,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
       <b>Novo Apontamento de Concreto</b><br><br>
       <label>Data <input type="date" id="kdata" required></label>
       <label>Volume (m³) <input type="number" id="kvol" step="0.01" min="0.01" inputmode="decimal" placeholder="Ex: 15.5" required></label>
-      <label>Fornecedor (Opcional) <input id="kforn" placeholder="Nome da concreteira" autocomplete="off"></label>
+      <label>Fornecedor (Opcional) <input id="kforn" list="kforns" placeholder="Escolha ou digite a concreteira" autocomplete="off"></label><datalist id="kforns"></datalist>
       <label>Observações (Opcional) <textarea id="kobs" rows="3" placeholder="Notas adicionais..."></textarea></label>
       <div class="barra"><button>Salvar</button><button type="button" class="sec" id="kcancelar">Cancelar</button></div>
     </form>
@@ -3169,6 +3169,10 @@ $("#kmes").onchange = async () => { try { await ccCarregar(kMes()); } catch (x) 
 addEventListener("resize", () => { if (!$("#concreto").hidden && kRegs) desenharConcreto(); });
 $("#knovo").onclick = () => {
   $("#kform").reset(); $("#kdata").value = hoje; $("#kforn").value = localStorage.getItem("cf2:lastConcreteSupplier") || "";
+  // fornecedores do Financeiro (com traços) + nomes já digitados antes
+  const forns = new Map(); // sem repetir o mesmo nome em maiúsculas/minúsculas; vale o nome do Financeiro
+  [...(ccCatalogo || []).map(x => x.fornecedor), ...(kRegs || []).map(r => (r.FORNECEDOR || "").trim())].filter(Boolean).forEach(n => forns.has(n.toUpperCase()) || forns.set(n.toUpperCase(), n));
+  $("#kforns").replaceChildren(...[...forns.values()].sort().map(n => h("option", { value: n })));
   $("#kdlg").showModal(); $("#kvol").focus();
 };
 $("#kcancelar").onclick = () => $("#kdlg").close();
