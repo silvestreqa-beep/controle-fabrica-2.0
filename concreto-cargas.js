@@ -1,7 +1,10 @@
-// CONCRETO › caminhões: cada nota (caminhão) com traço, frete e uma ou mais aplicações. Preço não aparece aqui: fica no Financeiro.
+// CONCRETO › RECEBIDO: cada nota (caminhão) com traço, frete e uma ou mais aplicações, cada uma com seu centro de custo.
+// Valores (R$/m³, total, economia do frete nosso) só para quem vê os preços do Financeiro.
 // Contas puras no começo (testadas em concreto-cargas.teste.js); tela no fim. Banco: supabase/concreto_cargas.sql.
 
 const CC_FRETE = { NOSSO: "Nosso (motorista, caminhão e diesel nossos)", FORNECEDOR: "Do fornecedor" };
+// antes desta data os caminhões vieram da planilha, sem o caminhão da Frota (igual a supabase/concreto_cargas.sql)
+const CC_INICIO = "2026-12-18";
 const ccChave = c => c.data + "|" + c.fornecedorId + "|" + c.nota;
 // linhas da mesma nota viram um caminhão
 function ccNotas(cargas) {
@@ -19,18 +22,53 @@ function ccSomar(cargas, campo) {
 // para o gráfico do mês: cada linha vira um lançamento {DATA, VOLUME}, igual aos lançamentos antigos do total do dia
 const ccParaDia = cargas => cargas.map(c => ({ ID: "cc" + c.id, DATA: c.data, VOLUME: c.volume }));
 
+// resistência a partir do código do traço: "40B0" → "40 MPa"
+const ccFck = cod => { const m = /^(\d+)\s*B/i.exec(String(cod || "")); return m ? m[1] + " MPa" : cod || "-"; };
+// preço do traço no dia: o reajuste mais recente com vigência até a data (precos: [{fornecedorId, produto, preco, vigencia}])
+function ccPrecoNaData(precos, fornecedorId, produto, data) {
+  let melhor = null;
+  for (const p of precos) if (p.fornecedorId === fornecedorId && p.produto === produto && p.vigencia <= data && (!melhor || p.vigencia > melhor.vigencia)) melhor = p;
+  return melhor ? melhor.preco : null;
+}
+// valor cobrado (preço da tabela = com o caminhão do fornecedor) e valor real: frete nosso desconta descFrete por m³
+function ccValores(volume, precoM3, frete, descFrete) {
+  if (precoM3 == null) return null;
+  const desc = frete === "NOSSO" ? descFrete || 0 : 0, r2 = v => Math.round(v * 100) / 100;
+  return { precoM3, total: r2(precoM3 * volume), realM3: r2(precoM3 - desc), totalReal: r2((precoM3 - desc) * volume), economia: r2(desc * volume) };
+}
+// centro de custo sugerido pela aplicação: o mesmo da última vez, senão a obra (e etapa) cujo nome aparece na aplicação
+const ccNorm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+function ccSugerirCentro(aplicacao, obras, historico = {}) {
+  const ap = ccNorm(aplicacao);
+  if (!ap) return "";
+  if (historico[ap]) return historico[ap];
+  const toks = new Set(ap.split(" ")), junto = ap.replace(/ /g, "");
+  const nota = chave => { const k = ccNorm(chave); if (!k) return 0; const kj = k.replace(/ /g, "");
+    return k.split(" ").every(t => toks.has(t)) || (kj.length >= 4 && junto.includes(kj)) ? kj.length : 0; };
+  let melhor = { v: "", n: 0 };
+  for (const o of obras) {
+    const base = Math.max(nota(o.ab), nota(String(o.ab).split(" - ").slice(1).join(" - ")), nota(o.nome));
+    if (!base) continue;
+    if (base > melhor.n) melhor = { v: o.ab, n: base };
+    for (const e of o.etapas || []) { const ne = nota(e); if (ne && base + ne > melhor.n) melhor = { v: o.ab + " — " + e, n: base + ne }; }
+  }
+  return melhor.v;
+}
 if (typeof document !== "undefined" && document.getElementById("ccmes")) document.getElementById("ccmes").onchange = () => abrirRecebido();
-if (typeof module !== "undefined") module.exports = { ccNotas, ccSomar, ccParaDia };
+if (typeof module !== "undefined") module.exports = { ccNotas, ccSomar, ccParaDia, ccFck, ccPrecoNaData, ccValores, ccNorm, ccSugerirCentro };
 
 // ---- tela ----
-let ccCargas = {}, ccCatalogo = null, ccFalta = false, ccObras = null, ccFrota = null; // ccCargas: "aaaa-mm" -> lista
+let ccCargas = {}, ccCatalogo = null, ccFalta = false, ccObras = null, ccFrota = null, ccFin = null; // ccCargas: "aaaa-mm" -> lista; ccObras: [{ab, nome, etapas, ativa}]
+const ccVePreco = () => admin() || financeiro() || administrativo(); // os mesmos que leem fin_precos no banco
 const ccPode = () => admin() || coordenador() || encarregado();
 const ccFornNome = id => (ccCatalogo || []).find(x => x.fornecedorId === id)?.fornecedor || "Fornecedor " + id;
 const ccFim = mes => { const [a, m] = mes.split("-").map(Number); return mes + "-" + String(new Date(a, m, 0).getDate()).padStart(2, "0"); };
 async function ccCarregar(mes, forcar) {
   if (!ccCatalogo || forcar) ccCatalogo = await api("getCatalogoConcreto");
   if (!ccFrota || forcar) ccFrota = await api("getFrotaConcreto").catch(() => ({ veiculos: [], motoristas: [] }));
-  if (!ccObras) ccObras = await api("getObras").then(r => r.linhas.filter(o => o.ATIVA !== "NÃO").map(o => String(o["ABREVIAÇÃO"] || "").toUpperCase()).filter(Boolean)).catch(() => []);
+  if (!ccObras) ccObras = await api("getObras").then(r => r.linhas.filter(o => o["ABREVIAÇÃO"]).map(o => ({ ab: String(o["ABREVIAÇÃO"]).toUpperCase(), nome: o.NOME || "", ativa: o.ATIVA !== "NÃO",
+    etapas: Array.isArray(o.ETAPAS) ? o.ETAPAS : String(o.ETAPAS || "").split(";").map(e => e.trim()).filter(Boolean) }))).catch(() => []);
+  if (ccVePreco() && (!ccFin || forcar)) ccFin = await api("getFinanceiro").catch(() => null);
   if (!ccCargas[mes] || forcar) { const r = await api("getCargasConcreto", mes + "-01", ccFim(mes)); ccFalta = r.faltaTabela; ccCargas[mes] = r.cargas; }
   return ccCargas[mes];
 }
@@ -43,19 +81,43 @@ async function abrirRecebido() {
 }
 function ccSecao(mes) {
   const cargas = ccCargas[mes] || [], notas = ccNotas(cargas), m3 = v => fmtM3(v, 2) + " m³";
-  const cab = h("div", { className: "fn" }, h("h3", {}, "Caminhões do mês"), h("span", { className: "dica" }, notas.length ? `${notas.length} nota(s) · ${m3(cargas.reduce((s, c) => s + c.volume, 0))}` : ""));
+  const cab = h("div", { className: "fn" }, h("h3", {}, "Concreto recebido no mês"), h("span", { className: "dica" }, notas.length ? `${notas.length} nota(s) · ${m3(cargas.reduce((s, c) => s + c.volume, 0))}` : ""));
   if (ccFalta) return h("div", {}, cab, h("p", { className: "dica" }, "Caminhões ainda não ativados no servidor (supabase/concreto_cargas.sql)."));
   const barra = ccPode() ? h("div", { className: "barra" }, h("button", { type: "button", onclick: () => ccJanela(null) }, "+ Caminhão"),
     ccCatalogo && !ccCatalogo.length ? h("span", { className: "dica" }, "Nenhum fornecedor de concreto com traços. O Financeiro cadastra em Financeiro › Fornecedores.") : "") : "";
   const blocos = (t, lista) => lista.length ? h("div", { className: "ccsoma" }, h("b", {}, t), ...lista.map(x => h("span", {}, x.nome + " ", h("b", {}, m3(x.volume))))) : "";
-  const tabela = notas.length ? h("div", { className: "rolagem" }, h("table", { className: "medtab cctab" },
-    h("thead", {}, h("tr", {}, ...["Data", "Nota", "Fornecedor", "Traço", "Aplicação", "m³", "Frete"].map((t, i) => h("th", { className: i === 5 ? "num" : "" }, t)))),
-    h("tbody", {}, ...notas.map(n => medLinha(() => ccJanela(n), br(n.data), h("b", {}, n.nota), ccFornNome(n.fornecedorId), n.produto,
-      h("span", {}, ...n.linhas.flatMap((l, i) => [i ? h("br") : "", l.aplicacao + (n.linhas.length > 1 ? " · " + fmtM3(l.volume, 2) : "")])),
-      h("td", { className: "num" }, fmtM3(n.volume, 2)), h("span", {}, n.frete === "NOSSO" ? "Nosso" + (n.placa ? " · " + n.placa : "") : "Fornecedor", n.travada ? " " : "", n.travada ? medSelo("no boletim", "pago") : "")))))) : h("p", { className: "dica" }, "Nenhum caminhão lançado neste mês.");
-  return h("div", { className: "ccsec" }, cab, barra, blocos("Por aplicação:", ccSomar(cargas, "aplicacao")), blocos("Por traço:", ccSomar(cargas, "produto")), tabela);
+  if (!notas.length) return h("div", { className: "ccsec" }, cab, barra, h("p", { className: "dica" }, "Nenhum caminhão lançado neste mês."));
+  // uma linha por aplicação, na ordem da planilha (data e nota)
+  const vp = ccVePreco() && ccFin, desc = id => (vp && ccFin.fornecedores.find(f => f.id === id)?.descFreteM3) || 0;
+  const linhas = notas.slice().reverse().flatMap(n => n.linhas.map((l, i) => ({ n, l, primeira: i === 0,
+    v: vp ? ccValores(l.volume, ccPrecoNaData(ccFin.precos, n.fornecedorId, n.produto, n.data), n.frete, desc(n.fornecedorId)) : null })));
+  const soma = k => linhas.reduce((s, x) => s + (x.v ? x.v[k] : 0), 0), semPreco = vp && linhas.some(x => !x.v);
+  const colsV = vp ? ["Valor R$/m³", "Total", "Valor real R$/m³", "Total real"] : [];
+  const cols = ["Data", "Nota", "FCK", "Aplicação", "Centro de custo", "m³", ...colsV, "Frete"], num = t => t === "m³" || colsV.includes(t);
+  const tabela = h("div", { className: "rolagem" }, h("table", { className: "medtab cctab" },
+    h("thead", {}, h("tr", {}, ...cols.map(t => h("th", { className: num(t) ? "num" : "" }, t)))),
+    h("tbody", {}, ...linhas.map(({ n, l, v, primeira }) => medLinha(() => ccJanela(n), br(n.data), primeira ? h("b", {}, n.nota) : h("span", { className: "dica" }, n.nota),
+      h("span", { title: n.produto }, ccFck(n.codigo)), l.aplicacao, l.centroCusto ? l.centroCusto : h("span", { className: "dica" }, "sem centro"),
+      h("td", { className: "num" }, fmtM3(l.volume, 3)),
+      ...(vp ? (v ? [brl(v.precoM3), brl(v.total), brl(v.realM3), brl(v.totalReal)] : ["sem preço", "", "", ""]).map(x => h("td", { className: "num" }, x)) : []),
+      h("span", {}, n.frete === "NOSSO" ? "Nosso" + (n.placa ? " · " + n.placa : "") : "Fornecedor", n.travada ? " " : "", n.travada ? medSelo("no boletim", "pago") : "")))),
+    h("tfoot", {}, h("tr", {}, h("td", { colSpan: 5 }, "Total do mês"), h("td", { className: "num" }, fmtM3(cargas.reduce((s, c) => s + c.volume, 0), 3)),
+      ...(vp ? [h("td"), h("td", { className: "num" }, brl(soma("total"))), h("td"), h("td", { className: "num" }, brl(soma("totalReal")))] : []), h("td")))));
+  const economia = vp ? h("div", { className: "ccsoma ccvalores" },
+    h("span", {}, "Com o caminhão do fornecedor ", h("b", {}, brl(soma("total")))), h("span", {}, "Com o nosso caminhão ", h("b", {}, brl(soma("totalReal")))),
+    h("span", {}, "Economia ", h("b", {}, brl(soma("economia")))), semPreco ? h("span", { className: "lgerro" }, "Há traço sem preço na data: cadastre em Financeiro › Fornecedores.") : "") : "";
+  return h("div", { className: "ccsec" }, cab, barra, economia, blocos("Por centro de custo:", ccSomar(cargas.map(c => ({ ...c, centroCusto: c.centroCusto || "SEM CENTRO" })), "centroCusto")),
+    blocos("Por traço:", ccSomar(cargas, "produto")), tabela);
 }
 
+function ccSelectCentro(atual) {
+  const opt = x => h("option", { value: x }, x), obras = ccObras || [];
+  const grupo = o => h("optgroup", { label: o.ab }, opt(o.ab), ...o.etapas.map(e => opt(o.ab + " — " + e)));
+  const s = h("select", { "aria-label": "Centro de custo" }, h("option", { value: "" }, "— centro de custo —"), ...obras.filter(o => o.ativa).map(grupo),
+    ...(obras.some(o => !o.ativa) ? [h("optgroup", { label: "Obras encerradas" }, ...obras.filter(o => !o.ativa).flatMap(o => [o.ab, ...o.etapas.map(e => o.ab + " — " + e)]).map(opt))] : []));
+  if (atual && ![...s.options].some(o => o.value === atual)) s.options[0].after(opt(atual)); // centro que saiu da lista
+  s.value = atual || ""; return s;
+}
 // n: caminhão a editar (de ccNotas) ou null
 function ccJanela(n) {
   const fr = ccFrota || { veiculos: [], motoristas: [] };
@@ -77,9 +139,10 @@ function ccJanela(n) {
     fr.veiculos.length ? "" : h("p", { className: "dica lgerro" }, "Nenhum caminhão ativo na Frota. Peça à Logística para cadastrar em Logística › Veículos."));
   const mostrarNosso = () => (nosso.hidden = el.frete.value !== "NOSSO");
   el.frete.addEventListener("change", mostrarNosso); mostrarNosso();
-  const recentes = [...new Set(Object.values(ccCargas).flat().map(c => c.aplicacao))];
+  const todas = Object.values(ccCargas).flat(), recentes = [...new Set(todas.map(c => c.aplicacao))];
+  const historico = Object.fromEntries(todas.filter(c => c.centroCusto).map(c => [ccNorm(c.aplicacao), c.centroCusto])); // aplicação → último centro usado
   const motoristas = h("datalist", { id: "ccmots" }, ...fr.motoristas.map(v => h("option", { value: v })));
-  const sugestoes = h("datalist", { id: "ccaplics" }, ...[...new Set([...recentes, ...(ccObras || [])])].sort((a, b) => a.localeCompare(b, "pt-BR")).map(v => h("option", { value: v })));
+  const sugestoes = h("datalist", { id: "ccaplics" }, ...[...new Set([...recentes, ...(ccObras || []).filter(o => o.ativa).map(o => o.ab)])].sort((a, b) => a.localeCompare(b, "pt-BR")).map(v => h("option", { value: v })));
   const tracos = () => {
     const lista = ccCatalogo.filter(x => x.fornecedorId === Number(el.forn.value)), atual = n && Number(el.forn.value) === n.fornecedorId ? n.produto : ult.traco;
     el.traco.replaceChildren(...lista.map(x => h("option", { value: x.produto, selected: x.produto === atual }, (x.codigo ? x.codigo + " · " : "") + x.produto)));
@@ -91,13 +154,15 @@ function ccJanela(n) {
   const addLinha = l => {
     const ap = h("input", { list: "ccaplics", maxLength: 80, placeholder: "Obra ou uso", value: l ? l.aplicacao : "", "aria-label": "Aplicação", autocomplete: "off" });
     const vol = h("input", { inputMode: "decimal", placeholder: "m³", value: l ? String(l.volume).replace(".", ",") : "", "aria-label": "Volume em m³" });
-    const d = h("div", { className: "ccaplic" }, ap, vol, h("button", { type: "button", className: "sec", "aria-label": "Tirar esta aplicação", onclick: () => { if (linhas.children.length > 1) { if (l) removidos.push(l.id); d.remove(); somar(); } } }, "×"));
-    Object.assign(d, { _ap: ap, _vol: vol, _id: l ? l.id : null }); linhas.append(d); return d;
+    const cc = ccSelectCentro(l ? l.centroCusto : "");
+    ap.addEventListener("change", () => { if (!cc.value) cc.value = ccSugerirCentro(ap.value, ccObras || [], historico) || ""; }); // sugere; dá para trocar
+    const d = h("div", { className: "ccaplic" }, ap, vol, cc, h("button", { type: "button", className: "sec", "aria-label": "Tirar esta aplicação", onclick: () => { if (linhas.children.length > 1) { if (l) removidos.push(l.id); d.remove(); somar(); } } }, "×"));
+    Object.assign(d, { _ap: ap, _vol: vol, _cc: cc, _id: l ? l.id : null }); linhas.append(d); return d;
   };
   (n ? n.linhas : [null]).forEach(addLinha);
   const salvar = async outra => {
-    const linhasOk = [...linhas.children].map(d => ({ id: d._id, aplicacao: d._ap.value, volume: medNum(d._vol.value) }));
-    const ruim = !el.data.value ? [el.data, "Escolha a data."] : !el.nota.value.trim() ? [el.nota, "Digite o número da nota."] : !el.traco.value ? [el.traco, "Escolha o traço."] : el.frete.value === "NOSSO" && !el.veic.value ? [el.veic, "Frete nosso: escolha o caminhão da Frota."]
+    const linhasOk = [...linhas.children].map(d => ({ id: d._id, aplicacao: d._ap.value, volume: medNum(d._vol.value), centroCusto: d._cc.value }));
+    const ruim = !el.data.value ? [el.data, "Escolha a data."] : !el.nota.value.trim() ? [el.nota, "Digite o número da nota."] : !el.traco.value ? [el.traco, "Escolha o traço."] : el.frete.value === "NOSSO" && !el.veic.value && el.data.value >= CC_INICIO ? [el.veic, "Frete nosso: escolha o caminhão da Frota."]
       : linhasOk.findIndex(l => l.aplicacao.trim().length < 2) >= 0 ? [linhas.children[linhasOk.findIndex(l => l.aplicacao.trim().length < 2)]._ap, "Diga onde o concreto foi aplicado."]
       : linhasOk.findIndex(l => !(l.volume > 0 && l.volume <= 30)) >= 0 ? [linhas.children[linhasOk.findIndex(l => !(l.volume > 0 && l.volume <= 30))]._vol, "Volume de 0,001 a 30 m³, ex.: 7,5."] : null;
     if (ruim) { erro.textContent = ruim[1]; ruim[0].focus(); return; }
@@ -123,7 +188,7 @@ function ccJanela(n) {
   } }, "Excluir nota") : "";
   const f = h("div", { className: "egform" },
     h("div", { className: "egcampos" }, finCampo("Data", el.data, 1), finCampo("Fornecedor", el.forn, 1), finCampo("Nº da nota", el.nota, 1), finCampo("Traço", el.traco, 1), finCampo("Frete", el.frete, 1)), nosso,
-    h("fieldset", { className: "egbloco" }, h("legend", {}, "Onde foi aplicado"), h("p", { className: "dica" }, "O mesmo caminhão pode ter ido para mais de um lugar: uma linha para cada."), linhas,
+    h("fieldset", { className: "egbloco" }, h("legend", {}, "Onde foi aplicado"), h("p", { className: "dica" }, "O mesmo caminhão pode ter ido para mais de um lugar: uma linha para cada, com o centro de custo (sugerido pela aplicação)."), linhas,
       h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => { addLinha(null)._ap.focus(); } }, "+ Aplicação")), total),
     h("div", { className: "egcampos" }, finCampo("Observação", el.obs)),
     erro, h("div", { className: "barra fim" }, ...bts, h("button", { type: "button", className: "sec", onclick: () => dlg.close() }, "Cancelar"), excluir));

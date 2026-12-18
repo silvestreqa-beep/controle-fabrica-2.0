@@ -845,7 +845,7 @@
       if (c === "23514") throw err(String(res.error.message).includes("cc_nosso_tem_caminhao") ? "Frete nosso: escolha o caminhão da Frota." : "Confira: volume de 0,001 a 30 m³ por linha, nota e aplicação preenchidas.");
       return chk(res);
     };
-    const cargaOut = r => ({ id: r.id, data: iso(r.data), fornecedorId: r.fornecedor_id, nota: r.nota, produto: r.produto, codigo: r.codigo || "", volume: Number(r.volume), aplicacao: r.aplicacao,
+    const cargaOut = r => ({ id: r.id, data: iso(r.data), fornecedorId: r.fornecedor_id, nota: r.nota, produto: r.produto, codigo: r.codigo || "", volume: Number(r.volume), aplicacao: r.aplicacao, centroCusto: r.centro_custo || "",
       frete: r.frete, veiculoId: r.veiculo_id || "", placa: r.placa || "", motorista: r.motorista || "", obs: r.obs || "", boletimId: r.boletim_id || null, por: r.atualizado_por || "", em: r.atualizado_em || "" });
     if (acao === "getCargasConcreto") { // [primeiro dia, último dia]
       const r = await sb.from("concreto_cargas").select("*").gte("data", args[0]).lte("data", args[1]).order("data").order("nota");
@@ -874,8 +874,8 @@
         if (!String(l.produto || "").trim()) throw err("Escolha o traço do concreto.");
         if (!(volume > 0 && volume <= 30)) throw err("Volume de cada aplicação: de 0,001 a 30 m³.");
         if (aplicacao.length < 2) throw err("Diga onde o concreto foi aplicado.");
-        if (l.frete !== "FORNECEDOR" && !l.veiculoId) throw err("Frete nosso: escolha o caminhão da Frota.");
-        return { id: l.id || null, linha: { data: l.data, fornecedor_id: l.fornecedorId, nota, produto: String(l.produto).trim(), codigo: txt(l.codigo), volume, aplicacao, frete: l.frete === "FORNECEDOR" ? "FORNECEDOR" : "NOSSO",
+        if (l.frete !== "FORNECEDOR" && !l.veiculoId && l.data >= "2026-12-18") throw err("Frete nosso: escolha o caminhão da Frota."); // antes: importados da planilha
+        return { id: l.id || null, linha: { data: l.data, fornecedor_id: l.fornecedorId, nota, produto: String(l.produto).trim(), codigo: txt(l.codigo), volume, aplicacao, centro_custo: txt(l.centroCusto), frete: l.frete === "FORNECEDOR" ? "FORNECEDOR" : "NOSSO",
           veiculo_id: l.frete === "FORNECEDOR" ? null : String(l.veiculoId), placa: l.frete === "FORNECEDOR" ? null : txt(l.placa), motorista: l.frete === "FORNECEDOR" ? null : txt(l.motorista), obs: txt(l.obs) } };
       });
       const salvas = [];

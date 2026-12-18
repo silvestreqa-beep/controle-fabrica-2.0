@@ -34,6 +34,8 @@ create table if not exists public.concreto_cargas (
   atualizado_em  timestamptz not null default now(),
   constraint cc_nosso_tem_caminhao check (frete <> 'NOSSO' or veiculo_id is not null or data < date '2026-12-18')
 );
+-- centro de custo de cada aplicação (obra ou obra — etapa, igual à Logística)
+alter table public.concreto_cargas add column if not exists centro_custo text check (length(centro_custo) <= 120);
 -- caminhões de antes do sistema (importados da planilha, até 17/12/2026) podem ficar sem o caminhão da Frota
 alter table public.concreto_cargas drop constraint if exists cc_nosso_tem_caminhao;
 alter table public.concreto_cargas add constraint cc_nosso_tem_caminhao check (frete <> 'NOSSO' or veiculo_id is not null or data < date '2026-12-18');
