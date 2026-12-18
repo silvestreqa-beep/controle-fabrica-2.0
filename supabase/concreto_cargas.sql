@@ -32,8 +32,11 @@ create table if not exists public.concreto_cargas (
   boletim_id     bigint,                                                               -- preenchido quando entra num boletim do Financeiro
   atualizado_por text,
   atualizado_em  timestamptz not null default now(),
-  constraint cc_nosso_tem_caminhao check (frete <> 'NOSSO' or veiculo_id is not null)
+  constraint cc_nosso_tem_caminhao check (frete <> 'NOSSO' or veiculo_id is not null or data < date '2026-12-18')
 );
+-- caminhões de antes do sistema (importados da planilha, até 17/12/2026) podem ficar sem o caminhão da Frota
+alter table public.concreto_cargas drop constraint if exists cc_nosso_tem_caminhao;
+alter table public.concreto_cargas add constraint cc_nosso_tem_caminhao check (frete <> 'NOSSO' or veiculo_id is not null or data < date '2026-12-18');
 create index if not exists concreto_cargas_data on public.concreto_cargas (data);
 create index if not exists concreto_cargas_nota on public.concreto_cargas (fornecedor_id, nota);
 
