@@ -89,7 +89,7 @@ function ccSecao(mes) {
   if (!notas.length) return h("div", { className: "ccsec" }, cab, barra, h("p", { className: "dica" }, "Nenhum caminhão lançado neste mês."));
   // uma linha por aplicação, na ordem da planilha (data e nota)
   const vp = ccVePreco() && ccFin, desc = id => (vp && ccFin.fornecedores.find(f => f.id === id)?.descFreteM3) || 0;
-  const linhas = notas.slice().reverse().flatMap(n => n.linhas.map((l, i) => ({ n, l, primeira: i === 0,
+  const linhas = notas.slice().sort((a, b) => a.data === b.data ? a.nota.localeCompare(b.nota, "pt-BR", { numeric: true }) : a.data < b.data ? -1 : 1).flatMap(n => n.linhas.map((l, i) => ({ n, l, primeira: i === 0,
     v: vp ? ccValores(l.volume, ccPrecoNaData(ccFin.precos, n.fornecedorId, n.produto, n.data), n.frete, desc(n.fornecedorId)) : null })));
   const soma = k => linhas.reduce((s, x) => s + (x.v ? x.v[k] : 0), 0), semPreco = vp && linhas.some(x => !x.v);
   const colsV = vp ? ["Valor R$/m³", "Total", "Valor real R$/m³", "Total real"] : [];
