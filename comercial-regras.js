@@ -4,7 +4,7 @@
 const CM_SETORES = { COMERCIAL: "Comercial", FINANCEIRO: "Financeiro", ENGENHARIA: "Engenharia", PLANEJAMENTO: "Planejamento", QUALIDADE: "Qualidade",
   FABRICA: "Fábrica", LOGISTICA: "Logística", MONTAGEM: "Montagem", SEGURANCA: "Segurança do Trabalho" };
 // mesmo mapa da função kickoff_setor_de (supabase/comercial_obras.sql)
-const CM_SETOR_DO_PERFIL = { ENGENHARIA: "ENGENHARIA", QUALIDADE: "QUALIDADE", PLANEJAMENTO: "PLANEJAMENTO", FROTAS: "LOGISTICA", MONTAGEM: "MONTAGEM",
+const CM_SETOR_DO_PERFIL = { ENGENHARIA: "ENGENHARIA", QUALIDADE: "QUALIDADE", PLANEJAMENTO: "PLANEJAMENTO", FROTAS: "LOGISTICA", MONTAGEM: "MONTAGEM", ENC_MONTAGEM: "MONTAGEM", PCP: "PLANEJAMENTO", COORD_PCP: "PLANEJAMENTO",
   COORDENADOR: "FABRICA", ENCARREGADO: "FABRICA", FINANCEIRO: "FINANCEIRO", ADMINISTRATIVO: "FINANCEIRO", COORD_ADM: "FINANCEIRO", SEGURANCA: "SEGURANCA" };
 const CM_FATURAMENTO = { NOTA_ENTREGA: "Nota de venda a cada carga fabricada e entregue", NOTA_FABRICACAO: "Nota de venda ao fabricar",
   ETAPAS: "Medição por etapas (fabricação, entrega, montagem)", MENSAL: "Medição mensal" };
