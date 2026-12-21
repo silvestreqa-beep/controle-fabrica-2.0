@@ -44,12 +44,16 @@ const mpContar = un => Object.fromEntries([...MP_ETAPAS.map(e => [e, un.filter(u
 // impedimentos com hora parada de uma lista de RDOs {data, obra, dados}
 const mpPessoas = (oc, nRdo) => (oc.pessoasParadas == null || oc.pessoasParadas === "" ? nRdo : Number(oc.pessoasParadas) || 0);
 const mpHH = (oc, nRdo) => Math.round((Number(oc.impactoHoras) || 0) * mpPessoas(oc, nRdo) * 100) / 100;
-// tempo parado em horas entre "HH:MM" e "HH:MM" do mesmo dia; null se faltar um dos dois ou o fim não vier depois do início
-function mpHorasEntre(ini, fim) {
-  const min = s => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return x ? Number(x[1]) * 60 + Number(x[2]) : null; };
-  const a = min(ini), b = min(fim);
-  return a == null || b == null || b <= a ? null : Math.round((b - a) / 60 * 100) / 100;
-}
+// Contas em minutos inteiros; a tela mostra "1h30" e o decimal como apoio.
+const mpRelogio = s => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return x ? Number(x[1]) * 60 + Number(x[2]) : null; };
+// minutos entre "HH:MM" e "HH:MM" do mesmo dia; null se faltar um dos dois ou o fim não vier depois do início
+function mpMinEntre(ini, fim) { const a = mpRelogio(ini), b = mpRelogio(fim); return a == null || b == null || b <= a ? null : b - a; }
+const mpHorasEntre = (ini, fim) => { const m = mpMinEntre(ini, fim); return m == null ? null : Math.round(m / 60 * 100) / 100; };
+const mpMin = hs => Math.round((Number(hs) || 0) * 60); // horas gravadas → minutos
+const mpTempo = min => { const m = Math.round(Number(min) || 0), H = Math.floor(m / 60), M = m % 60; return H && M ? `${H}h${String(M).padStart(2, "0")}` : H || !M ? `${H}h` : `${M}min`; };
+const mpDec = min => `${mpNum(min / 60)} h`;
+const mpAberta = o => mpRelogio(o.inicio) != null && !o.fim; // parada que ainda não terminou
+const mpFaltou = p => p.turno === "Falta / Chuva"; // continua na lista, mas não conta como dia trabalhado
 // parada com início, fim e pessoas escolhidas: horas e quantidade saem daí (RDO antigo fica com os números digitados)
 function mpAcertarParada(o) {
   const hs = mpHorasEntre(o.inicio, o.fim);
@@ -58,15 +62,56 @@ function mpAcertarParada(o) {
   return o;
 }
 // linha de ocorrência que vale salvar: parada só com horário, horas ou pessoas também conta (a descrição é opcional)
-const mpTemConteudo = o => !!(o.descricao || o.acao || o.inicio || o.fim || Number(o.impactoHoras) > 0 || (o.pessoasNomes || []).length);
+const mpTemConteudo = o => !!(o.descricao || o.acao || o.inicio || o.fim || Number(o.impactoHoras) > 0 || (o.pessoasNomes || []).length || (o.maquinas || []).length);
+const mpChaveMaq = e => String(e.veiculoId || e.nome || "").trim().toUpperCase();
+/* Minutos parados de um RDO sem contar em dobro: a mesma pessoa (ou máquina) em duas paradas no mesmo horário conta uma vez,
+   na parada que começou primeiro. par = tempo de relógio; hh = soma das pessoas; hm = soma das máquinas.
+   quem = por responsável + função (ou máquina): cada uma tem um custo. Parada antiga (sem horário) vale pelo número digitado. */
+function mpApropriar(r) {
+  const ate = {}, maq = {}, por = {}, item = {}, quem = {}, tot = { par: 0, hh: 0, hm: 0 }, pessoas = r.pessoas || [];
+  const semNomes = "Função não informada", anonimos = n => Array.from({ length: n }, (_, i) => "?" + i);
+  const funcaoDe = nome => String(pessoas.find(p => String(p.nome || "").trim().toUpperCase() === nome)?.funcao || "").trim() || "Sem função";
+  const junta = (o, tipo, nome, ids, v) => {
+    if (!v) return;
+    const resp = o.responsavel || "—", g = (quem[[resp, tipo, nome.toUpperCase()].join("|")] ||= { resp, tipo, nome, ids: new Set(), min: 0 });
+    ids.forEach(x => g.ids.add(x)); g.min += v;
+  };
+  const lista = (r.ocorrencias || []).map((o, i) => ({ o, id: o.id || "#" + i })).sort((x, y) => (mpRelogio(x.o.inicio) ?? 1e4) - (mpRelogio(y.o.inicio) ?? 1e4));
+  for (const { o, id } of lista) {
+    const a = mpRelogio(o.inicio), b = mpRelogio(o.fim), m = mpMinEntre(o.inicio, o.fim), x = { par: 0, hh: 0, hm: 0 }, np = mpPessoas(o, pessoas.length);
+    const liquido = k => { const v = Math.max(0, b - Math.max(a, ate[k] ?? 0)); ate[k] = Math.max(ate[k] ?? 0, b); return v; };
+    if (m != null) {
+      x.par = liquido("dia");
+      if (Array.isArray(o.pessoasNomes)) for (const n of o.pessoasNomes) { const k = String(n).trim().toUpperCase(), v = liquido("p:" + k); junta(o, "p", funcaoDe(k), [k], v); x.hh += v; }
+      else { x.hh = m * np; junta(o, "p", semNomes, anonimos(np), x.hh); }
+      for (const e of o.maquinas || []) { const k = mpChaveMaq(e), v = liquido("m:" + k); x.hm += v; maq[k] = (maq[k] || 0) + v; junta(o, "m", e.nome || "Máquina sem nome", [k], v); }
+    } else if (!o.inicio) { x.par = mpMin(o.impactoHoras); x.hh = x.par * np; junta(o, "p", semNomes, anonimos(np), x.hh); }
+    item[id] = x;
+    const g = (por[o.responsavel || "—"] ||= { par: 0, hh: 0, hm: 0 });
+    for (const k of ["par", "hh", "hm"]) { g[k] += x[k]; tot[k] += x[k]; }
+  }
+  return { ...tot, tot, por, item, maq, quem: Object.values(quem).map(g => ({ ...g, ids: [...g.ids] })) };
+}
 function mpParadas(rdos) {
   return rdos.flatMap(r => {
-    const d = r.dados || {}, n = (d.pessoas || []).length;
-    return (d.ocorrencias || []).filter(o => Number(o.impactoHoras) > 0).map(o => ({
-      data: String(r.data).slice(0, 10), obra: r.obra, tipo: o.tipo || "Outros", responsavel: MP_RESP.includes(o.responsavel) && o.responsavel !== "—" ? o.responsavel : "Não informado",
-      horas: Number(o.impactoHoras) || 0, pessoas: mpPessoas(o, n), hh: mpHH(o, n), descricao: o.descricao || "",
+    const d = r.dados || {}, n = (d.pessoas || []).length, { item } = mpApropriar(d);
+    return (d.ocorrencias || []).map((o, i) => [o, item[o.id || "#" + i]]).filter(([, x]) => x.par || x.hh || x.hm).map(([o, x]) => ({
+      data: String(r.data).slice(0, 10), obra: r.obra, tipo: o.tipo || "Outros", responsavel: mpResp(o.responsavel),
+      horas: x.par / 60, pessoas: mpPessoas(o, n), hh: x.hh / 60, hm: x.hm / 60, descricao: o.descricao || "",
     }));
   }).sort((a, b) => a.data.localeCompare(b.data));
+}
+const mpResp = v => (MP_RESP.includes(v) && v !== "—" ? v : "Não informado");
+// horas paradas de vários RDOs por obra, responsável e função ou máquina
+function mpParadasQuem(rdos) {
+  const m = new Map();
+  for (const r of rdos) for (const q of mpApropriar(r.dados || {}).quem) {
+    const resp = mpResp(q.resp), k = [r.obra, resp, q.tipo, q.nome.toUpperCase()].join("|"), dia = q.ids.filter(x => !x.startsWith("?"));
+    const g = m.get(k) || { obra: r.obra, responsavel: resp, tipo: q.tipo === "m" ? "Máquina" : "Função", nome: q.nome, ids: new Set(), semNome: 0, horas: 0 };
+    dia.forEach(x => g.ids.add(x)); g.semNome = Math.max(g.semNome, q.ids.length - dia.length); g.horas += q.min / 60; m.set(k, g);
+  }
+  return [...m.values()].map(({ ids, semNome, ...g }) => ({ ...g, qtd: ids.size + semNome }))
+    .sort((a, b) => a.obra.localeCompare(b.obra) || a.responsavel.localeCompare(b.responsavel) || a.tipo.localeCompare(b.tipo) || b.horas - a.horas);
 }
 const mpNum = v => String(Math.round((Number(v) || 0) * 100) / 100).replace(".", ",");
 
@@ -214,4 +259,4 @@ function mpVerPeca(e) {
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
 
-if (typeof module !== "undefined") module.exports = { mpSituacao, mpContar, mpParadas, mpHH, mpUid, MP_ETAPAS, mpHorasEntre, mpAcertarParada, mpTemConteudo };
+if (typeof module !== "undefined") module.exports = { mpSituacao, mpContar, mpParadas, mpHH, mpApropriar, mpParadasQuem, mpMinEntre, mpTempo, mpAberta, mpFaltou, mpUid, MP_ETAPAS, mpHorasEntre, mpAcertarParada, mpTemConteudo };

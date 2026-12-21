@@ -243,8 +243,6 @@
   .modcard.plan .modicone { background: linear-gradient(145deg, #be123c, #7f1d1d); }
   .modcard.mt .modicone { background: linear-gradient(145deg, #7c3aed, #5b21b6); }
   .modcard.fin .modicone { background: linear-gradient(145deg, #ef4444, #991b1b); }
-  .mtbanner { background: #f3e8ff; border: 1px solid #c4b5fd; border-left: 4px solid #5b21b6; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
-  .mtbanner b { color: #4c1d95; }
   /* peças uma a uma no RDO (montagem-pecas.js) */
   .mplista { display: grid; gap: 8px; }
   .mppeca { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; background: #fff; }
@@ -258,7 +256,7 @@
   .asbloco.assinado img { width: min(260px, 70vw); height: 90px; object-fit: contain; background: #fff; border: 1px solid var(--borda); border-radius: 8px; }
   .asbloco.assinado small { display: block; color: #52606d; }
   .asdlg { width: auto; max-width: 96vw; max-height: 96vh; overflow: auto; }
-  .asdlg h3 { padding-right: 36px; }
+  .asdlg h3 { padding-right: 36px; } .asdlg button, .rdabar button { min-height: 44px; min-width: 44px; }
   .asquadro { display: block; width: 80vw; max-width: 80vw; height: clamp(140px, calc(80vh - 190px), 60vw); touch-action: none; cursor: crosshair; border: 2px dashed #94a3b8; border-radius: 10px;
     background: #fff linear-gradient(transparent calc(78% - 1px), #cbd5e1 calc(78% - 1px), #cbd5e1 78%, transparent 78%); }
   .asdica { margin: 4px 0 0; }
@@ -426,7 +424,7 @@
   .ccsoma { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 4px 0; } .ccsoma span { color: #52606d; }
   .ccaplics { display: grid; gap: 6px; } .ccaplic { display: grid; grid-template-columns: 1fr 90px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
   @media (max-width: 560px) { .ccaplic { grid-template-columns: 1fr 80px auto; } .ccaplic select { grid-column: 1 / 3; grid-row: 2; } }
-  .ccaplic select { margin: 0; min-width: 0; } .mtparpes { display: grid; gap: 6px; max-height: 50vh; overflow: auto; margin: 8px 0; } .ccvalores { background: #f2fbf4; border-radius: 8px; padding: 6px 10px; } .cclote { align-items: center; flex-wrap: wrap; } .cctab .ccmarca { width: 28px; max-width: 28px; } .cctab .ccmarca input[type=checkbox] { width: 20px !important; min-width: 0; height: 20px; min-height: 0; margin: 0; padding: 0; } .cclote select { margin: 0; max-width: 100%; width: auto; }
+  .ccaplic select { margin: 0; min-width: 0; } .ccvalores { background: #f2fbf4; border-radius: 8px; padding: 6px 10px; } .cclote { align-items: center; flex-wrap: wrap; } .cctab .ccmarca { width: 28px; max-width: 28px; } .cctab .ccmarca input[type=checkbox] { width: 20px !important; min-width: 0; height: 20px; min-height: 0; margin: 0; padding: 0; } .cclote select { margin: 0; max-width: 100%; width: auto; }
   .ccaplic input { margin: 0; min-width: 0; }
   .finlista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr)); gap: 10px; margin-top: 8px; }
   .fincod { color: #52606d; font-weight: 400; }
@@ -975,7 +973,7 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   .lgreltab { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
   .lgreltab th, .lgreltab td { border: 1px solid var(--borda); padding: 4px; vertical-align: middle; }
   .lgreltab th { background: #f3f6fa; font-size: 12px; text-align: left; }
-  #lgrda .rolagem, #rdf .rolagem, #mtrdo .rolagem { overflow-x: auto; max-height: none; } #lgrda .lgreltab, #rdf .lgreltab, #mtrdo .lgreltab { min-width: 620px; } #lgrda .lgreltab td, #rdf .lgreltab td, #mtrdo .lgreltab td { min-width: 82px; }
+  #lgrda .rolagem, #rdf .rolagem{ overflow-x: auto; max-height: none; } #lgrda .lgreltab, #rdf .lgreltab{ min-width: 620px; } #lgrda .lgreltab td, #rdf .lgreltab td{ min-width: 82px; }
   .rdasec { border: 1px solid var(--borda); border-radius: 8px; background: #fff; margin: 16px 0; overflow: hidden; }
   .rdasec > h3 { margin: 0 !important; padding: 8px 12px; background: #1f3a5f; color: #fff; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .rdasec > h3 .sec { background: #fff; color: #1f3a5f; }
@@ -993,17 +991,16 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   #fotodlg img { display: block; max-width: 92vw; max-height: 84dvh; margin: 0 auto 8px; }
   #fotodlg::backdrop { background: #000b; }
   @media (max-width: 640px) { /* celular: cada linha da tabela vira um cartão, sem rolagem horizontal */
-    #lgrda .lgreltab, #rdf .lgreltab, #mtrdo .lgreltab { min-width: 0; } #lgrda .lgreltab td, #rdf .lgreltab td, #mtrdo .lgreltab td { min-width: 0; }
-    #lgrda .lgreltab tr.ocfrow, #rdf .lgreltab tr.ocfrow, #mtrdo .lgreltab tr.ocfrow { margin-top: -8px; border-top: 0; border-radius: 0 0 6px 6px; }
+    #lgrda .lgreltab, #rdf .lgreltab{ min-width: 0; } #lgrda .lgreltab td, #rdf .lgreltab td{ min-width: 0; }
+    #lgrda .lgreltab tr.ocfrow, #rdf .lgreltab tr.ocfrow{ margin-top: -8px; border-top: 0; border-radius: 0 0 6px 6px; }
     #lgrda .lgreltab, #lgrda .lgreltab tbody, #lgrda .lgreltab tr, #lgrda .lgreltab td,
     #rdf .lgreltab, #rdf .lgreltab tbody, #rdf .lgreltab tr, #rdf .lgreltab td,
-    #mtrdo .lgreltab, #mtrdo .lgreltab tbody, #mtrdo .lgreltab tr, #mtrdo .lgreltab td { display: block; width: 100%; }
-    #lgrda .lgreltab thead, #rdf .lgreltab thead, #mtrdo .lgreltab thead { display: none; }
-    #lgrda .lgreltab tr, #rdf .lgreltab tr, #mtrdo .lgreltab tr { border: 1px solid var(--borda); border-radius: 6px; margin-bottom: 8px; padding: 4px; }
-    #lgrda .lgreltab td, #rdf .lgreltab td, #mtrdo .lgreltab td { border: 0; padding: 2px 4px; white-space: normal; overflow-wrap: anywhere; }
-    #lgrda .rolagem, #rdf .rolagem, #mtrdo .rolagem { overflow-x: hidden; }
-    #lgrda .lgreltab td[data-r]::before, #rdf .lgreltab td[data-r]::before, #mtrdo .lgreltab td[data-r]::before { content: attr(data-r); display: block; font-size: 11px; font-weight: bold; color: #52606d; }
-    #lgrda .lgreltab td:empty, #rdf .lgreltab td:empty, #mtrdo .lgreltab td:empty { display: none; }
+    #lgrda .lgreltab thead, #rdf .lgreltab thead{ display: none; }
+    #lgrda .lgreltab tr, #rdf .lgreltab tr{ border: 1px solid var(--borda); border-radius: 6px; margin-bottom: 8px; padding: 4px; }
+    #lgrda .lgreltab td, #rdf .lgreltab td{ border: 0; padding: 2px 4px; white-space: normal; overflow-wrap: anywhere; }
+    #lgrda .rolagem, #rdf .rolagem{ overflow-x: hidden; }
+    #lgrda .lgreltab td[data-r]::before, #rdf .lgreltab td[data-r]::before{ content: attr(data-r); display: block; font-size: 11px; font-weight: bold; color: #52606d; }
+    #lgrda .lgreltab td:empty, #rdf .lgreltab td:empty{ display: none; }
   }
   .rdaveic { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; } .rdaveic select, .rdaveic input, .rdaveic small { flex: 1 1 100%; }
   .rdaveic small { color: #52606d; } .rdaficha { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 2px 2px 8px; border-radius: 8px; background: #e3edf8; color: #16324f; font-size: 13px; font-weight: 600; } .rdaficha button { min-height: 32px; min-width: 32px; padding: 0; }
@@ -1425,6 +1422,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 }
   body.sover .svfora { display: none !important; } /* perfil Administrativo: some o que grava (so-leitura.js) */
 </style>
+<link rel="stylesheet" href="montagem-rdo.css?v=v2.211226-1">
 </head>
 <body>
 <header>
@@ -2549,13 +2547,6 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <select id="mtrdo_obra" aria-label="Obra com serviço de montagem" style="flex:1 1 220px;min-width:180px"></select>
     <button type="button" class="sec" id="mtrdo_atu" title="Recarregar RDO, Obra Externa e peças da obra">Atualizar</button>
   </div>
-  <div class="barra">
-    <button type="button" id="mtrdo_salvar" data-escrita>Salvar RDO</button>
-    <button type="button" class="sec" id="mtrdo_prev">Visualizar</button>
-    <button type="button" class="sec" id="mtrdo_imp">Imprimir / PDF</button>
-    <button type="button" class="sec" id="mtrdo_copia" data-escrita title="Copia equipe, equipamentos e pendências do dia anterior nesta obra">Copiar dia anterior</button>
-  </div>
-  <p class="dica" id="mtrdo_info"></p>
   <datalist id="mt_pes_dl"></datalist>
   <datalist id="mt_veic_dl"></datalist>
   <div id="mtrdo_corpo"></div>
@@ -2595,7 +2586,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <div class="cards" id="mthe_cards"></div>
   <p class="dica" id="mthe_info"></p>
   <h3>1. Apropriação de Equipe, Hora Extra e Obra Externa</h3>
-  <div class="rolagem" style="margin-bottom:16px"><table><thead><tr><th>COLABORADOR</th><th>FUNÇÃO</th><th>EQUIPE</th><th>DIAS RDO</th><th>EXT. S/ RDO</th><th>H.E. 50%</th><th>H.E. 100%</th><th>H.E. NOT.</th><th>TOTAL H.E. (h)</th><th>OBRAS</th></tr></thead><tbody id="mthe_pescorpo"></tbody></table></div>
+  <div class="rolagem" style="margin-bottom:16px"><table><thead><tr><th>COLABORADOR</th><th>FUNÇÃO</th><th>EQUIPE</th><th>DIAS RDO</th><th>EXT. S/ RDO</th><th>H.E. 50%</th><th>H.E. 100%</th><th>H.E. NOT.</th><th>TOTAL H.E.</th><th>OBRAS</th></tr></thead><tbody id="mthe_pescorpo"></tbody></table></div>
   <h3>2. Apropriação de Equipamentos em Campo</h3>
   <div class="rolagem" style="margin-bottom:16px"><table><thead><tr><th>OBRA</th><th>EQUIPAMENTO</th><th>ORIGEM</th><th>DIAS RDO</th><th>HORAS TRAB.</th><th>HORAS PARADAS</th></tr></thead><tbody id="mthe_eqpcorpo"></tbody></table></div>
   <h3>3. Peças Montadas no Período</h3>
@@ -2603,6 +2594,9 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <h3 style="margin-top:16px">4. Horas Paradas por Impedimento</h3>
   <p class="dica" id="mthe_parinfo"></p>
   <div class="rolagem" style="margin-bottom:16px"><table><thead><tr><th>OBRA</th><th>RESPONSABILIDADE</th><th>TIPO</th><th>IMPEDIMENTOS</th><th>DIAS</th><th>HORAS PARADAS</th><th>HOMEM-HORA</th></tr></thead><tbody id="mthe_parcorpo"></tbody></table></div>
+  <h3>5. Horas Paradas por Função e Máquina</h3>
+  <p class="dica">Base para o Comercial pôr preço: horas somadas de cada função e de cada máquina. O número menor é o mesmo tempo em decimal.</p>
+  <div class="rolagem" style="margin-bottom:16px"><table><thead><tr><th>OBRA</th><th>RESPONSABILIDADE</th><th>TIPO</th><th>FUNÇÃO / MÁQUINA</th><th>QTD.</th><th>HORAS PARADAS</th></tr></thead><tbody id="mthe_quemcorpo"></tbody></table></div>
 </section>
 
 <section id="mtobras" hidden>
@@ -2695,10 +2689,14 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="rascunho.js?v=v2.211226-1"></script>
 <script src="assinatura.js?v=v2.171226-4"></script>
 <script src="montagem-fotos.js?v=v2.171226-3"></script>
-<script src="montagem-impressao.js?v=v2.181226-1"></script>
-<script src="montagem-pecas.js?v=v2.201226-1"></script>
+<script src="montagem-impressao.js?v=v2.211226-1"></script>
+<script src="montagem-pecas.js?v=v2.211226-1"></script>
+<script src="montagem-rdo-janelas.js?v=v2.211226-1"></script>
+<script src="montagem-rdo-etapas.js?v=v2.211226-1"></script>
+<script src="montagem-rdo-paradas.js?v=v2.211226-1"></script>
+<script src="montagem-rdo.js?v=v2.211226-1"></script>
 <script src="comercial-regras.js?v=v2.211226-1"></script>
-<script src="supabase-api.js?v=v2.211226-1"></script>
+<script src="supabase-api.js?v=v2.211226-2"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -3093,6 +3091,10 @@ async function podeSairEquipes(destino) {
     if (!(await confirmar("Há alterações não salvas no Apontamento Frota. Descartar?"))) return false;
     lgSujo = false; lgDia = ""; return true; // lgDia vazio: ao voltar, recarrega o dia do servidor
   }
+  if (modAtual === "montagem" && destino === "inicio" && mtRdoSujo) { // ao voltar, o módulo busca o RDO de novo
+    if (!(await confirmar("Há alterações não salvas no RDO de Montagem. Descartar?"))) return false;
+    mtRdoSujo = false; return true;
+  }
   if ($("#equipes").hidden || destino === "equipes" || !eqPend()) return true;
   if (!(await confirmar("Há alterações não salvas em Equipes. Descartar?"))) return false;
   eqZerar(); return true;
@@ -3120,7 +3122,7 @@ function trocarModulo(m) {
   if (m === "engenharia") enObras = null;
   if (m === "financeiro") finDados = null; // preços sempre frescos do servidor
   if (m === "seguranca") segDados = null; // idem: vencimentos e efetivo sempre frescos // idem: a lista de obras vem sempre fresca do servidor
-  if (m === "montagem") { mtCtx = null; mtRdoDia = ""; mtRdoObra = ""; mtRdoSujo = false; }
+  if (m === "montagem") { mtCtx = null; mtRdoDia = ""; mtRdoObra = ""; mtRdoSujo = false; rdoEtapa = ""; }
   const ini = m === "inicio";
   marcarDock();
   document.body.classList.toggle("nainicio", ini);
@@ -7548,11 +7550,6 @@ $("#enform").onsubmit = async e => {
 };
 
 // ---- MÓDULO MONTAGEM (obras com serviço de montagem, RDO de campo, Obra Externa, H.E., peças e equipamentos) ----
-const MT_TURNOS = ["Integral", "Manhã", "Tarde", "Falta / Chuva"];
-const MT_TIPOS_HE = ["—", "50%", "100%", "Noturna"];
-const MT_ST_PECA = ["Montada", "Ponteada / Provisória", "Grauteada / Definitiva", "Pendente ajuste"];
-const MT_ORIG_EQ = ["Frota Própria", "Locado / Terceiro"];
-const MT_ST_EQ = ["Operando", "Stand-by / Aguardando", "Parado / Quebra", "Chuva"];
 const MT_TIPOS_OC = ["Clima / Chuva / Vento", "Frente não liberada / Aguardando cliente", "Atraso de Carreta / Peça", "Interferência / Civil", "Equipamento / Guindaste", "Qualidade / Ajuste", "Segurança", "Outros"];
 let mtCtx = null, mtRdoD = null, mtRdoDia = "", mtRdoObra = "", mtRdoSujo = false, mtRdoReq = 0;
 let mtPecasDados = null, mtHeDados = null;
@@ -7608,18 +7605,23 @@ async function mtRdoAbrir() {
   if (!$("#mtrdo_data").value) $("#mtrdo_data").value = hoje;
   const obra = $("#mtrdo_obra").value;
   if (!obra) {
-    $("#mtrdo_info").textContent = "Nenhuma obra com montagem no contrato. Quem define isso é o Comercial, em Serviços por obra.";
-    $("#mtrdo_corpo").replaceChildren(h("p", { className: "dica" }, "Nenhuma obra com serviço de montagem selecionada."));
+    rdoSemNada("Nenhuma obra com montagem no contrato", "Quem define isso é o Comercial, em Serviços por obra.");
     mtRdoD = null; mtRdoDia = ""; mtRdoObra = ""; mtRdoSujo = false;
     return;
   }
+  if (mtRdoSujo && mtRdoD && mtRdoObra !== obra) return mtRdoMudar($("#mtrdo_data").value, obra); // veio de Obras montagem com outro RDO aberto: pergunta antes
   if (mtRdoDia !== $("#mtrdo_data").value || mtRdoObra !== obra) await mtRdoCarregar($("#mtrdo_data").value, obra);
   else mtRdoDesenhar();
 }
 async function mtRdoCarregar(d, obra) {
   if (!d || !obra) return;
   const req = ++mtRdoReq;
-  const r = await api("getMontagemRDO", d, obra);
+  let r;
+  try { r = await api("getMontagemRDO", d, obra); } catch (e) {
+    if (req !== mtRdoReq) return;
+    mtRdoD = null; mtRdoDia = ""; mtRdoObra = ""; mtRdoSujo = false; // não deixa o RDO de outro dia na tela com a data nova
+    return rdoSemNada("Não deu para abrir o RDO", "Confira a internet e tente de novo.", rdoBt("rdo-bt cheio", "Tentar de novo", () => mtRdoCarregar(d, obra), "repete", { style: "margin-top:12px" }));
+  }
   if (req !== mtRdoReq) return;
   r.responsavel = r.responsavel || (soVer() ? "" : (eu && (eu.nome || eu.usuario)) || "");
   r.fotos = r.fotos || { enviados: false, naoSeAplica: false, pendentes: false };
@@ -7637,11 +7639,11 @@ async function mtRdoCarregar(d, obra) {
     }));
     preExt = r.pessoas.length;
   }
+  const ac = (r.assinaturaCliente ||= {});
+  if (!ac.nome && r.fiscalizacaoCliente) ac.nome = r.fiscalizacaoCliente; // RDO antigo: só tinha o nome
   mtRdoD = r; mtRdoDia = d; mtRdoObra = obra; mtRdoSujo = preExt > 0;
+  rdoComecar(r);
   mtRdoDesenhar();
-  const extTot = ((r.auto && r.auto.externosDia) || []).length;
-  $("#mtrdo_info").textContent = (r.existe ? `RDO salvo · ${obra} · ${br(d)}.` : `Novo RDO · ${obra} · ${br(d)}` + (preExt ? ` (${preExt} colaborador(es) carregados de Obra Externa)` : "."))
-    + ` · ${extTot} pessoa(s) em Obra Externa no Apontamento.`;
 }
 async function mtRdoMudar(d, obra) {
   if (!d) { $("#mtrdo_data").value = mtRdoDia || hoje; return; }
@@ -7652,32 +7654,18 @@ async function mtRdoMudar(d, obra) {
   $("#mtrdo_data").value = d; $("#mtrdo_obra").value = obra;
   mtRdoCarregar(d, obra);
 }
+// usado também pelo RDO impresso (montagem-impressao.js). pessoas: só quem veio.
 function mtRdoResumo(r) {
-  const ps = (r && r.pessoas) || [], pc = (r && r.pecas) || [], eq = (r && r.equipamentos) || [], oc = ((r && r.ocorrencias) || []).map(mpAcertarParada);
+  const ps = (r && r.pessoas) || [], pc = (r && r.pecas) || [], ap = mpApropriar(r || {});
   return {
-    pessoas: ps.length,
+    pessoas: ps.filter(p => !mpFaltou(p)).length,
     he: ps.reduce((s, p) => s + (Number(p.horasExtra) || 0), 0),
     pecas: pc.reduce((s, p) => s + (Number(p.qtd) || 0), 0),
     volume: pc.reduce((s, p) => s + (Number(p.volTotal ?? ((Number(p.qtd) || 0) * (Number(p.volUnit) || 0))) || 0), 0),
-    equip: eq.length,
-    ocor: oc.length,
-    paradas: oc.reduce((s, o) => s + (Number(o.impactoHoras) || 0), 0),
-    hh: oc.reduce((s, o) => s + mpHH(o, ps.length), 0),
+    equip: ((r && r.equipamentos) || []).length,
+    ocor: ((r && r.ocorrencias) || []).length,
+    paradas: ap.par / 60, hh: ap.hh / 60, hm: ap.hm / 60,
   };
-}
-function mtRdoAtualizaResumo() {
-  const el = $("#mtrdo_res"); if (!el || !mtRdoD) return;
-  const x = mtRdoResumo(mtRdoD), c = (n, rot) => h("div", { className: "card" }, h("b", {}, String(n)), h("small", {}, rot));
-  el.replaceChildren(
-    c(x.pessoas, "Equipe em campo"),
-    c(String(Math.round(x.he * 100) / 100).replace(".", ",") + " h", "Hora Extra"),
-    c(x.pecas, "Peças montadas"),
-    c(fmtM3(x.volume, 2) + " m³", "Vol. montado"),
-    c(x.equip, "Equipamentos"),
-    c(x.ocor, "Ocorrências"),
-    c(mpNum(x.paradas) + " h", "Horas paradas"),
-    c(mpNum(x.hh), "Homem-hora parado")
-  );
 }
 function mtImportarExternos(r, apenasMesmaObra) {
   const ja = new Set((r.pessoas || []).map(p => String(p.nome || "").trim().toUpperCase()));
@@ -7703,266 +7691,76 @@ function mtImportarFrota(r) {
   });
   return n;
 }
-function mtRdoDesenhar() {
-  const r = mtRdoD; if (!r) return;
-  const consulta = mtSoConsulta(r.obra), ro = soVer() || consulta;
-  $("#mtrdo_salvar").hidden = $("#mtrdo_copia").hidden = consulta;
-  const sujo = () => { mtRdoSujo = true; mtRdoAtualizaResumo(); };
-  const txt = (v, tipo) => h("span", {}, tipo === "date" && v ? br(v) : v == null ? "" : String(v));
-  const inp = (o, k, props = {}, onExtra = null) => {
-    if (ro) return txt(o[k], props.type);
-    const e = h("input", { value: o[k] == null ? "" : o[k], maxLength: 200, ...props });
-    e.oninput = () => { o[k] = props.type === "number" ? (e.value === "" ? 0 : Number(e.value)) : e.value; if (onExtra) onExtra(e, o); sujo(); };
-    return e;
-  };
-  const sel = (o, k, ops) => {
-    if (ro) return txt(o[k]);
-    const lista = o[k] && !ops.includes(o[k]) ? [o[k], ...ops] : ops;
-    const e = h("select", {}, ...lista.map(x => h("option", { value: x }, x)));
-    e.value = o[k] || lista[0] || ""; e.onchange = () => { o[k] = e.value; sujo(); }; return e;
-  };
-  const chk = (o, k, rot) => h("label", { className: "chk" }, h("input", { type: "checkbox", checked: !!o[k], disabled: ro, onchange: e => { o[k] = e.target.checked; sujo(); } }), " " + rot);
-  const td = (c, rot) => { const e = h("td", {}, c); if (rot) e.setAttribute("data-r", rot); return e; };
-  const sec = (n, tit, corpo, acao) => h("section", { className: "rdasec" }, h("h3", {}, n + " · " + tit, ...(acao ? [acao] : [])), h("div", { className: "rdacorpo" }, ...corpo));
-
-  const cat = (r.auto && r.auto.catalogoPecas) || [];
-
-  const cab = h("div", { className: "lgrelsec" }, h("h3", {}, `Cabeçalho do RDO de Montagem · ${r.obra}`), h("div", { className: "lgcampos" },
-    h("label", {}, "Empresa / Contratante", egComNomes(inp(r, "empresa", { maxLength: 80 }))),
-    h("label", {}, "Frente / Local", inp(r, "frente", { maxLength: 120, placeholder: "Ex.: Galpão B · Eixos 1 a 6" })),
-    h("label", {}, "Responsável / Encarregado", inp(r, "responsavel", { maxLength: 120 })),
-    h("label", {}, "Horário padrão do turno", inp(r, "horarioPadrao", { maxLength: 40, placeholder: "07:00 - 17:00" })),
-    h("label", {}, "Clima Manhã", sel(r, "climaManha", RDF_CLIMAS)),
-    h("label", {}, "Clima Tarde", sel(r, "climaTarde", RDF_CLIMAS))));
-
-  // 1. PESSOAS & HORA EXTRA
-  const extDia = (r.auto && r.auto.externosDia) || [];
-  const jaPes = new Set((r.pessoas || []).map(p => String(p.nome || "").trim().toUpperCase()));
-  const faltaExt = extDia.filter(e => !jaPes.has(String(e.nome || "").trim().toUpperCase()));
-  const bannerExt = extDia.length ? h("div", { className: "mtbanner" },
-    h("b", {}, `Apontamento Diário ("Obra Externa"): ${extDia.length} colaborador(es) no dia`),
-    h("span", {}, faltaExt.length ? `${faltaExt.length} ainda não vinculados a este RDO.` : "Todos já vinculados neste RDO."),
-    ...(!ro && faltaExt.length ? [
-      h("button", { type: "button", className: "sec", onclick: () => { const n = mtImportarExternos(r, false); if (n) { mtRdoSujo = true; mtRdoDesenhar(); aviso(`${n} colaborador(es) importado(s) de Obra Externa.`); } } }, `+ Importar Obra Externa (${faltaExt.length})`),
-    ] : [])) : null;
-
-  const box1 = h("div");
-  const renderPessoas = () => {
-    const corpo = [...(bannerExt ? [bannerExt] : [])];
-    if (ro) {
-      corpo.push(...(r.pessoas.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" },
-        h("thead", {}, h("tr", {}, ...["Colaborador", "Função", "Turno", "Início", "Fim", "H.E. (h)", "Tipo H.E.", "Atividade", "Obs."].map(t => h("th", {}, t)))),
-        h("tbody", {}, ...r.pessoas.map(p => h("tr", {}, td(p.nome, "Colaborador"), td(p.funcao, "Função"), td(p.turno, "Turno"), td(p.horaInicio, "Início"), td(p.horaFim, "Fim"), td(p.horasExtra, "H.E. (h)"), td(p.tipoHE, "Tipo H.E."), td(p.atividade, "Atividade"), td(p.obs, "Obs."))))))] : [h("p", { className: "dica" }, "Nenhum colaborador vinculado.")]));
-    } else {
-      const widths1 = ["195px", "145px", "96px", "86px", "86px", "68px", "78px", "145px", "120px", "36px"];
-      const tab = h("table", { className: "lgreltab" },
-        h("thead", {}, h("tr", {}, ...["Colaborador", "Função", "Turno", "Início", "Fim", "H.E. (h)", "Tipo H.E.", "Atividade / Frente", "Obs."].map((t, j) => h("th", { style: "min-width:" + widths1[j] }, t)), h("th", { style: "width:36px;min-width:36px" }))),
-        h("tbody", {}, ...r.pessoas.map((p, i) => {
-          const inpNome = inp(p, "nome", { list: "mt_pes_dl", placeholder: "Escolha ou digite..." }, (el, obj) => {
-            const match = (mtCtx?.pessoas || []).find(x => x.NOME.toUpperCase() === el.value.trim().toUpperCase());
-            if (match) { obj.funcao = match["FUNÇÃO"] || obj.funcao; obj.equipe = match.EQUIPE || obj.equipe; if (el._funcEl) el._funcEl.value = obj.funcao; }
-          });
-          const inpFunc = inp(p, "funcao", { placeholder: "Função" });
-          inpNome._funcEl = inpFunc;
-          return h("tr", {},
-            td(inpNome, "Colaborador"), td(inpFunc, "Função"), td(sel(p, "turno", MT_TURNOS), "Turno"),
-            td(inp(p, "horaInicio", { type: "time" }), "Início"), td(inp(p, "horaFim", { type: "time" }), "Fim"),
-            td(inp(p, "horasExtra", { type: "number", min: 0, max: 24, step: 0.25 }), "H.E. (h)"),
-            td(sel(p, "tipoHE", MT_TIPOS_HE), "Tipo H.E."), td(inp(p, "atividade", { placeholder: "Ex.: Montagem vigas" }), "Atividade"),
-            td(inp(p, "obs"), "Obs."),
-            h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover", onclick: () => { r.pessoas.splice(i, 1); sujo(); renderPessoas(); } }, "×")));
-        })));
-      corpo.push(...(r.pessoas.length ? [h("div", { className: "rolagem" }, tab)] : [h("p", { className: "dica" }, "Adicione pessoas manualmente ou importe de \"Obra Externa\".")]));
-    }
-    box1.replaceChildren(sec(1, "EQUIPE EM CAMPO E HORA EXTRA (PESSOAS)", corpo, ro ? null : h("button", { type: "button", className: "sec", onclick: () => { r.pessoas.push({ nome: "", funcao: "", equipe: "", origemApont: false, turno: "Integral", horaInicio: "07:00", horaFim: "17:00", horasExtra: 0, tipoHE: "—", atividade: "", obs: "" }); sujo(); renderPessoas(); } }, "+ Adicionar pessoa")));
-  };
-  renderPessoas();
-
-  // 2. PEÇAS DO DIA, uma a uma (montagem-pecas.js)
-  const box2 = h("div");
-  const redesenhar = () => { const y = scrollY; mtRdoDesenhar(); scrollTo(0, y); };
-  const renderPecas = () => box2.replaceChildren(sec(2, "PEÇAS DO DIA: RECEBIMENTO, MONTAGEM, SOLIDARIZAÇÃO E ACABAMENTO", mpSecaoPecas(r, ro, cat, sujo, redesenhar),
-    ro ? null : h("button", { type: "button", className: "sec", onclick: () => mpEscolher(r, cat, () => { sujo(); redesenhar(); }) }, "+ Lançar peças")));
-  renderPecas();
-
-  // 3. EQUIPAMENTOS EM CAMPO
-  const frotaDia = (r.auto && r.auto.frotaDia) || [];
-  const bannerFrota = frotaDia.length && !ro ? h("div", { className: "mtbanner" },
-    h("b", {}, `Logística: ${frotaDia.length} equipamento(s) apontado(s) para ${r.obra} hoje`),
-    h("button", { type: "button", className: "sec", onclick: () => { const n = mtImportarFrota(r); mtRdoSujo = mtRdoSujo || n > 0; mtRdoDesenhar(); aviso(n ? `${n} equipamento(s) importado(s).` : "Todos já vinculados."); } }, "+ Importar da Logística")) : null;
-
-  const box3 = h("div");
-  const renderEquip = () => {
-    const corpo = [...(bannerFrota ? [bannerFrota] : [])];
-    if (ro) {
-      corpo.push(...(r.equipamentos.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" },
-        h("thead", {}, h("tr", {}, ...["Equipamento / Placa", "Origem", "Operador", "Início", "Fim", "H. Trab.", "H. Parada", "Status", "Obs."].map(t => h("th", {}, t)))),
-        h("tbody", {}, ...r.equipamentos.map(e => h("tr", {}, td(e.nome, "Equipamento"), td(e.origem, "Origem"), td(e.operador, "Operador"), td(e.inicio, "Início"), td(e.fim, "Fim"), td(e.horasTrab, "H. Trab."), td(e.horasParadas, "H. Parada"), td(e.status, "Status"), td(e.obs, "Obs."))))))] : [h("p", { className: "dica" }, "Nenhum equipamento registrado.")]));
-    } else {
-      const tab = h("table", { className: "lgreltab" },
-        h("thead", {}, h("tr", {}, ...["Equipamento / Placa", "Origem", "Operador", "Início", "Fim", "H. Trab.", "H. Parada", "Status", "Obs."].map(t => h("th", {}, t)), h("th", {}))),
-        h("tbody", {}, ...r.equipamentos.map((e, i) => h("tr", {},
-          td(inp(e, "nome", { list: "mt_veic_dl", placeholder: "Guindaste, Munck, PTA..." }, (el, obj) => {
-            const v = (mtCtx?.veiculos || []).find(x => x.NOME.toUpperCase() === el.value.trim().toUpperCase());
-            obj.veiculoId = v ? v.ID : "";
-          }), "Equipamento / Placa"),
-          td(sel(e, "origem", MT_ORIG_EQ), "Origem"),
-          td(inp(e, "operador", { list: "mt_pes_dl" }), "Operador"),
-          td(inp(e, "inicio", { type: "time" }), "Início"),
-          td(inp(e, "fim", { type: "time" }), "Fim"),
-          td(inp(e, "horasTrab", { type: "number", min: 0, max: 24, step: 0.5 }), "H. Trab."),
-          td(inp(e, "horasParadas", { type: "number", min: 0, max: 24, step: 0.5 }), "H. Parada"),
-          td(sel(e, "status", MT_ST_EQ), "Status"),
-          td(inp(e, "obs"), "Obs."),
-          h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover", onclick: () => { r.equipamentos.splice(i, 1); sujo(); renderEquip(); } }, "×"))))));
-      corpo.push(...(r.equipamentos.length ? [h("div", { className: "rolagem" }, tab)] : [h("p", { className: "dica" }, "Registre guindastes, caminhões munck, plataformas, geradores ou veículos de apoio.")]));
-    }
-    box3.replaceChildren(sec(3, "EQUIPAMENTOS EM CAMPO", corpo, ro ? null : h("button", { type: "button", className: "sec", onclick: () => { r.equipamentos.push({ veiculoId: "", nome: "", origem: "Frota Própria", operador: "", inicio: "07:00", fim: "17:00", horasTrab: 0, horasParadas: 0, status: "Operando", obs: "" }); sujo(); renderEquip(); } }, "+ Adicionar equipamento")));
-  };
-  renderEquip();
-
-  const editSimples = (n, tit, sub, cols, lista, novo, comFotos) => {
-    const box = h("div");
-    const linhaFotos = (it, nc) => h("tr", { className: "ocfrow" }, h("td", { colSpan: nc }, mtOcFotos(r, it, ro)));
-    const render = () => {
-      const corpo = [...(sub ? [h("p", { className: "dica" }, sub)] : [])];
-      if (ro) corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)))),
-        h("tbody", {}, ...lista.flatMap(it => [h("tr", {}, ...cols.map(c => td(c.calc ? c.calc(it) : c.ro ? c.ro(it) : c.tipo === "date" && it[c.k] ? br(it[c.k]) : it[c.k] || "", c.t))), ...(comFotos ? [linhaFotos(it, cols.length)] : [])]))))] : [h("p", { className: "dica" }, "Nenhum registro.")]));
-      else {
-        const tab = h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)), h("th", {}))),
-          h("tbody", {}, ...lista.flatMap((it, i) => { const calcs = new Map(cols.filter(c => c.calc).map(c => [c, h("b", {}, c.calc(it))])), conta = () => calcs.forEach((el, c) => { el.textContent = c.calc(it); });
-            return [h("tr", {}, ...cols.map(c => td(c.calc ? calcs.get(c) : c.el ? c.el(it, conta) : c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo, ...(c.step ? { step: c.step, min: 0 } : {}) } : {}, conta), c.t)),
-            h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover", onclick: () => { lista.splice(i, 1); sujo(); render(); } }, "×"))), ...(comFotos ? [linhaFotos(it, cols.length + 1)] : [])]; })));
-        corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, tab)] : [h("p", { className: "dica" }, "Nenhum registro.")]));
-      }
-      box.replaceChildren(sec(n, tit, corpo, ro ? null : h("button", { type: "button", className: "sec", disabled: lista.length >= 50, onclick: () => { lista.push(novo()); sujo(); render(); } }, "+ Adicionar linha")));
-    };
-    render(); return box;
-  };
-
-  const s4 = editSimples(4, "ATIVIDADES EXECUTADAS NO DIA", "", [
-    { t: "Frente / Eixo", k: "frente" },
-    { t: "Descrição do serviço executado", k: "descricao" },
-    { t: "Responsável", k: "responsavel" },
-    { t: "Status", k: "status", ops: ["C", "A", "P"] },
-  ], r.atividades, () => ({ frente: "", descricao: "", responsavel: "", status: "C" }));
-
-  // pessoas paradas: escolhidas da equipe do dia (seção 1); o homem-hora é o tempo parado × quantas foram marcadas
-  const nomesParada = o => (Array.isArray(o.pessoasNomes) ? o.pessoasNomes : []);
-  const pessoasParada = (o, conta) => {
-    const b = h("button", { type: "button", className: "sec", "aria-label": "Escolher as pessoas paradas" });
-    const rotulo = () => { const n = nomesParada(o).length; b.textContent = n ? n + " pessoa(s)" : Array.isArray(o.pessoasNomes) ? "Escolher" : (o.pessoasParadas ?? r.pessoas.length) + " (escolher)"; };
-    b.onclick = () => {
-      const equipe = [...new Set([...r.pessoas.map(p => String(p.nome || "").trim()).filter(Boolean), ...nomesParada(o)])];
-      if (!equipe.length) return aviso("Lance primeiro a equipe do dia (seção 1) para escolher quem ficou parado.", true);
-      const caixas = equipe.map(nm => h("input", { type: "checkbox", checked: nomesParada(o).includes(nm), value: nm }));
-      const todos = h("button", { type: "button", className: "sec", onclick: () => { const marcar = caixas.some(c => !c.checked); caixas.forEach(c => (c.checked = marcar)); } }, "Marcar / desmarcar todos");
-      const ok = h("button", { type: "button", onclick: () => { o.pessoasNomes = caixas.filter(c => c.checked).map(c => c.value); dlg.close(); rotulo(); conta(); sujo(); } }, "OK");
-      const dlg = h("dialog", { className: "pergunta", onclose: () => dlg.remove() }, h("b", {}, "Quem ficou parado?"),
-        h("div", { className: "mtparpes" }, ...caixas.map((c, i) => h("label", { className: "chk" }, c, " " + equipe[i]))),
-        h("div", { className: "barra" }, ok, todos, h("button", { type: "button", className: "sec", onclick: () => dlg.close() }, "Cancelar")));
-      document.body.append(dlg); dlg.showModal();
-    };
-    rotulo(); return b;
-  };
-  const s5 = editSimples(5, "OCORRÊNCIAS, CHUVA E IMPEDIMENTOS (COM FOTOS)", "Em cada parada escolha o motivo, a responsabilidade, o horário de início e fim e quem ficou parado: o tempo parado e o homem-hora saem sozinhos e entram no acumulado da obra. Anexe fotos depois de salvar.", [
-    { t: "Motivo da parada", k: "tipo", ops: MT_TIPOS_OC },
-    { t: "Descrição", k: "descricao" },
-    { t: "Responsabilidade", k: "responsavel", ops: MP_RESP },
-    { t: "Início", k: "inicio", tipo: "time" },
-    { t: "Fim", k: "fim", tipo: "time" },
-    { t: "Pessoas paradas", el: pessoasParada, ro: o => nomesParada(o).length ? nomesParada(o).join(", ") : String(o.pessoasParadas ?? "") },
-    { t: "Tempo parado", calc: o => mpNum(mpAcertarParada(o).impactoHoras) + " h" },
-    { t: "Homem-hora", calc: o => mpNum(mpHH(mpAcertarParada(o), r.pessoas.length)) },
-    { t: "Ação tomada / apoio", k: "acao" },
-  ], r.ocorrencias, () => ({ id: lgOcId(), tipo: "Outros", descricao: "", responsavel: "—", acao: "", inicio: "", fim: "", pessoasNomes: [], impactoHoras: 0, pessoasParadas: 0 }), true);
-
-  const s6 = editSimples(6, "PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA", "", [
-    { t: "Atividade / programação", k: "atividade" },
-    { t: "Responsável", k: "responsavel" },
-    { t: "Prazo", k: "prazo", tipo: "date" },
-    { t: "Prioridade", k: "prioridade", ops: RDA_PRIORIDADES },
-  ], r.pendencias, () => ({ atividade: "", responsavel: "", prazo: "", prioridade: "média" }));
-
-  const resCards = h("div", { className: "cards", id: "mtrdo_res" });
-  const s7 = sec(7, "RESUMO DO RDO E OBSERVAÇÕES", [
-    resCards,
-    h("div", { className: "lgcampos" },
-      h("label", { className: "cheio" }, "Observações gerais da montagem", inp(r, "observacoesGerais", { maxLength: 500 }))),
-    h("div", { className: "cheio" }, h("b", {}, "Registros fotográficos: "), chk(r.fotos, "enviados", "Enviados ao grupo"), chk(r.fotos, "naoSeAplica", "Não se aplica"), chk(r.fotos, "pendentes", "Pendentes")),
-  ]);
-
-  // 8. assinatura do cliente na tela (assinatura.js). Assinar já salva o RDO: o cliente assina o que está na tela.
-  const ac = (r.assinaturaCliente ||= {});
-  if (!ac.nome && r.fiscalizacaoCliente) ac.nome = r.fiscalizacaoCliente; // RDO antigo: só tinha o nome
-  const res = mtRdoResumo(r);
-  const s8 = sec(8, "FOTOS DO DIA (ATÉ " + MF_MAX + ")", [mfSecao(r, ro, x => mtRdoD === x)]);
-  const s9 = sec(9, "ASSINATURA DO CLIENTE", [h("p", { className: "dica" }, "O responsável do cliente confere o RDO (botão Visualizar) e assina com o dedo na tela. Se o RDO mudar depois, a assinatura é apagada e ele assina de novo."),
-    asBloco(ac, { ro, mudou: sujo, resumo: `Confirmo o RDO da Montagem de ${r.obra}, ${br(r.data)}: ${res.pessoas} pessoa(s), ${res.pecas} peça(s) montada(s), ${mpNum(res.paradas)} h paradas.`,
-      assinar: img => { Object.assign(ac, { img, em: new Date().toISOString() }); r.asNova = true; mtRdoSalvar(); },
-      apagar: () => { delete ac.img; delete ac.em; sujo(); mtRdoDesenhar(); aviso("Assinatura apagada. Salve o RDO ou peça para o cliente assinar de novo.", true); } })]);
-
-  $("#mtrdo_corpo").replaceChildren(cab, box1, box2, box3, s4, s5, s6, s7, s8, s9);
-  mtRdoAtualizaResumo();
-}
 $("#mtrdo_data").onchange = () => mtRdoMudar($("#mtrdo_data").value, $("#mtrdo_obra").value);
 $("#mtrdo_obra").onchange = () => mtRdoMudar($("#mtrdo_data").value, $("#mtrdo_obra").value);
 $("#mtrdo_ant").onclick = () => mtRdoMudar(lgSomaDia(mtRdoDia || $("#mtrdo_data").value || hoje, -1), $("#mtrdo_obra").value);
 $("#mtrdo_prox").onclick = () => mtRdoMudar(lgSomaDia(mtRdoDia || $("#mtrdo_data").value || hoje, 1), $("#mtrdo_obra").value);
 $("#mtrdo_hoje").onclick = () => mtRdoMudar(hoje, $("#mtrdo_obra").value);
 $("#mtrdo_atu").onclick = async () => { if (mtRdoSujo && !(await confirmar("Recarregar descarta alterações não salvas deste RDO. Continuar?"))) return; mtRdoSujo = false; mtRdoCarregar($("#mtrdo_data").value || hoje, $("#mtrdo_obra").value); };
-$("#mtrdo_salvar").onclick = () => mtRdoSalvar();
+addEventListener("popstate", rdoVoltar);
+rdoLargo.addEventListener("change", () => { if (!$("#mtrdo").hidden) mtRdoDesenhar(); });
+// true se gravou (ou guardou no aparelho, sem internet)
 async function mtRdoSalvar() {
-  const r = mtRdoD; if (!r) return;
-  if (mtSoConsulta(r.obra)) return aviso("Esta obra não tem montagem no contrato: o RDO é só para consulta.", true);
-  const horaRuim = (r.ocorrencias || []).findIndex(o => (o.inicio || o.fim) && mpHorasEntre(o.inicio, o.fim) == null);
-  if (horaRuim >= 0) return aviso(`Parada ${horaRuim + 1} (seção 5): preencha início e fim, com o fim depois do início.`, true);
-  (r.ocorrencias || []).forEach(mpAcertarParada);
-  const semMotivo = mpFaltaMotivo(r);
-  if (semMotivo.length) { if (r.asNova) { delete r.assinaturaCliente.img; delete r.asNova; mtRdoDesenhar(); } return aviso(`Diga o motivo da reprovação ou devolução de ${semMotivo.map(mpRot).join(", ")} antes de salvar.`, true); }
+  const r = mtRdoD; if (!r) return false;
   const ac = r.assinaturaCliente || {};
+  const recusa = t => { if (r.asNova) { delete ac.img; delete ac.em; delete r.asNova; } mtRdoDesenhar(); aviso(t, true); rdoAvisa(t); return false; };
+  if (mtSoConsulta(r.obra)) return recusa("Esta obra não tem montagem no contrato: o RDO é só para consulta.");
+  const horaRuim = r.ocorrencias.findIndex(o => (o.inicio || o.fim) && !mpAberta(o) && mpMinEntre(o.inicio, o.fim) == null);
+  if (horaRuim >= 0) return recusa(`Paradas: confira o horário da ${horaRuim + 1}ª. A volta precisa ser depois da parada.`);
+  if (r.asNova && r.ocorrencias.some(mpAberta)) return recusa("Falta a hora da volta de uma parada. Preencha antes de assinar.");
+  const semMotivo = mpFaltaMotivo(r);
+  if (semMotivo.length) return recusa(`Diga o motivo da reprovação ou devolução de ${semMotivo.map(mpRot).join(", ")} antes de salvar.`);
   if (ac.img && !r.asNova && mtRdoSujo) { // mudou depois de assinado: a assinatura não vale mais
-    if (!(await confirmar(`${ac.nome} já assinou este RDO. Salvar a mudança apaga a assinatura, e ele precisa assinar de novo. Salvar?`))) return;
+    if (!(await confirmar(`${ac.nome} já assinou este RDO. Salvar a mudança apaga a assinatura, e ele precisa assinar de novo. Salvar?`))) return false;
     delete ac.img; delete ac.em;
   }
+  r.ocorrencias.forEach(mpAcertarParada); rdoAcertarMaquinas(r);
   aviso("Salvando RDO...");
+  let salvou = false;
   try {
     const m = await api("salvarMontagemRDO", r.data, r.obra, {
       id: r.id, frente: r.frente, empresa: r.empresa, responsavel: r.responsavel,
       climaManha: r.climaManha, climaTarde: r.climaTarde, horarioPadrao: r.horarioPadrao, status: r.status,
-      pessoas: r.pessoas, pecas: r.pecas, equipamentos: r.equipamentos, atividades: r.atividades,
+      pessoas: r.pessoas, pecas: r.pecas, equipamentos: r.equipamentos.map(({ _digitada, ...e }) => e), atividades: r.atividades,
       ocorrencias: r.ocorrencias, pendencias: r.pendencias, fotos: r.fotos,
-      observacoesGerais: r.observacoesGerais, fiscalizacaoCliente: ac.nome || r.fiscalizacaoCliente, assinaturaCliente: ac,
+      observacoesGerais: r.observacoesGerais, semParada: !!r.semParada, fiscalizacaoCliente: ac.nome || r.fiscalizacaoCliente, assinaturaCliente: ac,
     });
     Object.assign(r, {
       pessoas: m.pessoas, pecas: m.pecas, equipamentos: m.equipamentos, atividades: m.atividades,
-      ocorrencias: m.ocorrencias, pendencias: m.pendencias, fotosOcorrencias: m.fotosOcorrencias || {},
+      ocorrencias: m.ocorrencias, pendencias: m.pendencias, fotosOcorrencias: offUltimoGuardado ? r.fotosOcorrencias : m.fotosOcorrencias || {}, // na fila do aparelho as fotos não voltam na resposta
       salvas: new Set(m.ocorrencias.map(o => o.id)), existe: true, assinaturaCliente: m.assinaturaCliente || {},
     });
-    mtRdoSujo = false; mtRdoDesenhar(); aviso(offTexto(r.asNova ? `RDO assinado por ${ac.nome} e salvo.` : `RDO de montagem (${r.obra} · ${br(r.data)}) salvo.`));
-  } catch (e) { if (r.asNova) { delete ac.img; delete ac.em; mtRdoDesenhar(); } } // api() já avisou; sem salvar, a assinatura não vale
+    salvou = true;
+    if (mtRdoD === r) { mtRdoSujo = false; rdoPreparar(r); rdoSalvoEm = rdoAgora(); mtRdoDesenhar(); }
+    const t = offTexto(r.asNova ? `RDO assinado por ${ac.nome} e salvo.` : `RDO de montagem (${r.obra} · ${br(r.data)}) salvo.`);
+    aviso(t); rdoAvisa(t);
+  } catch (e) { // api() já avisou; sem salvar, a assinatura não vale
+    if (r.asNova) { delete ac.img; delete ac.em; }
+    mtRdoSujo = true; mtRdoDesenhar(); rdoAvisa(($("#msg").textContent || "Não salvou.") + " Nada foi perdido: tente de novo.");
+  }
   delete r.asNova;
+  return salvou;
 }
-$("#mtrdo_copia").onclick = async () => {
+async function mtRdoCopiar() {
   const r = mtRdoD; if (!r) return;
   try {
     const a = await api("getMontagemRDO", lgSomaDia(r.data, -1), r.obra);
-    if (!a.existe) return aviso("Não há RDO salvo no dia anterior para esta obra.", true);
+    if (mtRdoD !== r) return;
+    if (!a.existe) { aviso("Não há RDO salvo no dia anterior para esta obra.", true); return rdoAvisa("Não há RDO salvo no dia anterior para esta obra."); }
     if ((r.pessoas.length || r.equipamentos.length || r.pendencias.length) && !(await confirmar("Substituir cabeçalho, equipe, equipamentos e pendências pelos do dia anterior?"))) return;
-    Object.assign(r, {
+    rdoComDesfazer("Copiado do dia anterior, sem hora extra nem hora parada.", () => Object.assign(r, {
       empresa: a.empresa || r.empresa, frente: a.frente || r.frente, responsavel: a.responsavel || r.responsavel, horarioPadrao: a.horarioPadrao || r.horarioPadrao,
-      pessoas: (a.pessoas || []).map(p => ({ ...p, horasExtra: 0 })), equipamentos: a.equipamentos || [], pendencias: a.pendencias || [],
-    });
-    mtRdoSujo = true; mtRdoDesenhar(); aviso("Copiado do dia anterior (H.E. zeradas para novo dia). Revise e salve.");
-  } catch (e) { /* api() já avisou */ }
-};
-$("#mtrdo_prev").onclick = async () => { if (mtRdoD) abrirPrevDoc(await htmlMontagemRDOFolha(mtRdoD, MODCOR.montagem[0]), () => $("#mtrdo_imp").onclick(), "RDO da Montagem · pré-visualização"); };
-$("#mtrdo_imp").onclick = () => { // a janela abre já (o navegador bloqueia pop-up depois de uma espera) e recebe o RDO medido
+      pessoas: (a.pessoas || []).map(p => ({ ...p, horasExtra: 0, tipoHE: "—" })), equipamentos: (a.equipamentos || []).map(e => ({ ...e, horasParadas: 0 })), pendencias: a.pendencias || [],
+    }));
+  } catch (e) { rdoAvisa($("#msg").textContent || "Não deu para buscar o dia anterior."); }
+}
+async function mtRdoVer() { if (mtRdoD) abrirPrevDoc(await htmlMontagemRDOFolha(mtRdoD, MODCOR.montagem[0]), mtRdoImprimir, "RDO da Montagem · pré-visualização"); }
+function mtRdoImprimir() { // a janela abre já (o navegador bloqueia pop-up depois de uma espera) e recebe o RDO medido
   if (!mtRdoD) return;
   const w = window.open("", "_blank");
-  if (!w) return aviso("O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo.", true);
+  if (!w) { rdoAvisa("O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo."); return aviso("O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo.", true); }
   htmlMontagemRDOFolha(mtRdoD, MODCOR.montagem[0]).then(html => { w.document.open(); w.document.write(html); w.document.close(); }, () => w.close());
-};
+}
 
 // -- 2. PEÇAS DA OBRA --
 async function mtPecasCarregar() {
@@ -8037,19 +7835,22 @@ async function mtHeCarregar() {
 }
 function mtHeDesenhar() {
   const d = mtHeDados; if (!d) return;
-  const f = v => String(Math.round((Number(v) || 0) * 100) / 100).replace(".", ",");
+  const f = v => mpTempo(mpMin(v)); // "1h30"
   const c = (n, rot) => h("div", { className: "card" }, h("b", {}, String(n)), h("small", {}, rot));
   const totHE = d.pessoas.reduce((s, p) => s + (Number(p.horasExtraTotal) || 0), 0);
   const totSemRdo = d.pessoas.reduce((s, p) => s + (Number(p.diasExternoSemRdo) || 0), 0);
   const totHT = d.equipamentos.reduce((s, e) => s + (Number(e.horasTrab) || 0), 0);
   const totPc = d.pecas.reduce((s, p) => s + (Number(p.qtd) || 0), 0);
   const par = d.paradas || [], grupos = mtParadasGrupos(par);
-  $("#mthe_cards").replaceChildren(c(d.totalRdos, "RDOs no período"), c(d.pessoas.length, "Colaboradores"), c(f(totHE) + " h", "Total H.E."), c(f(totHT) + " h", "Equipamentos"), c(totPc, "Peças montadas"), c(totSemRdo, "Diárias Ext. s/ RDO"),
-    c(f(par.reduce((s, x) => s + x.horas, 0)) + " h", "Horas paradas"), c(f(par.reduce((s, x) => s + x.hh, 0)), "Homem-hora parado"));
+  $("#mthe_cards").replaceChildren(c(d.totalRdos, "RDOs no período"), c(d.pessoas.length, "Colaboradores"), c(f(totHE), "Total H.E."), c(f(totHT), "Equipamentos"), c(totPc, "Peças montadas"), c(totSemRdo, "Diárias Ext. s/ RDO"),
+    c(f(par.reduce((s, x) => s + x.horas, 0)), "Horas paradas"), c(f(par.reduce((s, x) => s + x.hh, 0)), "Homem-hora parado"));
   const cli = par.filter(x => x.responsavel === "Cliente");
-  $("#mthe_parinfo").textContent = cli.length ? `Por responsabilidade do cliente: ${f(cli.reduce((s, x) => s + x.horas, 0))} h paradas e ${f(cli.reduce((s, x) => s + x.hh, 0))} homem-hora. Veja a sugestão de pleito em Medições e pleitos.` : "Nenhuma hora parada por responsabilidade do cliente no período.";
+  $("#mthe_parinfo").textContent = cli.length ? `Por responsabilidade do cliente: ${f(cli.reduce((s, x) => s + x.horas, 0))} paradas e ${f(cli.reduce((s, x) => s + x.hh, 0))} de homem-hora. Veja a sugestão de pleito em Medições e pleitos.` : "Nenhuma hora parada por responsabilidade do cliente no período.";
   $("#mthe_parcorpo").replaceChildren(...(grupos.length ? grupos.map(g => h("tr", {}, h("td", {}, g.obra), h("td", {}, g.responsavel), h("td", {}, g.tipo), h("td", {}, String(g.n)), h("td", {}, String(g.dias.size)), h("td", {}, f(g.horas)), h("td", {}, h("b", {}, f(g.hh)))))
     : [h("tr", {}, h("td", { colSpan: 7, className: "kvazio" }, "Sem horas paradas no período."))]));
+  const quem = d.paradasQuem || [];
+  $("#mthe_quemcorpo").replaceChildren(...(quem.length ? quem.map(x => h("tr", {}, h("td", {}, x.obra), h("td", {}, x.responsavel), h("td", {}, x.tipo), h("td", {}, x.nome), h("td", {}, String(x.qtd)), h("td", {}, h("b", {}, f(x.horas)), h("small", { style: "color:#52606d" }, " " + mpDec(mpMin(x.horas))))))
+    : [h("tr", {}, h("td", { colSpan: 6, className: "kvazio" }, "Sem horas paradas no período."))]));
   $("#mthe_info").textContent = totSemRdo ? `Atenção: ${totSemRdo} diária(s) marcadas como "OBRA EXTERNA" no Apontamento ainda não possuem vínculo em RDO de Montagem no período.` : "Todas as diárias externas do período estão conciliadas com os RDOs.";
   $("#mthe_pescorpo").replaceChildren(...(d.pessoas.length ? d.pessoas.map(p => h("tr", {},
     h("td", {}, p.nome), h("td", {}, p.funcao || "—"), h("td", {}, p.equipe || "—"), h("td", {}, String(p.diasRdo)),
@@ -8077,6 +7878,8 @@ $("#mthe_xlsx").onclick = () => {
       linhas: mtHeDados.pecas.map(p => ({ OBRA: p.obra, PEÇA: p.nomePeca, ETAPA: p.etapa, QTD: p.qtd, "VOL. TOTAL m³": f(p.volTotal) })) }),
     tabelaXlsx("Horas paradas", { cabecalho: ["DATA", "OBRA", "RESPONSABILIDADE", "TIPO", "DESCRIÇÃO", "HORAS PARADAS", "PESSOAS", "HOMEM-HORA"],
       linhas: (mtHeDados.paradas || []).map(x => ({ DATA: br(x.data), OBRA: x.obra, RESPONSABILIDADE: x.responsavel, TIPO: x.tipo, "DESCRIÇÃO": x.descricao, "HORAS PARADAS": f(x.horas), PESSOAS: x.pessoas, "HOMEM-HORA": f(x.hh) })) }),
+    tabelaXlsx("Paradas por função", { cabecalho: ["OBRA", "RESPONSABILIDADE", "TIPO", "FUNÇÃO / MÁQUINA", "QTD.", "HORAS PARADAS", "HORAS (DECIMAL)"],
+      linhas: (mtHeDados.paradasQuem || []).map(x => ({ OBRA: x.obra, RESPONSABILIDADE: x.responsavel, TIPO: x.tipo, "FUNÇÃO / MÁQUINA": x.nome, "QTD.": x.qtd, "HORAS PARADAS": mpTempo(mpMin(x.horas)), "HORAS (DECIMAL)": f(x.horas) })) }),
   ], `Montagem_Apropriacao_${$("#mthe_de").value}_a_${$("#mthe_ate").value}.xlsx`);
 };
 $("#mthe_png").onclick = () => {

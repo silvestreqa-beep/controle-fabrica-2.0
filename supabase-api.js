@@ -2479,6 +2479,7 @@
         pendencias: Array.isArray(dd.pendencias) ? dd.pendencias : [],
         fotos: dd.fotos || { enviados: false, naoSeAplica: false, pendentes: false },
         observacoesGerais: dd.observacoesGerais || "",
+        semParada: !!dd.semParada, // respondeu "Não parou" no RDO
         fiscalizacaoCliente: dd.fiscalizacaoCliente || "",
         assinaturaCliente: dd.assinaturaCliente || {},
         fotosOcorrencias,
@@ -2501,7 +2502,7 @@
         horaInicio: txt(p.horaInicio) || "",
         horaFim: txt(p.horaFim) || "",
         horasExtra: Number(p.horasExtra) || 0,
-        tipoHE: txt(p.tipoHE) || "—",
+        tipoHE: Number(p.horasExtra) > 0 && (txt(p.tipoHE) || "—") === "—" ? "50%" : txt(p.tipoHE) || "—", // hora extra sem tipo = 50%
         atividade: txt(p.atividade) || "",
         obs: txt(p.obs) || "",
       }));
@@ -2541,6 +2542,7 @@
       const ac = body.assinaturaCliente || {};
       const assinaturaCliente = { nome: txt(ac.nome) || "", cpf: asDigitos(ac.cpf).slice(0, 11), funcao: txt(ac.funcao) || "" };
       if (ac.img) {
+        if (ocorrencias.some(mpAberta)) throw new Error("Há uma parada sem o horário de fim. Informe o fim antes de o cliente assinar.");
         if (!asImgOk(ac.img) || asFalta(assinaturaCliente) || isNaN(Date.parse(ac.em))) throw new Error("Assinatura do cliente inválida: confira nome, CPF e função e assine de novo.");
         Object.assign(assinaturaCliente, { img: ac.img, em: new Date(ac.em).toISOString() });
       }
@@ -2548,6 +2550,7 @@
         pessoas, pecas, equipamentos, atividades, ocorrencias, pendencias,
         fotos: body.fotos || {},
         observacoesGerais: txt(body.observacoesGerais) || "",
+        semParada: !!body.semParada && !ocorrencias.length,
         fiscalizacaoCliente: txt(body.fiscalizacaoCliente) || "",
         assinaturaCliente,
       };
@@ -2636,8 +2639,7 @@
           const x = getPes(p.nome);
           x.funcao = x.funcao || p.funcao || "";
           x.equipe = x.equipe || p.equipe || "";
-          x.diasRdo++;
-          x.obras.add(r.obra);
+          if (!mpFaltou(p)) { x.diasRdo++; x.obras.add(r.obra); } // quem faltou não conta como dia trabalhado
           const he = Number(p.horasExtra) || 0;
           x.horasExtraTotal += he;
           if (/100/.test(p.tipoHE || "")) x.he100 += he;
@@ -2676,7 +2678,7 @@
         pessoas: [...pesMap.values()].map(p => ({ ...p, obras: [...p.obras].sort().join(", ") })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
         equipamentos: [...eqpMap.values()].sort((a, b) => a.obra.localeCompare(b.obra) || a.nome.localeCompare(b.nome)),
         pecas: [...pecMap.values()].sort((a, b) => a.obra.localeCompare(b.obra) || a.nomePeca.localeCompare(b.nomePeca)),
-        paradas: mpParadas(rdos),
+        paradas: mpParadas(rdos), paradasQuem: mpParadasQuem(rdos),
         totalRdos: rdos.length,
       };
     }

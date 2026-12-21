@@ -72,15 +72,17 @@ function htmlMontagemRDO(d, cor, zoom = 1) {
     : `<p class="vz">${vazio}</p>`);
   const S = (n, tit, corpo) => `<div class="sc"><h2>${n} · ${tit}</h2>${corpo}</div>`;
 
-  const pes = L("pessoas").map(p => [p.nome, p.funcao, `${p.horaInicio || ""}–${p.horaFim || ""}`, p.horasExtra ? `${p.horasExtra}h ${p.tipoHE && p.tipoHE !== "—" ? p.tipoHE : ""}` : "—", p.atividade]);
+  const ap = mpApropriar(d), idOc = (o, i) => ap.item[o.id || "#" + i];
+  const pes = L("pessoas").map(p => [p.nome, p.funcao, mpFaltou(p) ? "Não trabalhou" : `${p.horaInicio || ""}–${p.horaFim || ""}`, p.horasExtra ? `${mpTempo(mpMin(p.horasExtra))} ${p.tipoHE && p.tipoHE !== "—" ? p.tipoHE : ""}` : "—", p.atividade]);
   const pec = miPecasAgrupadas(L("pecas"));
   const noDia = MP_MARCAS.map(m => [m, L("pecas").filter(p => p.marcas && p.marcas.includes(m)).length]).filter(x => x[1]);
-  const eqp = L("equipamentos").map(e => [e.nome, e.operador, `${e.inicio || ""}–${e.fim || ""}`, `${mpNum(e.horasTrab)}/${mpNum(e.horasParadas)}`, e.status]);
+  const eqp = L("equipamentos").map(e => [e.nome, e.operador, `${e.inicio || ""}–${e.fim || ""}`, `${mpTempo(mpMin(e.horasTrab))} / ${mpTempo(mpMin(e.horasParadas))}`, e.status]);
   const ats = L("atividades").map(a => [a.frente, a.descricao, a.responsavel, a.status]);
   const fOc = id => ((d.fotosOcorrencias || {})[id] || []).filter(x => x && _RDA_JPG.test(x.foto));
-  const ocs = L("ocorrencias").map(o => [o.tipo, [o.descricao, o.acao ? "Ação: " + o.acao : ""].filter(Boolean).join(" · ") + (fOc(o.id).length ? ` (${fOc(o.id).length} foto(s) no anexo)` : ""),
+  const ocs = L("ocorrencias").map((o, i) => [o.tipo, [o.descricao, o.acao ? "Ação: " + o.acao : ""].filter(Boolean).join(" · ") + (fOc(o.id).length ? ` (${fOc(o.id).length} foto(s) no anexo)` : ""),
     o.responsavel && o.responsavel !== "—" ? o.responsavel : "", o.inicio || o.fim ? `${o.inicio || ""}–${o.fim || ""}` : "",
-    Array.isArray(o.pessoasNomes) && o.pessoasNomes.length ? o.pessoasNomes.join(", ") : mpNum(o.pessoasParadas ?? L("pessoas").length), mpNum(o.impactoHoras), mpNum(mpHH(o, L("pessoas").length))]);
+    Array.isArray(o.pessoasNomes) && o.pessoasNomes.length ? o.pessoasNomes.join(", ") : mpNum(o.pessoasParadas ?? L("pessoas").length), mpTempo(idOc(o, i).par), mpTempo(idOc(o, i).hh)]);
+  const quem = ap.quem.map(q => [q.resp === "—" ? "Não informado" : q.resp, (q.tipo === "m" ? "Máquina: " : "") + q.nome, String(q.ids.length), mpTempo(q.min), mpDec(q.min)]);
   const pen = L("pendencias").map(p => [p.atividade, p.responsavel, _rfD(p.prazo), p.prioridade]);
 
   const fotosRdo = ((d.fotosOcorrencias || {})[MF_OC] || []).map(x => x && x.foto).filter(mfOk).slice(0, MF_MAX);
@@ -95,7 +97,7 @@ function htmlMontagemRDO(d, cor, zoom = 1) {
 <section class="pg"><div style="zoom:${Number(zoom).toFixed(3)}">${cab("")}
   <div class="meta"><div class="d2"><b>Frente / local:</b> ${E(d.frente)}</div><div><b>Turno:</b> ${E(d.horarioPadrao)}</div><div><b>Clima (M/T):</b> ${E([d.climaManha, d.climaTarde].filter(Boolean).join(" / "))}</div>
     <div class="d2"><b>Responsável pela montagem:</b> ${E(d.responsavel)}</div><div class="d2"><b>Situação do RDO:</b> ${E(d.status)}</div></div>
-  <div class="res">${[[r.pessoas, "Equipe"], [mpNum(r.he) + "h", "Hora extra"], [r.pecas, "Peças montadas"], [fmtM3(r.volume, 2), "Volume m³"], [r.equip, "Equipamentos"], [r.ocor, "Ocorrências"], [mpNum(r.paradas) + "h", "Horas paradas"], [mpNum(r.hh), "Homem-hora parado"]]
+  <div class="res">${[[r.pessoas, "Equipe"], [mpTempo(mpMin(r.he)), "Hora extra"], [r.pecas, "Peças montadas"], [fmtM3(r.volume, 2), "Volume m³"], [r.equip, "Equipamentos"], [r.ocor, "Ocorrências"], [mpTempo(ap.par), "Horas paradas"], [mpTempo(ap.hh), "Homem-hora parado"]]
     .map(([v, t]) => `<div><b>${E(v)}</b><small>${t}</small></div>`).join("")}</div>
   ${S(1, "Equipe em campo e hora extra", tab(["Colaborador", "Função", "Horário", "H.E.", "Atividade"], [28, 16, 12, 9, 0], pes, "Nenhum colaborador lançado."))}
   <div class="gr">
@@ -103,7 +105,7 @@ function htmlMontagemRDO(d, cor, zoom = 1) {
     ${S(3, "Equipamentos em campo", tab(["Equipamento", "Operador", "Horário", "H. trab./par.", "Situação"], [27, 22, 16, 14, 0], eqp, "Nenhum equipamento lançado."))}
   </div>
   ${S(4, "Atividades executadas", tab(["Frente / eixo", "Descrição do serviço", "Responsável", "Status"], [16, 0, 16, 8], ats, "Nenhuma atividade lançada."))}
-  ${S(5, "Ocorrências e impedimentos", tab(["Motivo", "Ocorrência", "Respons.", "Horário", "Pessoas paradas", "H. par.", "H.H."], [14, 0, 9, 9, 20, 6, 6], ocs, "Nenhuma ocorrência."))}
+  ${S(5, "Ocorrências e impedimentos", tab(["Motivo", "Ocorrência", "Respons.", "Horário", "Pessoas paradas", "H. par.", "H.H."], [14, 0, 9, 9, 20, 6, 6], ocs, d.semParada ? "Nada parou neste dia." : "Nenhuma ocorrência.") + (quem.length ? `<p class="leg">Horas paradas por função e máquina (somadas):</p>` + tab(["Responsável", "Função / máquina", "Qtd.", "Horas", "Decimal"], [22, 0, 8, 10, 10], quem, "") : ""))}
   <div class="gr">
     ${S(6, "Pendências e programação", tab(["Atividade", "Responsável", "Prazo", "Prior."], [0, 24, 15, 12], pen, "Nenhuma pendência."))}
     ${S(7, "Observações", `<p class="vz" style="font-style:normal;color:#111">${E(d.observacoesGerais) || "—"}</p><p class="leg">Registro fotográfico: ${box(f.enviados, "enviado ao grupo")}${box(f.naoSeAplica, "não se aplica")}${box(f.pendentes, "pendente")}${fotosRdo.length ? ` · ${fotosRdo.length} foto(s) no anexo` : ""}</p>`)}
