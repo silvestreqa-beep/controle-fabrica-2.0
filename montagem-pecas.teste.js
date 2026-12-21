@@ -1,7 +1,7 @@
 // Confere as contas de montagem-pecas.js: node montagem-pecas.teste.js
 const assert = require("assert");
 global.br = s => s;
-const { mpSituacao, mpContar, mpParadas, mpHH, mpHorasEntre, mpAcertarParada } = require("./montagem-pecas.js");
+const { mpSituacao, mpContar, mpParadas, mpHH, mpHorasEntre, mpAcertarParada, mpTemConteudo } = require("./montagem-pecas.js");
 
 // RDO antigo (3 montadas) + marcas novas por unidade
 const un = mpSituacao(4, [
@@ -44,4 +44,7 @@ const par = mpAcertarParada({ inicio: "07:00", fim: "10:00", pessoasNomes: ["A",
 assert.strictEqual(par.impactoHoras, 3); assert.strictEqual(par.pessoasParadas, 4); assert.strictEqual(mpHH(par, 9), 12);
 const antiga = mpAcertarParada({ impactoHoras: 2, pessoasParadas: 5 }); // RDO antigo, sem horário
 assert.strictEqual(antiga.impactoHoras, 2); assert.strictEqual(antiga.pessoasParadas, 5);
+// parada sem descrição não pode sumir ao salvar; linha em branco sai
+assert.ok(mpTemConteudo({ tipo: "Outros", inicio: "08:00", fim: "09:30", impactoHoras: 1.5 })); assert.ok(mpTemConteudo({ impactoHoras: 2 })); assert.ok(mpTemConteudo({ acao: "x" }));
+assert.ok(!mpTemConteudo({ tipo: "Outros", descricao: "", acao: "", inicio: "", fim: "", pessoasNomes: [], impactoHoras: 0 }));
 console.log("ok");

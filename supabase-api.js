@@ -2523,7 +2523,7 @@
         obs: txt(e.obs) || "",
       }));
       const atividades = (body.atividades || []).filter(a => a.frente || a.descricao);
-      const ocorrencias = (body.ocorrencias || []).filter(o => o.descricao || o.acao);
+      const ocorrencias = (body.ocorrencias || []).filter(mpTemConteudo);
       const pendencias = (body.pendencias || []).filter(p => p.atividade || p.responsavel);
       // assinatura do cliente na tela (assinatura.js): só fica com imagem se nome, CPF e função estiverem certos
       const ac = body.assinaturaCliente || {};

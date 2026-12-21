@@ -57,6 +57,8 @@ function mpAcertarParada(o) {
   if (Array.isArray(o.pessoasNomes)) o.pessoasParadas = o.pessoasNomes.length;
   return o;
 }
+// linha de ocorrência que vale salvar: parada só com horário, horas ou pessoas também conta (a descrição é opcional)
+const mpTemConteudo = o => !!(o.descricao || o.acao || o.inicio || o.fim || Number(o.impactoHoras) > 0 || (o.pessoasNomes || []).length);
 function mpParadas(rdos) {
   return rdos.flatMap(r => {
     const d = r.dados || {}, n = (d.pessoas || []).length;
@@ -212,4 +214,4 @@ function mpVerPeca(e) {
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
 
-if (typeof module !== "undefined") module.exports = { mpSituacao, mpContar, mpParadas, mpHH, mpUid, MP_ETAPAS, mpHorasEntre, mpAcertarParada };
+if (typeof module !== "undefined") module.exports = { mpSituacao, mpContar, mpParadas, mpHH, mpUid, MP_ETAPAS, mpHorasEntre, mpAcertarParada, mpTemConteudo };
