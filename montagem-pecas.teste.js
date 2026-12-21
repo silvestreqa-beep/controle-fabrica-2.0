@@ -1,7 +1,7 @@
 // Confere as contas de montagem-pecas.js: node montagem-pecas.teste.js
 const assert = require("assert");
 global.br = s => s;
-const { mpSituacao, mpContar, mpParadas, mpHH, mpApropriar, mpParadasQuem, mpMinEntre, mpTempo, mpAberta, mpFaltou, mpHorasEntre, mpAcertarParada, mpTemConteudo } = require("./montagem-pecas.js");
+const { mpSituacao, mpContar, mpParadas, mpHH, mpHorasMaquina, mpApropriar, mpParadasQuem, mpMinEntre, mpTempo, mpAberta, mpFaltou, mpHorasEntre, mpAcertarParada, mpTemConteudo } = require("./montagem-pecas.js");
 
 // RDO antigo (3 montadas) + marcas novas por unidade
 const un = mpSituacao(4, [
@@ -60,4 +60,8 @@ assert.deepStrictEqual(mpParadasQuem([{ obra: "X", dados: dia }, { obra: "X", da
   [["Cliente", "Função", "Soldadora", 1, 3], ["Cliente", "Função", "Montador", 1, 3], ["Cliente", "Máquina", "Munck", 1, 3], ["Clima", "Função", "Montador", 1, 2], ["Clima", "Função", "Soldadora", 1, 1], ["Clima", "Máquina", "Munck", 1, 1]]);
 assert.ok(mpAberta(dia.ocorrencias[2]) && !mpAberta(dia.ocorrencias[0]) && mpFaltou({ turno: "Falta / Chuva" }));
 assert.deepStrictEqual([mpTempo(90), mpTempo(20), mpTempo(120), mpTempo(0), mpMinEntre("13:10", "13:30")], ["1h30", "20min", "2h", "0h", 20]);
+// máquina: chegada até a saída menos o tempo parado
+const mq = (inicio, fim, horasParadas = 0, status = "Operando") => mpHorasMaquina({ inicio, fim, horasParadas, status });
+assert.deepStrictEqual([mq("07:00", "17:00", 1.5), mq("07:00", "17:00"), mq("20:00", "02:00", 1), mq("07:00", ""), mq("07:00", "08:00", 2), mq("07:00", "07:00")], [8.5, 10, 5, 0, 0, 0]);
+assert.deepStrictEqual([mq("07:00", "17:00", 0, "Chuva"), mq("07:00", "17:00", 4, "Parado / Quebra")], [0, 6]);
 console.log("ok");

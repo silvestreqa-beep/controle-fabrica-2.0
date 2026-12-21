@@ -20,7 +20,7 @@ const rdoVieram = () => mtRdoD.pessoas.filter(p => !mpFaltou(p));
 const rdoNomes = () => [...new Set(rdoVieram().map(p => String(p.nome || "").trim()).filter(Boolean))];
 const rdoNomeMaq = e => e.nome || "Máquina sem nome";
 const rdoPessoaNova = p => { const [a, b] = rdoPadrao(); return { nome: p.nome, funcao: p.funcao || "", equipe: p.equipe || "", origemApont: false, turno: "Integral", horaInicio: a, horaFim: b, horasExtra: 0, tipoHE: RDO_SEM_HE, atividade: "", obs: "" }; };
-const rdoMaquinaNova = x => ({ veiculoId: "", nome: "", origem: "Frota Própria", operador: "", inicio: "07:00", fim: "17:00", horasTrab: 0, horasParadas: 0, status: "Operando", obs: "", ...x });
+const rdoMaquinaNova = x => ({ veiculoId: "", nome: "", origem: "Frota Própria", operador: "", inicio: "07:00", fim: "17:00", horasTrab: 0, trabAuto: true, horasParadas: 0, status: "Operando", obs: "", ...x });
 const rdoCadastro = nome => (mtCtx?.pessoas || []).find(p => rdoIgual(p.NOME, nome)); // pessoa do cadastro com esse nome
 
 // ---- tempo ----
@@ -149,11 +149,20 @@ function rdoFichaMaquina(i, nova) {
       if (nova) return r.equipamentos.push(o);
       r.equipamentos[i] = o; r.ocorrencias.forEach(x => (x.maquinas || []).forEach(m => { if (mpChaveMaq(m) === k) Object.assign(m, { veiculoId: o.veiculoId || "", nome: o.nome }); }));
     },
-    corpo: (o, re) => [rdoCampo("Nome ou placa", o, "nome", { placeholder: "Ex.: guindaste 70 t", list: "mt_veic_dl" }, () => { o.veiculoId = (mtCtx?.veiculos || []).find(v => rdoIgual(v.NOME, o.nome))?.ID || ""; }),
+    corpo: (o, re) => {
+      const trab = h("div"), pinta = () => {
+        if (o.trabAuto) o.horasTrab = mpHorasMaquina(o);
+        trab.replaceChildren(rdoPassador("horas trabalhando", Number(o.horasTrab) || 0, 0.5, v => { o.trabAuto = false; o.horasTrab = v; pinta(); }),
+          rdoNota(o.trabAuto ? (o.status && o.status !== "Operando" && !(Number(o.horasParadas) > 0) ? "Lance quanto tempo ela ficou parada para o programa calcular." : "Calculado: da chegada até a saída, menos o tempo parado.") : "Digitado à mão."),
+          ...(o.trabAuto || rdoLer() ? [] : [rdoBt("rdo-chip", "Calcular sozinho", () => { o.trabAuto = true; pinta(); }, "relogio")]));
+      };
+      pinta();
+      return [rdoCampo("Nome ou placa", o, "nome", { placeholder: "Ex.: guindaste 70 t", list: "mt_veic_dl" }, () => { o.veiculoId = (mtCtx?.veiculos || []).find(v => rdoIgual(v.NOME, o.nome))?.ID || ""; }),
       rdoSub("Como foi o dia dela?"), rdoOps(o, "status", RDO_ST_EQ, re, { cls: "lado" }),
-      h("div", { className: "rdo-dupla" }, rdoCampo("Chegou", o, "inicio", { type: "time" }), rdoCampo("Saiu", o, "fim", { type: "time" })), rdoSub("Horas trabalhando"), rdoPassador("horas trabalhando", Number(o.horasTrab) || 0, 0.5, v => { o.horasTrab = v; re(); }),
+      h("div", { className: "rdo-dupla" }, rdoCampo("Chegou", o, "inicio", { type: "time" }, pinta), rdoCampo("Saiu", o, "fim", { type: "time" }, pinta)), rdoSub("Horas trabalhando"), trab,
       rdoH("div", { className: "rdo-faixa", style: "margin-top:16px" }, rdoIco("pare"), h("span", {}, h("b", {}, `${mpTempo(mpMin(o.horasParadas))} parada`), rdoNaParada(e) || !(Number(o.horasParadas) > 0) ? "Vem do bloco Paradas" : "Digitado no RDO antigo")),
-      rdoSub("Quem operou?"), rdoSugestoes(rdoNomes(), o, "operador", re), rdoCampo("Outro operador", o, "operador", { list: "mt_pes_dl" }), rdoSub("De quem é?"), rdoOps(o, "origem", RDO_ORIGENS, re), rdoCampo("Observação", o, "obs")] });
+      rdoSub("Quem operou?"), rdoSugestoes(rdoNomes(), o, "operador", re), rdoCampo("Outro operador", o, "operador", { list: "mt_pes_dl" }), rdoSub("De quem é?"), rdoOps(o, "origem", RDO_ORIGENS, re), rdoCampo("Observação", o, "obs")];
+    } });
 }
 
 // ---- serviços e amanhã ----

@@ -2530,7 +2530,7 @@
         operador: txt(e.operador) || "",
         inicio: txt(e.inicio) || "",
         fim: txt(e.fim) || "",
-        horasTrab: Number(e.horasTrab) || 0,
+        horasTrab: Number(e.horasTrab) || 0, ...(e.trabAuto ? { trabAuto: true } : {}), // trabAuto: calculada; sem ele, digitada
         horasParadas: Number(e.horasParadas) || 0,
         status: txt(e.status) || "Operando",
         obs: txt(e.obs) || "",

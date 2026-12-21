@@ -17,7 +17,7 @@ function rdoPreparar(r) {
 }
 function rdoAcertarMaquinas(r) {
   const { maq } = mpApropriar(r);
-  r.equipamentos.forEach(e => { e.horasParadas = rdoNaParada(e) ? Math.round((maq[mpChaveMaq(e)] || 0) / 60 * 100) / 100 : e._digitada ?? 0; });
+  r.equipamentos.forEach(e => { e.horasParadas = rdoNaParada(e) ? Math.round((maq[mpChaveMaq(e)] || 0) / 60 * 100) / 100 : e._digitada ?? 0; if (e.trabAuto) e.horasTrab = mpHorasMaquina(e); });
 }
 function rdoMudou() {
   mtRdoSujo = true; if (rdoComToque) { $("#flutuante").replaceChildren(); rdoComToque = false; } // um Desfazer antigo apagaria o que veio depois

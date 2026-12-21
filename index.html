@@ -7686,7 +7686,7 @@ function mtImportarFrota(r) {
   ((r.auto && r.auto.frotaDia) || []).forEach(f => {
     const nm = veicNome(f.veiculoId);
     if (ja.has(String(f.veiculoId || "").toUpperCase()) || ja.has(nm.toUpperCase())) return;
-    r.equipamentos.push({ veiculoId: f.veiculoId, nome: nm, origem: "Frota Própria", operador: f.motorista || "", inicio: f.inicio || "07:00", fim: f.fim || "17:00", horasTrab: 0, horasParadas: 0, status: "Operando", obs: f.obs || "" });
+    r.equipamentos.push({ veiculoId: f.veiculoId, nome: nm, origem: "Frota Própria", operador: f.motorista || "", inicio: f.inicio || "07:00", fim: f.fim || "17:00", horasTrab: 0, trabAuto: true, horasParadas: 0, status: "Operando", obs: f.obs || "" });
     n++;
   });
   return n;
@@ -7750,7 +7750,7 @@ async function mtRdoCopiar() {
     if ((r.pessoas.length || r.equipamentos.length || r.pendencias.length) && !(await confirmar("Substituir cabeçalho, equipe, equipamentos e pendências pelos do dia anterior?"))) return;
     rdoComDesfazer("Copiado do dia anterior, sem hora extra nem hora parada.", () => Object.assign(r, {
       empresa: a.empresa || r.empresa, frente: a.frente || r.frente, responsavel: a.responsavel || r.responsavel, horarioPadrao: a.horarioPadrao || r.horarioPadrao,
-      pessoas: (a.pessoas || []).map(p => ({ ...p, horasExtra: 0, tipoHE: "—" })), equipamentos: (a.equipamentos || []).map(e => ({ ...e, horasParadas: 0 })), pendencias: a.pendencias || [],
+      pessoas: (a.pessoas || []).map(p => ({ ...p, horasExtra: 0, tipoHE: "—" })), equipamentos: (a.equipamentos || []).map(e => ({ ...e, horasParadas: 0, trabAuto: true })), pendencias: a.pendencias || [],
     }));
   } catch (e) { rdoAvisa($("#msg").textContent || "Não deu para buscar o dia anterior."); }
 }

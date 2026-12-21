@@ -63,6 +63,13 @@ function mpAcertarParada(o) {
 }
 // linha de ocorrência que vale salvar: parada só com horário, horas ou pessoas também conta (a descrição é opcional)
 const mpTemConteudo = o => !!(o.descricao || o.acao || o.inicio || o.fim || Number(o.impactoHoras) > 0 || (o.pessoasNomes || []).length || (o.maquinas || []).length);
+// horas trabalhadas da máquina: da chegada à saída (pode virar a noite), menos o tempo parado. Almoço não é descontado.
+// Esperou, quebrou ou parou por chuva sem parada lançada: 0, porque não se sabe quanto trabalhou.
+function mpHorasMaquina(e) {
+  const a = mpRelogio(e.inicio), b = mpRelogio(e.fim), parada = mpMin(e.horasParadas);
+  if (a == null || b == null || (e.status && e.status !== "Operando" && !parada)) return 0;
+  return Math.round(Math.max(0, (b < a ? b + 1440 : b) - a - parada) / 60 * 100) / 100;
+}
 const mpChaveMaq = e => String(e.veiculoId || e.nome || "").trim().toUpperCase();
 /* Minutos parados de um RDO sem contar em dobro: a mesma pessoa (ou máquina) em duas paradas no mesmo horário conta uma vez,
    na parada que começou primeiro. par = tempo de relógio; hh = soma das pessoas; hm = soma das máquinas.
@@ -259,4 +266,4 @@ function mpVerPeca(e) {
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
 
-if (typeof module !== "undefined") module.exports = { mpSituacao, mpContar, mpParadas, mpHH, mpApropriar, mpParadasQuem, mpMinEntre, mpTempo, mpAberta, mpFaltou, mpUid, MP_ETAPAS, mpHorasEntre, mpAcertarParada, mpTemConteudo };
+if (typeof module !== "undefined") module.exports = { mpSituacao, mpContar, mpParadas, mpHH, mpHorasMaquina, mpApropriar, mpParadasQuem, mpMinEntre, mpTempo, mpAberta, mpFaltou, mpUid, MP_ETAPAS, mpHorasEntre, mpAcertarParada, mpTemConteudo };
