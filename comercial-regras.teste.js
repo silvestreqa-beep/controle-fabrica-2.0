@@ -1,6 +1,6 @@
 // node comercial-regras.teste.js  →  "ok"  (números fictícios)
 const assert = require("assert");
-const { cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, CM_SETORES } = require("./comercial-regras.js");
+const { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, CM_SETORES } = require("./comercial-regras.js");
 
 // kick-off: só o que o escopo pede, sempre com setor conhecido
 const base = cmKickoffPadrao({ fab: true, transp: true, mont: false, adiPct: 0 });
@@ -24,4 +24,17 @@ assert.deepStrictEqual(cmNumerarLista("Primeiro\n- detalhe a\n- detalhe b\nSegun
   ["2.1 Primeiro", "2.1.1 detalhe a", "2.1.2 detalhe b", "2.2 Segundo"]);
 assert.deepStrictEqual(cmNumerarLista("> Frase de abertura:\nItem", 1).map(x => [x.num, x.txt, !!x.par]), [["", "Frase de abertura:", true], ["1.1", "Item", false]]);
 assert.deepStrictEqual(cmNumerarLista("- solto", 3).map(x => x.num), ["3.1"]); // subitem sem item antes vira item
+// serviços do contrato
+const antiga = ["Fabricação", "Transporte", "ART / DataBook"];
+assert.ok(cmTemServico(antiga, "Produção e Concreto") && !cmTemServico(antiga, "Montagem"));
+assert.deepStrictEqual(cmEscopoResumo(antiga), ["Transporte", "Produção e Concreto", "ART / DataBook"]);
+assert.ok(!cmTemAlgumServico(["ART / DataBook", "Cliente fornece: Aço"]) && !cmTemAlgumServico(null));
+let esc = cmEscopoMarcar([], "Produção e Concreto", true);
+assert.strictEqual(esc.length, 7); // o serviço e as 6 sub-etapas já marcadas
+for (const s of ["Corte e dobra", "Instalação de inseridos", "Forma", "Concreto", "Acabamento"]) esc = cmEscopoMarcar(esc, "Produção: " + s, false);
+assert.deepStrictEqual(cmEscopoResumo(cmEscopoMarcar(esc, "Cliente fornece: Aço", true)), ["Produção e Concreto (só armação)", "Cliente fornece: aço"]);
+assert.deepStrictEqual(cmEscopoMarcar(esc, "Produção: Armação", false), []);
+assert.deepStrictEqual(cmEscopoServicos(cmEscopoMarcar([], "Produção: Forma", true)), ["Produção e Concreto"]);
+assert.deepStrictEqual(cmEscopoMarcar(["Montagem", ...esc], "Produção e Concreto", false), ["Montagem"]);
+assert.deepStrictEqual(cmEscopoLer(cmEscopoLer(antiga)), cmEscopoLer(antiga));
 console.log("ok");

@@ -5,9 +5,44 @@ const CM_SETORES = { COMERCIAL: "Comercial", FINANCEIRO: "Financeiro", ENGENHARI
   FABRICA: "Fábrica", LOGISTICA: "Logística", MONTAGEM: "Montagem", SEGURANCA: "Segurança do Trabalho" };
 // mesmo mapa da função kickoff_setor_de (supabase/comercial_obras.sql)
 const CM_SETOR_DO_PERFIL = { ENGENHARIA: "ENGENHARIA", QUALIDADE: "QUALIDADE", PLANEJAMENTO: "PLANEJAMENTO", FROTAS: "LOGISTICA", MONTAGEM: "MONTAGEM", ENC_MONTAGEM: "MONTAGEM", PCP: "PLANEJAMENTO", COORD_PCP: "PLANEJAMENTO",
-  COORDENADOR: "FABRICA", ENCARREGADO: "FABRICA", FINANCEIRO: "FINANCEIRO", ADMINISTRATIVO: "FINANCEIRO", COORD_ADM: "FINANCEIRO", SEGURANCA: "SEGURANCA" };
+  COORDENADOR: "FABRICA", ENCARREGADO: "FABRICA", FINANCEIRO: "FINANCEIRO", ADMINISTRATIVO: "FINANCEIRO", COORD_ADM: "FINANCEIRO", SEGURANCA: "SEGURANCA", COMERCIAL: "COMERCIAL" };
 const CM_FATURAMENTO = { NOTA_ENTREGA: "Nota de venda a cada carga fabricada e entregue", NOTA_FABRICACAO: "Nota de venda ao fabricar",
   ETAPAS: "Medição por etapas (fabricação, entrega, montagem)", MENSAL: "Medição mensal" };
+
+// SERVIÇOS DO CONTRATO: gravados como textos em com_propostas.escopo_base: "Montagem", "Produção: Armação" (sub-etapa), "Cliente fornece: Aço".
+const CM_PRODUCAO = "Produção e Concreto";
+const CM_SERVICOS = ["Projeto", "Locação", "Transporte", CM_PRODUCAO, "Montagem"];
+const CM_SUBETAPAS = ["Corte e dobra", "Armação", "Instalação de inseridos", "Forma", "Concreto", "Acabamento"];
+const CM_EXTRAS = ["Formas Especiais", "ART / DataBook"];
+const CM_MATERIAIS = ["Concreto", "Aço"];
+const CM_SUB = "Produção: ", CM_CLI = "Cliente fornece: ";
+const cmSubs = CM_SUBETAPAS.map(s => CM_SUB + s);
+
+// "Fabricação" das propostas antigas = Produção e Concreto; sem sub-etapa marcada = todas
+function cmEscopoLer(lista) {
+  const l = [...new Set((Array.isArray(lista) ? lista : []).map(x => String(x || "").trim()).filter(Boolean).map(x => (x === "Fabricação" ? CM_PRODUCAO : x)))];
+  if (l.some(x => x.startsWith(CM_SUB)) && !l.includes(CM_PRODUCAO)) l.push(CM_PRODUCAO);
+  return l.includes(CM_PRODUCAO) && !l.some(x => x.startsWith(CM_SUB)) ? [...l, ...cmSubs] : l;
+}
+function cmEscopoMarcar(lista, item, ligar) {
+  const l = cmEscopoLer(lista);
+  if (ligar) return cmEscopoLer([...l, item]);
+  const sem = l.filter(x => x !== item && !(item === CM_PRODUCAO && x.startsWith(CM_SUB)));
+  return item.startsWith(CM_SUB) && !sem.some(x => x.startsWith(CM_SUB)) ? sem.filter(x => x !== CM_PRODUCAO) : sem; // sem nenhuma sub-etapa não há produção
+}
+const cmTemServico = (lista, servico) => cmEscopoLer(lista).includes(servico);
+const cmTemAlgumServico = lista => CM_SERVICOS.some(s => cmTemServico(lista, s));
+// só os serviços e itens extras (filtro e resumo), na ordem da lista
+function cmEscopoServicos(lista) {
+  const l = cmEscopoLer(lista).filter(x => !x.startsWith(CM_SUB) && !x.startsWith(CM_CLI)), ordem = [...CM_SERVICOS, ...CM_EXTRAS];
+  return [...ordem.filter(x => l.includes(x)), ...l.filter(x => !ordem.includes(x))];
+}
+// textos para mostrar: a produção parcial diz quais sub-etapas; o material do cliente vai no fim
+function cmEscopoResumo(lista) {
+  const l = cmEscopoLer(lista), subs = CM_SUBETAPAS.filter(s => l.includes(CM_SUB + s)), mat = l.filter(x => x.startsWith(CM_CLI)).map(x => x.slice(CM_CLI.length).toLowerCase());
+  return [...cmEscopoServicos(l).map(x => (x === CM_PRODUCAO && subs.length < CM_SUBETAPAS.length ? x + " (só " + subs.join(", ").toLowerCase() + ")" : x)),
+    ...(mat.length ? [CM_CLI + mat.join(", ")] : [])];
+}
 
 // tarefas de partida da obra, cada uma com o setor que cuida dela; só entra o que o escopo pede
 function cmKickoffPadrao({ fab = true, transp = true, mont = false, adiPct = 0 } = {}) {
@@ -46,4 +81,4 @@ function cmNumerarLista(texto, n) {
   });
 }
 
-if (typeof module !== "undefined") module.exports = { CM_SETORES, CM_SETOR_DO_PERFIL, CM_FATURAMENTO, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista };
+if (typeof module !== "undefined") module.exports = { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, CM_SETORES, CM_SETOR_DO_PERFIL, CM_FATURAMENTO, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista };

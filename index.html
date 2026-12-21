@@ -1100,8 +1100,13 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   .cmthcel { display: flex; gap: 4px; align-items: center; min-width: 0; }
   .cmthcel input { flex: 1 1 auto; }
   .cmsub { margin-top: 6px; }
-  .cmescopos { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 10px; border: 1px solid #d9d2c5; border-radius: 10px; background: #faf8f5; margin: 6px 0; }
-  .cmescopos label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; margin: 0; }
+  .cmescopos { display: grid; gap: 8px; margin: 6px 0; }
+  .cmgrupo { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 2px 12px; align-items: center; min-width: 0; margin: 0; padding: 4px 10px 8px; border: 1px solid #d9d2c5; border-radius: 10px; background: #faf8f5; }
+  .cmgrupo legend { font-size: 13px; font-weight: 700; padding: 0 4px; }
+  .cmgrupo label { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; cursor: pointer; margin: 0; }
+  .cmgrupo input[type=checkbox] { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; }
+  .cmgrupo input[type=text] { width: 100%; min-width: 0; }
+  .cmgrupo small { grid-column: 1 / -1; }
   .cmchips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
   .cmchip { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #fce7f3; color: #9d174d; white-space: nowrap; }
   #cmresumo td, #cmresumo th { padding: 6px 10px; }
@@ -1477,6 +1482,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <button data-aba="planejamento" data-mod="planejamento">PLANEJAMENTO</button>
     <button data-aba="obmed" data-mod="planejamento">MEDIÇÕES E PLEITOS</button>
     <button data-aba="cmpropostas" data-mod="comercial">PROPOSTAS</button>
+    <button data-aba="cmobras" data-mod="comercial">SERVIÇOS POR OBRA</button>
     <button data-aba="cmkickoff" data-mod="comercial">KICK-OFF</button>
     <button data-aba="obmed" data-mod="comercial">MEDIÇÕES E PLEITOS</button>
     <button data-aba="administracao" data-gestor data-mod="administracao">ADMINISTRAÇÃO</button>
@@ -1751,7 +1757,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <form class="barra" id="fnovo">
     <input id="unome" placeholder="Novo usuário" autocomplete="off" autocapitalize="none" required>
     <input id="usenha" type="password" placeholder="Senha inicial" autocomplete="new-password" required>
-    <select id="uperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="PCP">PCP (edita Planejamento e Montagem)</option><option value="COORD_PCP">COORD_PCP (Coordenador de PCP e Montagem)</option><option value="ENC_MONTAGEM">ENC_MONTAGEM (Encarregado de Montagem: vê a Montagem e preenche o RDO)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option><option value="COORD_ADM">COORD_ADM (Coordenação Administrativa: edita Administração e Financeiro, só vê o resto)</option><option value="SEGURANCA">SEGURANCA (Técnico de Segurança do Trabalho)</option><option value="FINANCEIRO">FINANCEIRO (só o módulo Financeiro)</option></select>
+    <select id="uperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="PCP">PCP (edita Planejamento e Montagem)</option><option value="COORD_PCP">COORD_PCP (Coordenador de PCP e Montagem)</option><option value="ENC_MONTAGEM">ENC_MONTAGEM (Encarregado de Montagem: vê a Montagem e preenche o RDO)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option><option value="COORD_ADM">COORD_ADM (Coordenação Administrativa: edita Administração e Financeiro, só vê o resto)</option><option value="SEGURANCA">SEGURANCA (Técnico de Segurança do Trabalho)</option><option value="FINANCEIRO">FINANCEIRO (só o módulo Financeiro)</option><option value="COMERCIAL">COMERCIAL (só o módulo Comercial)</option></select>
     <input id="ufoto" type="file" accept="image/*" hidden>
     <div id="ufotoprev" class="avatar-prev" style="width:32px;height:32px;font-size:15px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#e2e8f0" hidden>👤</div>
     <button type="button" class="sec" id="ufotobtn">Foto (opcional)</button>
@@ -1764,7 +1770,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   </table></div>
   <h3>Convidar</h3>
   <div class="barra">
-    <select id="ivperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="PCP">PCP (edita Planejamento e Montagem)</option><option value="COORD_PCP">COORD_PCP (Coordenador de PCP e Montagem)</option><option value="ENC_MONTAGEM">ENC_MONTAGEM (Encarregado de Montagem: vê a Montagem e preenche o RDO)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option><option value="COORD_ADM">COORD_ADM (Coordenação Administrativa: edita Administração e Financeiro, só vê o resto)</option><option value="SEGURANCA">SEGURANCA (Técnico de Segurança do Trabalho)</option><option value="FINANCEIRO">FINANCEIRO (só o módulo Financeiro)</option></select>
+    <select id="ivperfil"><option>APONTADOR</option><option value="COORDENADOR">COORDENADOR (Coordenador da Fábrica)</option><option value="ENCARREGADO">ENCARREGADO (Encarregado Geral)</option><option value="MONTAGEM">MONTAGEM (Gestor / Encarregado de Montagem)</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option><option value="PCP">PCP (edita Planejamento e Montagem)</option><option value="COORD_PCP">COORD_PCP (Coordenador de PCP e Montagem)</option><option value="ENC_MONTAGEM">ENC_MONTAGEM (Encarregado de Montagem: vê a Montagem e preenche o RDO)</option><option value="ADMINISTRATIVO">ADMINISTRATIVO (edita Administração, só vê o resto)</option><option value="COORD_ADM">COORD_ADM (Coordenação Administrativa: edita Administração e Financeiro, só vê o resto)</option><option value="SEGURANCA">SEGURANCA (Técnico de Segurança do Trabalho)</option><option value="FINANCEIRO">FINANCEIRO (só o módulo Financeiro)</option><option value="COMERCIAL">COMERCIAL (só o módulo Comercial)</option></select>
     <button id="ivgerar">Gerar link de convite</button>
   </div>
   <div class="barra" id="ivcaixa" hidden>
@@ -2410,7 +2416,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
         <label>Cliente final (quem recebe o serviço) <input id="enfinal" list="enclientes" maxlength="120" autocomplete="off" placeholder="Vazio = o próprio contratante"></label>
         <datalist id="enclientes"></datalist><datalist id="encods"></datalist>
         <label class="cheio">Etapas (separe com ;) <input id="enetapas" maxlength="400" autocomplete="off" placeholder="Ex.: FUNDAÇÃO; ESTRUTURA"></label>
-        <label class="chk cheio"><input type="checkbox" id="enmontagem"> Obra com serviço de montagem em campo (integra ao módulo Montagem)</label>
+        <p class="dica cheio">O serviço de montagem é definido pelo Comercial, em Serviços por obra.</p>
         <label class="cheio">Observação <textarea id="enobs" rows="2" maxlength="400"></textarea></label>
       </div>
       <div class="lgerro" id="enerro" role="alert"></div>
@@ -2519,6 +2525,16 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   </dialog>
 </section>
 
+<section id="cmobras" hidden>
+  <p class="dica">Aqui se define quais obras aparecem na Montagem. Quem manda é o contrato: a obra segue os serviços marcados na proposta aprovada. Obra sem proposta no programa é marcada aqui.</p>
+  <div class="barra">
+    <select id="cmofiltro" aria-label="Filtro"><option value="">Todas as obras ativas</option><option value="sim">Com montagem</option><option value="nao">Sem montagem</option></select>
+    <input type="search" id="cmobusca" placeholder="🔍 Buscar obra, cliente ou local" aria-label="Buscar obra">
+  </div>
+  <p class="dica" id="cmoinfo" aria-live="polite"></p>
+  <div class="lgfgrade" id="cmolista"></div>
+</section>
+
 <section id="cmkickoff" hidden>
   <p class="dica">Kick-off: checklist de início de cada obra aprovada, com o setor de cada tarefa. Cada setor vê e marca as suas na tela inicial; a data de conclusão é gravada sozinha.</p>
   <div class="lgfgrade" id="cmkolista"></div>
@@ -2591,7 +2607,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 
 <section id="mtobras" hidden>
   <div class="barra">
-    <select id="mto_filtro" aria-label="Filtro"><option value="montagem">Obras com serviço de montagem</option><option value="todas">Todas as obras ativas (habilitar/desabilitar)</option></select>
+    <select id="mto_filtro" aria-label="Filtro"><option value="montagem">Obras com serviço de montagem</option><option value="todas">Todas as obras ativas</option></select>
     <input type="search" id="mto_busca" placeholder="🔍 Buscar obra, cliente ou local" aria-label="Buscar obra">
     <button type="button" class="sec" id="mto_atu">Atualizar</button>
   </div>
@@ -2665,23 +2681,24 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="seguranca-fichas.js?v=v2.151226-5"></script>
 <script src="seguranca-dds.js?v=v2.161226-1"></script>
 <script src="calendario.js?v=v2.161226-2"></script>
-<script src="medicoes.js?v=v2.171226-13"></script>
+<script src="medicoes.js?v=v2.211226-1"></script>
+<script src="comercial-servicos.js?v=v2.211226-1"></script>
 <script src="medicoes-janelas.js?v=v2.171226-13"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.171226-14"></script>
 <script src="kickoff-inicio.js?v=v2.171226-14"></script>
 <script src="qualidade.js"></script>
-<script src="atividade.js?v=v2.181226-1"></script>
+<script src="atividade.js?v=v2.211226-1"></script>
 <script src="pessoas-sinais.js?v=v2.171226-1"></script>
 <script src="janelas.js?v=v2.171226-1"></script>
-<script src="rascunho.js?v=v2.171226-4"></script>
+<script src="rascunho.js?v=v2.211226-1"></script>
 <script src="assinatura.js?v=v2.171226-4"></script>
 <script src="montagem-fotos.js?v=v2.171226-3"></script>
 <script src="montagem-impressao.js?v=v2.181226-1"></script>
 <script src="montagem-pecas.js?v=v2.201226-1"></script>
-<script src="comercial-regras.js?v=v2.181226-1"></script>
-<script src="supabase-api.js?v=v2.201226-1"></script>
+<script src="comercial-regras.js?v=v2.211226-1"></script>
+<script src="supabase-api.js?v=v2.211226-1"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -3066,7 +3083,7 @@ function mostrar(id) {
   if (id.startsWith("seg")) segAbrir(id);
   if (id === "finforn") finAbrir();
   if (id === "planejamento") plAbrir();
-  if (id === "cmpropostas" || id === "cmkickoff") cmAbrir(id);
+  if (["cmpropostas", "cmkickoff", "cmobras"].includes(id)) cmAbrir(id);
   if (id === "obmed") medAbrir();
   if (id === "dashboard" && !dUlt) dashboard();
   if (id === "resumo" && !rUlt && $("#rdata").value) resumo();
@@ -3089,7 +3106,7 @@ let modAtual = "inicio";
 const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"], montagem: ["#5b21b6", "#f3e8ff"], administracao: ["#4b5563", "#e5e7eb"], seguranca: [segMes().cor, segMes().claro], financeiro: ["#991b1b", "#fee2e2"] };
 const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? (gestorAdm() ? "administracao" : "admcaixa") : modAtual === "planejamento" ? "planejamento" : modAtual === "seguranca" ? "segpainel" : modAtual === "financeiro" ? "finforn" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
 // quem entra em qual módulo: APONTADOR só Apontamento Diário, FROTAS só Logística, QUALIDADE só Qualidade, MONTAGEM só Montagem, ADMIN em todos, VISITANTE (chefes) leitura
-const moduloPermitido = m => administrativo() || (m === "financeiro" ? admin() || financeiro() : financeiro() ? false : m === "seguranca" ? admin() || seguranca() : seguranca() ? false : m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "administracao" ? admin() || !!(eu && eu.caixa) : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
+const moduloPermitido = m => administrativo() || (comercial() ? m === "comercial" || (m === "administracao" && !!eu.caixa) : m === "financeiro" ? admin() || financeiro() : financeiro() ? false : m === "seguranca" ? admin() || seguranca() : seguranca() ? false : m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "administracao" ? admin() || !!(eu && eu.caixa) : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
 function trocarModulo(m) {
   if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "montagem", "planejamento", "comercial", "administracao", "seguranca", "financeiro"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
@@ -6460,7 +6477,7 @@ async function acaoUsuario(usuario, perfil, ativo, senha, ok, foto) {
 async function listarUsuarios() {
   const l = await api("listarUsuarios");
   $("#ucorpo").replaceChildren(...l.map(u => {
-    const p = h("select", {}, ...["APONTADOR", "COORDENADOR", "ENCARREGADO", "MONTAGEM", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA", "PLANEJAMENTO", "PCP", "COORD_PCP", "ENC_MONTAGEM", "ADMINISTRATIVO", "COORD_ADM", "SEGURANCA", "FINANCEIRO"].map(x => h("option", { value: x }, x)));
+    const p = h("select", {}, ...["APONTADOR", "COORDENADOR", "ENCARREGADO", "MONTAGEM", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA", "PLANEJAMENTO", "PCP", "COORD_PCP", "ENC_MONTAGEM", "ADMINISTRATIVO", "COORD_ADM", "SEGURANCA", "FINANCEIRO", "COMERCIAL"].map(x => h("option", { value: x }, x)));
     p.value = u.perfil;
     p.onchange = () => acaoUsuario(u.usuario, p.value, u.ativo, "", "Perfil de " + u.usuario + " alterado.");
     const alterna = h("button", { className: "sec", onclick: () => acaoUsuario(u.usuario, u.perfil, !u.ativo, "", u.usuario + (u.ativo ? " desativado." : " ativado.")) }, u.ativo ? "Desativar" : "Ativar");
@@ -6729,7 +6746,6 @@ $("#plexcluir").onclick = async () => {
 
 // ---- MÓDULO COMERCIAL: propostas (edição, revisões, andamento, contatos, documentos), aprovação e kick-off. Regras no servidor (getComercial, salvarRegistro, excluirRegistro, aprovarProposta) ----
 let cmDados = null, cmAtual = "", cmEscopoSel = [];
-const CM_ESCOPOS_BASE = ["Projeto", "Fabricação", "Transporte", "Montagem", "Formas Especiais", "ART / DataBook"];
 const CM_EXEMPLO = { REF: "0452-26ARN", OBRA: "Produção de Paredes em L e Pré-Lajes - VALE Samarco (Mariana-MG)", EMPRESA: "ARN", CLIENTE: "CONSAG", TIPO_SERVICO: "Fabricação, carga e transporte de elementos pré-fabricados", ESCOPO_BASE: ["Fabricação", "Transporte", "ART / DataBook"], STATUS: "EM ABERTO", REV: "06", DATA_EMISSAO: "2026-07-29", VALIDADE_DIAS: "30", VOLUME_M3: "1367.87", VALOR_M3: "5456", VALOR_TOTAL: "", PRAZO_FABRICACAO_DIAS: "110", PRAZO_INICIO_DIAS: "43", PREVISAO_INICIO: "2026-09-10", RESPONSAVEL: "Marildo Fonseca Maltez", ESCOPO_CONTRATADA: "Fabricação de elementos pré-fabricados de concreto armado (Paredes em L e T: 232 und; Pré-Lajes: 174 und; total 406 und). Formas customizadas, ART de execução, concreto, aço e materiais de consumo, mão de obra especializada, carregamento no pátio e transporte até o canteiro. Controle tecnológico conforme ABNT NBR 12655 e DataBook com rompimentos Fc28.", ESCOPO_CONTRATANTE: "Descarga das peças no canteiro; toda movimentação e lançamento/montagem; fornecimento dos projetos executivos para pré-fabricados.", PAGAMENTO: "Faturamento semanal conforme fabricação: 90% do m³, pagamento em 30 dias. Faturamento por carga transportada: 10% do m³, pagamento em 30 dias. Medições quinzenais. Cobrança bancária. Entregas futuras: NF 1 = 121,59 m³ (R$ 663.395,04, pagamento em 5 dias); NF 2 = 176,97 m³ (R$ 965.548,32, pagamento em 15 dias); compensadas nas medições finais.", CONDICOES: "Fabricação/transporte em 110 dias corridos; início das entregas em 43 dias corridos após o contrato. Estoque, se necessário: R$ 1,95/m³/dia. Diária de carreta não descarregada na data: R$ 1.700,00. Neoprene não incluso. Acordos só por escrito. Validade: 30 dias.", OBS: "Cabeçalho do PDF original é AQUASOLIS; assinatura ARN. Conferir a empresa emissora.", CABECALHO: "AQUASOLIS Soluções Construtivas Ltda.\nMário Campos – MG", LOCAL_EMISSAO: "Mário Campos – MG" };
 const CM_CAMPOS = {
   propostas: [["REF", "Referência *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["STATUS", "Situação", "status"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$), vazio = volume × m³ ou quantidade × unitário", "num"], ["QUANTIDADE", "Quantidade de peças / módulos", "num"], ["UNIDADE", "Unidade (ex.: módulo, peça)"], ["VALOR_UNITARIO", "Valor unitário (R$)", "num"], ["FORMA_FATURAMENTO", "Forma de faturamento", "fat"], ["ADIANTAMENTO_PCT", "Adiantamento (% do contrato)", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início após contrato (dias)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação (interna, não sai na impressão)", "area"], ["CABECALHO", "Cabeçalho da emissora na impressão (vazio = dados do cadastro da empresa; uma linha por item)", "area"], ["LOCAL_EMISSAO", "Local de emissão (ex.: Mário Campos – MG)"]],
@@ -6742,8 +6758,8 @@ const CM_CLASSE = { "EM ABERTO": "ab", APROVADA: "ap", PERDIDA: "pe", CANCELADA:
 const cmPropostaPorId = id => cmDados.propostas.find(p => p.ID === id);
 const cmDoProposta = (tipo, id) => cmDados[tipo].filter(x => x.ID_PROPOSTA === id);
 const cmLerCampos = el => Object.fromEntries([...el.querySelectorAll("[data-c]")].map(c => [c.dataset.c, c.value]));
-const cmEscoposDe = p => (Array.isArray(p?.ESCOPO_BASE) ? p.ESCOPO_BASE.filter(Boolean) : []);
-const cmEscopoTxt = p => cmEscoposDe(p).join(", ");
+const cmEscoposDe = p => cmEscopoServicos(p?.ESCOPO_BASE); // só os serviços (filtro e resumo)
+const cmEscopoTxt = p => cmEscopoResumo(p?.ESCOPO_BASE).join(", ");
 const cmFmtDur = dias => {
   const n = Number(dias);
   if (!(n > 0)) return "";
@@ -6765,25 +6781,6 @@ function cmAtualizarPrazoInfo() {
   const dur = Number($("#cmcampos [data-c='PRAZO_FABRICACAO_DIAS']")?.value || 0);
   const fim = ini && dur > 0 ? plSoma(ini, dur) : "";
   $("#cmprazoinfo").textContent = fim ? `Previsão de término estimada: ${br(fim)} (${cmFmtDur(dur)} a partir de ${br(ini)}).` : "";
-}
-function cmDesenharEscopoBox(sel) {
-  cmEscopoSel = [...new Set(sel || [])];
-  const extras = cmEscopoSel.filter(x => !CM_ESCOPOS_BASE.includes(x));
-  $("#cmescopobox").replaceChildren(
-    h("b", { style: "font-size:13px;width:100%" }, "Serviços base do escopo:"),
-    ...[...CM_ESCOPOS_BASE, ...extras].map(es => h("label", {},
-      h("input", {
-        type: "checkbox",
-        checked: cmEscopoSel.includes(es),
-        onchange: e => {
-          cmEscopoSel = e.target.checked
-            ? [...new Set([...cmEscopoSel, es])]
-            : cmEscopoSel.filter(x => x !== es);
-        },
-      }),
-      " " + es
-    ))
-  );
 }
 function cmSelect(opcoes, valor) {
   const lista = ["", ...opcoes];
@@ -6834,7 +6831,7 @@ async function cmAbrirProposta(p, valores) {
   $("#cmtitulo").textContent = p ? p.REF + " · REV " + p.REV : "Nova proposta";
   $("#cmemissao").textContent = p ? "Emitida por " + p.EMPRESA + " para " + p.CLIENTE + "." : "Escolha a empresa emissora (do grupo) e o cliente: eles aparecem em todas as telas desta proposta.";
   $("#cmcampos").replaceChildren(...CM_CAMPOS.propostas.map(c => cmCampo(c, base[c[0]])));
-  cmDesenharEscopoBox(cmEscoposDe(base));
+  cmDesenharEscopoBox(base.ESCOPO_BASE);
   $("#cmcampos [data-c='VALOR_UNITARIO']")?.closest("label")?.after(cmUnitInfoEl); // a conta aparece junto dos campos de preço
   cmAtualizarPrazoInfo(); cmAtualizarUnitInfo();
   cmEditarSecoes(cmSecoesDe(base));
@@ -6905,7 +6902,7 @@ function cmSecoesPadrao(p) {
   const valM3 = p.VALOR_M3 ? "R$ " + cmNumBR(p.VALOR_M3) : "";
   const total = p.VALOR_TOTAL !== "" && p.VALOR_TOTAL != null ? p.VALOR_TOTAL : (p.VOLUME_M3 && p.VALOR_M3 ? Number(p.VOLUME_M3) * Number(p.VALOR_M3) : p.QUANTIDADE && p.VALOR_UNITARIO ? cmConferirUnitario(p.QUANTIDADE, p.VALOR_UNITARIO, "").calc : "");
   const fim = p.DATA_EMISSAO && p.VALIDADE_DIAS ? plSoma(p.DATA_EMISSAO, Number(p.VALIDADE_DIAS)) : "";
-  const esc = cmEscoposDe(p);
+  const esc = cmEscopoResumo(p.ESCOPO_BASE);
   const objTxt = [esc.length ? "Escopo base: " + esc.join(", ") + "." : "", p.TIPO_SERVICO || ""].filter(Boolean).join("\n");
   const term = cmPrevTermino(p);
   const prazos = [
@@ -7011,7 +7008,7 @@ function cmDesfazer() {
   const b = JSON.parse(cmPassos[cmPassos.length - 1]);
   cmPassos = cmPassos.slice(0, -1);
   $("#cmcampos").replaceChildren(...CM_CAMPOS.propostas.map(c => cmCampo(c, b[c[0]])));
-  cmDesenharEscopoBox(cmEscoposDe(b));
+  cmDesenharEscopoBox(b.ESCOPO_BASE);
   $("#cmcampos [data-c='VALOR_UNITARIO']")?.closest("label")?.after(cmUnitInfoEl);
   cmAtualizarPrazoInfo(); cmAtualizarUnitInfo();
   cmEditarSecoes(cmSecoesDe(b));
@@ -7090,7 +7087,7 @@ function cmValidade(p) {
 }
 function cmCard(p) {
   const prox = cmDoProposta("eventos", p.ID).map(e => e.PROXIMO_PRAZO).filter(Boolean).sort()[0];
-  const esc = cmEscoposDe(p);
+  const esc = cmEscopoResumo(p.ESCOPO_BASE);
   const dur = cmFmtDur(p.PRAZO_FABRICACAO_DIAS);
   const ini = p.PREVISAO_INICIO ? "Início prev.: " + br(p.PREVISAO_INICIO) : p.PRAZO_INICIO_DIAS ? "Início: " + p.PRAZO_INICIO_DIAS + " d após contrato" : "";
   return h("div", { className: "lgcard cmcard" },
@@ -7277,14 +7274,15 @@ async function cmSalvarKick(k, p, mudanca) {
 async function cmAbrir(id) {
   cmDados = await api("getComercial");
   $("#cmemp").replaceChildren(h("option", { value: "" }, "Todas as empresas"), ...cmDados.empresas.grupo.map(e => h("option", { value: e }, e)));
-  const todosEsc = [...new Set([...CM_ESCOPOS_BASE, ...cmDados.propostas.flatMap(cmEscoposDe)])];
+  const todosEsc = [...new Set([...CM_SERVICOS, ...CM_EXTRAS, ...cmDados.propostas.flatMap(cmEscoposDe)])];
   $("#cmescopofiltro").replaceChildren(h("option", { value: "" }, "Todos os escopos"), ...todosEsc.map(e => h("option", { value: e }, e)));
-  if (id === "cmkickoff") cmDesenharKickoff(); else cmDesenharLista();
+  if (id === "cmkickoff") cmDesenharKickoff(); else if (id === "cmobras") await cmObrasAbrir(); else cmDesenharLista();
 }
 $("#cmstatus").onchange = cmDesenharLista;
 $("#cmemp").onchange = cmDesenharLista;
 $("#cmescopofiltro").onchange = cmDesenharLista;
 $("#cmbusca").oninput = cmDesenharLista;
+$("#cmobusca").oninput = cmObrasDesenhar; $("#cmofiltro").onchange = cmObrasDesenhar;
 $("#cmlimpar").onclick = () => {
   cmTab.filtros = {};
   cmTab.ord = null;
@@ -7353,7 +7351,7 @@ $("#cmform").onsubmit = async e => {
     cmDados = await api("salvarRegistro", "propostas", { ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel, SECOES: JSON.stringify(cmSecoes) }, cmAtual, $("#cmmotivo").value);
     const salva = cmAtual ? cmPropostaPorId(cmAtual) : cmDados.propostas.find(p => !antes.has(p.ID));
     cmAbrirProposta(salva);
-    cmDesenharLista();
+    cmDesenharLista(); if (!$("#cmobras").hidden) cmObrasAbrir().catch(() => {});
     aviso("Proposta salva.");
   } catch (x) { $("#cmerro").textContent = x.message; }
 };
@@ -7453,7 +7451,6 @@ function enEditar(o) {
   const set = (id, x) => { $(id).value = x == null ? "" : x; };
   set("#enab", o["ABREVIAÇÃO"]); set("#ennome", o.NOME); set("#enlocal", o.LOCAL); set("#encod", o["CÓDIGO"]); set("#enetapas", o.ETAPAS); set("#enobs", o["OBSERVAÇÃO"]); set("#enconte", o.CONTRATANTE); set("#enfinal", o.CLIENTE_FINAL); enPreencherClientes(); egSugerirCodigos(enObras.map(x => x["CÓDIGO"]));
   set("#entipo", o.TIPO || "CLIENTE"); $("#enab").readOnly = !!enOrig; // a abreviação é a chave dos apontamentos: não muda
-  $("#enmontagem").checked = !!o.TEM_MONTAGEM;
   $("#entitulo").textContent = enOrig ? "Editar " + enOrig : "Nova obra"; $("#enerro").textContent = "";
   $("#endlg").showModal(); (enOrig ? $("#ennome") : $("#enab")).focus();
 }
@@ -7545,7 +7542,7 @@ $("#enform").onsubmit = async e => {
   e.preventDefault(); $("#enerro").textContent = "";
   const v = id => $(id).value.trim();
   try {
-    enObras = (await api("salvarObra", { "ABREVIAÇÃO": v("#enab"), NOME: v("#ennome"), LOCAL: v("#enlocal"), "OBSERVAÇÃO": v("#enobs"), ETAPAS: v("#enetapas"), "CÓDIGO": v("#encod"), TIPO: $("#entipo").value, CONTRATANTE: v("#enconte"), CLIENTE_FINAL: v("#enfinal"), TEM_MONTAGEM: $("#enmontagem").checked }, enOrig)).linhas;
+    enObras = (await api("salvarObra", { "ABREVIAÇÃO": v("#enab"), NOME: v("#ennome"), LOCAL: v("#enlocal"), "OBSERVAÇÃO": v("#enobs"), ETAPAS: v("#enetapas"), "CÓDIGO": v("#encod"), TIPO: $("#entipo").value, CONTRATANTE: v("#enconte"), CLIENTE_FINAL: v("#enfinal") }, enOrig)).linhas;
     $("#endlg").close(); enDesenhar(); aviso("Obra salva.");
   } catch (x) { lgErro("#enerro", x); }
 };
@@ -7566,6 +7563,7 @@ const mtOcFotos = (r, it, ro) => criarOcFotosBox(r, it, ro, {
   excluirAcao: "excluirFotoMontagemRDO", msgSalvarAntes: "Salve o RDO antes de anexar fotos.",
 });
 
+const mtSoConsulta = ab => !mtObrasHabilitadas().some(o => o["ABREVIAÇÃO"] === ab); // obra sem montagem no contrato: RDO antigo só para ver
 const mtObrasHabilitadas = () => ((mtCtx && mtCtx.obras) || []).filter(o => o.TEM_MONTAGEM);
 function mtPreencherDatalists() {
   if (!mtCtx) return;
@@ -7578,12 +7576,13 @@ function mtPreencherDatalists() {
 }
 function mtPreencherSelectObras(sel, comTodas) {
   const atual = sel.value;
-  const hab = mtObrasHabilitadas();
-  const list = hab.length ? hab : ((mtCtx && mtCtx.obras) || []);
+  const hab = mtObrasHabilitadas(), antigas = ((mtCtx && mtCtx.obras) || []).filter(o => !o.TEM_MONTAGEM && o.stats?.qtdRdos);
+  const opcao = o => h("option", { value: o["ABREVIAÇÃO"] }, o["ABREVIAÇÃO"] + (o.NOME && o.NOME !== o["ABREVIAÇÃO"] ? " — " + o.NOME : ""));
   const ops = [
     ...(comTodas ? [h("option", { value: "" }, "Todas as obras de montagem")] : []),
-    ...(!hab.length && list.length ? [h("option", { value: "" }, "— Nenhuma obra marcada com montagem (use OBRAS MONTAGEM) —")] : []),
-    ...list.map(o => h("option", { value: o["ABREVIAÇÃO"] }, o["ABREVIAÇÃO"] + (o.NOME && o.NOME !== o["ABREVIAÇÃO"] ? " — " + o.NOME : ""))),
+    ...(!hab.length && !comTodas ? [h("option", { value: "" }, "— Nenhuma obra com montagem no contrato —")] : []),
+    ...hab.map(opcao),
+    ...(antigas.length ? [h("optgroup", { label: "Sem montagem no contrato (só consulta)" }, ...antigas.map(opcao))] : []),
   ];
   sel.replaceChildren(...ops);
   if (atual && [...sel.options].some(o => o.value === atual)) sel.value = atual;
@@ -7609,7 +7608,7 @@ async function mtRdoAbrir() {
   if (!$("#mtrdo_data").value) $("#mtrdo_data").value = hoje;
   const obra = $("#mtrdo_obra").value;
   if (!obra) {
-    $("#mtrdo_info").textContent = "Habilite ao menos uma obra com serviço de montagem em OBRAS MONTAGEM ou na Engenharia.";
+    $("#mtrdo_info").textContent = "Nenhuma obra com montagem no contrato. Quem define isso é o Comercial, em Serviços por obra.";
     $("#mtrdo_corpo").replaceChildren(h("p", { className: "dica" }, "Nenhuma obra com serviço de montagem selecionada."));
     mtRdoD = null; mtRdoDia = ""; mtRdoObra = ""; mtRdoSujo = false;
     return;
@@ -7706,7 +7705,8 @@ function mtImportarFrota(r) {
 }
 function mtRdoDesenhar() {
   const r = mtRdoD; if (!r) return;
-  const ro = soVer();
+  const consulta = mtSoConsulta(r.obra), ro = soVer() || consulta;
+  $("#mtrdo_salvar").hidden = $("#mtrdo_copia").hidden = consulta;
   const sujo = () => { mtRdoSujo = true; mtRdoAtualizaResumo(); };
   const txt = (v, tipo) => h("span", {}, tipo === "date" && v ? br(v) : v == null ? "" : String(v));
   const inp = (o, k, props = {}, onExtra = null) => {
@@ -7914,6 +7914,7 @@ $("#mtrdo_atu").onclick = async () => { if (mtRdoSujo && !(await confirmar("Reca
 $("#mtrdo_salvar").onclick = () => mtRdoSalvar();
 async function mtRdoSalvar() {
   const r = mtRdoD; if (!r) return;
+  if (mtSoConsulta(r.obra)) return aviso("Esta obra não tem montagem no contrato: o RDO é só para consulta.", true);
   const horaRuim = (r.ocorrencias || []).findIndex(o => (o.inicio || o.fim) && mpHorasEntre(o.inicio, o.fim) == null);
   if (horaRuim >= 0) return aviso(`Parada ${horaRuim + 1} (seção 5): preencha início e fim, com o fim depois do início.`, true);
   (r.ocorrencias || []).forEach(mpAcertarParada);
@@ -8102,13 +8103,8 @@ function mtObrasDesenhar() {
       h("small", {}, [o.TIPO, o.CONTRATANTE || o.CLIENTE_FINAL, o.LOCAL].filter(Boolean).join(" · ") || "Sem detalhes"),
       h("small", {}, `RDOs: ${st.qtdRdos || 0} · Peças montadas: ${st.pecasMontadas || 0} (${fmtM3(st.volMontado || 0, 2)} m³) · H.E.: ${Math.round((st.horasExtra || 0) * 100) / 100} h` + (st.ultimoRdo ? ` · Últ.: ${br(st.ultimoRdo)}` : "")),
       ...(ro ? [] : [h("div", { className: "barra" },
-        ...(o.TEM_MONTAGEM ? [h("button", { type: "button", onclick: () => { $("#mtrdo_obra").value = o["ABREVIAÇÃO"]; mostrar("mtrdo"); } }, "Abrir RDO")] : []),
-        h("button", { type: "button", className: "sec", onclick: async () => {
-          mtCtx = await api("setObraMontagem", o["ABREVIAÇÃO"], !o.TEM_MONTAGEM);
-          mtPreencherSelectObras($("#mtrdo_obra"), false); mtPreencherSelectObras($("#mtp_obra"), false); mtPreencherSelectObras($("#mthe_obra"), true);
-          mtObrasDesenhar(); aviso(o.TEM_MONTAGEM ? `Montagem desabilitada em ${o["ABREVIAÇÃO"]}.` : `Montagem habilitada em ${o["ABREVIAÇÃO"]}!`);
-        } }, o.TEM_MONTAGEM ? "Desabilitar montagem" : "Habilitar montagem"))]));
-  }) : [h("p", { className: "dica" }, "Nenhuma obra encontrada. Use o filtro \"Todas as obras ativas\" para habilitar.")]));
+        ...(o.TEM_MONTAGEM ? [h("button", { type: "button", onclick: () => { $("#mtrdo_obra").value = o["ABREVIAÇÃO"]; mostrar("mtrdo"); } }, "Abrir RDO")] : []))]));
+  }) : [h("p", { className: "dica" }, "Nenhuma obra encontrada. Quem define as obras com montagem é o Comercial.")]));
 }
 $("#mto_filtro").onchange = mtObrasDesenhar;
 $("#mto_busca").oninput = mtObrasDesenhar;

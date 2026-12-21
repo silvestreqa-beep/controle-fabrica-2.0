@@ -95,7 +95,7 @@ if (typeof module !== "undefined") module.exports = { medValor, medResumo, medAl
 
 // ---- ABA ----
 var medDados = null, medF = { obra: "" }, medCad = [], medPecas = {};
-const medPode = () => admin() || engenharia();
+const medPode = () => admin() || engenharia() || comercial();
 
 async function medAbrir() {
   const s = $("#obmed");

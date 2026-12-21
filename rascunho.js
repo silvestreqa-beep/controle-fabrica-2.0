@@ -145,7 +145,7 @@ function rascRdo(orig) {
   const autor = h("input", { value: r.autor, maxLength: 60, autocomplete: "name" }), data = h("input", { type: "date", value: r.data });
   // o RDO é por obra inteira (sem etapa): só as abreviações
   const todas = rascBase()?.obras || [], comMont = todas.filter(o => o.TEM_MONTAGEM); // lista guardada antes desta versão não tem a marca: mostra todas
-  const obrasRdo = [...new Map((comMont.length ? comMont : todas).filter(o => o["ABREVIAÇÃO"]).map(o => [o["ABREVIAÇÃO"], o.NOME && o.NOME !== o["ABREVIAÇÃO"] ? o["ABREVIAÇÃO"] + " — " + o.NOME : o["ABREVIAÇÃO"]])).entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
+  const obrasRdo = [...new Map((todas.some(o => "TEM_MONTAGEM" in o) ? comMont : todas).filter(o => o["ABREVIAÇÃO"]).map(o => [o["ABREVIAÇÃO"], o.NOME && o.NOME !== o["ABREVIAÇÃO"] ? o["ABREVIAÇÃO"] + " — " + o.NOME : o["ABREVIAÇÃO"]])).entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
   const obra = obrasRdo.length ? rascSelect(obrasRdo, r.obra) : h("input", { value: r.obra, placeholder: "Abreviação da obra" });
   const resp = h("input", { value: r.responsavel }), cm = rascSelect(climas, r.climaManha), ct = rascSelect(climas, r.climaTarde);
   const area = (v, ph) => h("textarea", { rows: 3, placeholder: ph, value: v });

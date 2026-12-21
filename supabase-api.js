@@ -1329,6 +1329,13 @@
     }
 
     // --- Comercial ---
+    // quem define se a obra tem montagem é o contrato: basta uma proposta aprovada da obra com o serviço (aditivos somam)
+    const acertarMontagemDaObra = async ob => {
+      const igual = String(ob).replace(/[\\%_]/g, "\\$&"); // ilike: % e _ da abreviação não são curinga
+      const ps = chk(await sb.from("com_propostas").select("escopo_base").eq("status", "APROVADA").ilike("obra_abrev", igual));
+      if (ps.length && !ps.some(p => cmTemAlgumServico(p.escopo_base))) return; // propostas antigas sem serviço marcado: vale o que está na obra
+      chk(await sb.from("obras").update({ tem_montagem: ps.some(p => cmTemServico(p.escopo_base, "Montagem")) }).ilike("abreviacao", igual));
+    };
     if (acao === "getComercial") {
       const [prop, rev, cont, ev, doc, ko, emp] = await Promise.all([
         sb.from("com_propostas").select("id,ref,obra,empresa,cliente,tipo_servico,status,rev,data_emissao,validade_dias,volume_m3,valor_m3,valor_total,prazo_fabricacao_dias,prazo_inicio_dias,previsao_inicio,escopo_base,responsavel,escopo_contratada,escopo_contratante,pagamento,condicoes,obs,obra_abrev,atualizado_em,cabecalho,local_emissao,quantidade,unidade,valor_unitario,forma_faturamento,adiantamento_pct"),
@@ -1400,11 +1407,14 @@
       const [tipo, reg, idOrig, motivo] = args;
       if (tipo === "propostas") {
         const id = idOrig || uid("cp");
+        let eraAprovada = false;
         const vol = num(reg.VOLUME_M3), val = num(reg.VALOR_M3);
         const qtd = num(reg.QUANTIDADE), vu = num(reg.VALOR_UNITARIO);
         const tot = reg.VALOR_TOTAL !== "" && reg.VALOR_TOTAL != null ? num(reg.VALOR_TOTAL) : (vol && val ? vol * val : qtd && vu ? Math.round(qtd * vu * 100) / 100 : null);
         if (idOrig) {
           const prev = chk(await sb.from("com_propostas").select("*").eq("id", idOrig).single());
+          eraAprovada = prev.status === "APROVADA";
+          if (eraAprovada && txt(reg.STATUS) === "APROVADA" && !cmTemAlgumServico(reg.ESCOPO_BASE)) throw err("Marque os serviços do contrato antes de salvar.");
           if (prev.rev !== reg.REV) {
             chk(await sb.from("com_revisoes").insert({
               id: uid("cr"), id_proposta: idOrig, rev: prev.rev, data: prev.data_emissao,
@@ -1426,6 +1436,10 @@
           local_emissao: txt(reg.LOCAL_EMISSAO), quantidade: qtd, unidade: txt(reg.UNIDADE), valor_unitario: vu,
           forma_faturamento: txt(reg.FORMA_FATURAMENTO), adiantamento_pct: num(reg.ADIANTAMENTO_PCT), secoes: reg.SECOES ? JSON.parse(reg.SECOES) : null, atualizado_em: spAgora(),
         }, { onConflict: "id" }));
+        if (idOrig) {
+          const ob = chk(await sb.from("com_propostas").select("obra_abrev").eq("id", id).single()).obra_abrev;
+          if (ob && (eraAprovada || txt(reg.STATUS) === "APROVADA")) await acertarMontagemDaObra(ob);
+        }
       } else if (tipo === "contatos") {
         chk(await sb.from("com_contatos").insert({ id: uid("cc"), id_proposta: reg.ID_PROPOSTA, lado: txt(reg.LADO), nome: txt(reg.NOME), funcao: txt(reg.FUNCAO), telefone: txt(reg.TELEFONE), email: txt(reg.EMAIL) }));
       } else if (tipo === "eventos") {
@@ -1452,15 +1466,14 @@
       if (ob.includes(" — ") || ob.length > 40) throw err('A abreviação tem até 40 letras e não pode conter " — ".');
       const pr = chk(await sb.from("com_propostas").select("*").eq("id", idProp).maybeSingle());
       if (!pr) throw err("Proposta não encontrada. Atualize a tela.");
-      const esc = Array.isArray(pr.escopo_base) ? pr.escopo_base.map(String) : [];
-      const tem = re => esc.some(x => re.test(x)) || re.test(String(pr.tipo_servico || ""));
-      const temMont = tem(/montagem/i);
+      if (!cmTemAlgumServico(pr.escopo_base)) throw err("Marque os serviços do contrato e salve a proposta antes de aprovar.");
+      const tem = s => cmTemServico(pr.escopo_base, s), temMont = tem("Montagem");
       chk(await sb.from("com_propostas").update({ status: "APROVADA", obra_abrev: ob, atualizado_em: spAgora() }).eq("id", idProp));
       // a obra nasce da proposta (se ainda não existe); a Engenharia completa código, etapas etc.
       const jaObra = chk(await sb.from("obras").select("abreviacao").ilike("abreviacao", ob)).length;
       if (!jaObra) chk(await sb.from("obras").insert({ abreviacao: ob, nome: txt(pr.obra), tipo: "CLIENTE", contratante: txt(pr.cliente), proposta_ref: txt((pr.ref || "") + " REV " + (pr.rev || "00")), tem_montagem: temMont, ativa: true,
         observacao: "Criada pela aprovação da proposta " + (pr.ref || "") + " REV " + (pr.rev || "00") + "." }));
-      else if (temMont) await sb.from("obras").update({ tem_montagem: true }).ilike("abreviacao", ob);
+      else await acertarMontagemDaObra(ob);
       // contrato para Medições: só se ainda não houver; o valor fica vazio (vem das propostas aprovadas)
       const PCT = { NOTA_ENTREGA: [0, 100, 0], NOTA_FABRICACAO: [100, 0, 0] }[pr.forma_faturamento] || [0, 0, 0];
       const total = num(pr.valor_total), adi = total && pr.adiantamento_pct ? Math.round(total * Number(pr.adiantamento_pct)) / 100 : 0;
@@ -1471,7 +1484,7 @@
           obs: ["Proposta " + (pr.ref || "") + " REV " + (pr.rev || "00"), forma, pr.adiantamento_pct ? "adiantamento de " + pr.adiantamento_pct + "%" : ""].filter(Boolean).join(" · ").slice(0, 500) });
         // sem medicoes.sql no servidor: segue sem o contrato (a Engenharia informa depois)
       }
-      const padrao = cmKickoffPadrao({ fab: tem(/fabrica/i), transp: tem(/transporte/i), mont: temMont, adiPct: Number(pr.adiantamento_pct || 0) });
+      const padrao = cmKickoffPadrao({ fab: tem("Produção e Concreto"), transp: tem("Transporte"), mont: temMont, adiPct: Number(pr.adiantamento_pct || 0) });
       const existing = chk(await sb.from("com_kickoff").select("id").eq("id_proposta", idProp));
       if (!existing.length) {
         chk(await sb.from("com_kickoff").insert(padrao.map(([setor, item]) => ({ id: uid("ck"), id_proposta: idProp, item, setor, status: "PENDENTE" }))));
@@ -1517,7 +1530,6 @@
         abreviacao: ab, nome: txt(dados.NOME), local_obra: txt(dados.LOCAL), observacao: txt(dados["OBSERVAÇÃO"]),
         etapas: txt(dados.ETAPAS), codigo: txt(dados["CÓDIGO"]), tipo: txt(dados.TIPO),
         contratante: txt(dados.CONTRATANTE), cliente_final: txt(dados.CLIENTE_FINAL),
-        ...(dados.TEM_MONTAGEM !== undefined ? { tem_montagem: toBool(dados.TEM_MONTAGEM, false) } : {}),
         ...(orig ? {} : { ativa: true }),
       };
       chk(await sb.from("obras").upsert(row, { onConflict: "abreviacao" }));
@@ -2338,8 +2350,8 @@
     if (acao === "setObraMontagem") {
       const [ab, ativa] = args;
       chk(await sb.from("obras").update({ tem_montagem: !!ativa }).eq("abreviacao", ab));
-      await registrarLog("Montagem", "setObraMontagem", `${ativa ? "habilitou" : "desabilitou"} montagem em ${ab}`);
-      return sbApi("getMontagemContexto");
+      await registrarLog("Comercial", "setObraMontagem", `${ativa ? "marcou" : "tirou"} o serviço de montagem da obra ${ab}`);
+      return sbApi("getObras");
     }
 
     const montarCatalogoPecasObra = (pecasQual, planItens, rdosObra, dataAtualExcluir) => {
