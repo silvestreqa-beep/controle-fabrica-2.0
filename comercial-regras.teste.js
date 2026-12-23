@@ -1,6 +1,6 @@
 // node comercial-regras.teste.js  →  "ok"  (números fictícios)
 const assert = require("assert");
-const { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, cmProximaRef, cmEtapaDe, cmConferencia, CM_SETORES } = require("./comercial-regras.js");
+const { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, cmProximaRef, cmEtapaDe, cmConferencia, cmItemTipo, cmItensTotal, CM_SETORES } = require("./comercial-regras.js");
 
 // kick-off: só o que o escopo pede, sempre com setor conhecido
 const base = cmKickoffPadrao({ fab: true, transp: true, mont: false, adiPct: 0 });
@@ -52,4 +52,16 @@ assert.strictEqual(cmEtapaDe({ ...prop, STATUS: "APROVADA", ETAPA: "ELABORANDO" 
 assert.deepStrictEqual(cmConferencia(prop, [oc]).map(x => x.ok), [true, true, true, true]);
 assert.deepStrictEqual(cmConferencia(prop, [{ ...oc, VALOR: "999" }]).map(x => x.ok), [true, false, true, true]);
 assert.deepStrictEqual(cmConferencia({ ...prop, ESCOPO_BASE: [], KICKOFF_EM: "" }, []).map(x => x.ok), [false, false, false, false]);
+// itens de preço: soma em centavos, desconto, preço conforme o uso fora do total e item incluso
+const itens = [{ d: "Aço", q: 1234.5, u: "kg", p: 10.1 }, { d: "Tampa", q: 3, u: "un", p: 0.1 }, { d: "Diária parada", q: null, u: "dia", p: 200 }, { d: "Frete", q: null, u: "", p: null }];
+assert.deepStrictEqual(itens.map(cmItemTipo), ["SOMA", "SOMA", "USO", "INCLUSO"]);
+assert.strictEqual(cmItensTotal(itens, 68.75).total, 12400);
+assert.strictEqual(cmItensTotal([{ q: 1, p: 1.005 }], 0).total, 1.01); // igual ao round() do banco
+assert.deepStrictEqual([cmItensTotal([itens[2]], "").total, cmItensTotal([itens[2]], "").abertos.length], [0, 1]);
+// aditivo: sem kick-off nem serviços; preço por dia não tem total para comparar, mas pede o documento
+const adt = { ...prop, ADITIVO_DE: "OBRA X", ESCOPO_BASE: [], KICKOFF_EM: "" };
+assert.deepStrictEqual(cmConferencia(adt, [oc]).map(x => x.ok), [true, true, true]);
+assert.deepStrictEqual(cmConferencia({ ...adt, VALOR_TOTAL: "", ITENS: [itens[2]] }, [{ ...oc, VALOR: "" }]).map(x => x.ok), [true, true, true]);
+assert.deepStrictEqual(cmConferencia({ ...adt, VALOR_TOTAL: "", ITENS: [itens[2]] }, []).map(x => x.ok), [false, false, true]);
+
 console.log("ok");

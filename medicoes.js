@@ -40,11 +40,11 @@ function medResumo(obra, d) {
   const ctr = d.contratos.find(c => c.obra === obra) || {}, prop = d.propostas.find(p => p.obra === obra) || {};
   const meds = d.medicoes.filter(m => m.obra === obra), ples = d.pleitos.filter(p => p.obra === obra);
   const contam = meds.filter(m => MED_CONTA.includes(m.status)), abertos = ples.filter(p => PLE_ABERTO.includes(p.status));
-  const contrato = ctr.valor ?? prop.valor ?? null, aditivos = medSoma(ples.filter(p => PLE_GANHO.includes(p.status)), p => p.valorAprovado || 0);
+  const contrato = ctr.valor ?? prop.valor ?? null, adts = prop.aditivos || [], aditivos = medSoma([...adts.map(a => a.valor || 0), ...ples.filter(p => PLE_GANHO.includes(p.status)).map(p => p.valorAprovado || 0)], v => v);
   const total = contrato == null && !aditivos ? null : (medCent(contrato) + medCent(aditivos)) / 100;
   const medido = medSoma(contam, m => m.bruto - m.glosa), amortizado = medSoma(contam, m => m.amortizacao);
   return {
-    obra, cliente: prop.cliente || "", ctr, prop, medicoes: meds, pleitos: ples, contrato, aditivos, total, medido,
+    obra, cliente: prop.cliente || "", ctr, prop, medicoes: meds, pleitos: ples, contrato, adts, aditivos, total, medido,
     aMedir: total == null ? null : (medCent(total) - medCent(medido)) / 100, pctMedido: total ? Math.round((medido / total) * 1000) / 10 : null,
     recebido: medSoma(meds.filter(m => m.status === "PAGA"), m => m.liquido), retencao: medSoma(contam, m => ((m.bruto - m.glosa) * m.retencao) / 100),
     adiantamento: ctr.adiantamento || 0, aAmortizar: Math.max(0, (medCent(ctr.adiantamento) - medCent(amortizado)) / 100),
@@ -69,7 +69,12 @@ function medAlertas(d, hoje) {
   }
   for (const o of medObras(d)) {
     const s = medResumo(o, d);
-    if (s.total != null && s.medido > s.total) r.push({ nivel: "ruim", obra: o, texto: `O medido passou do contratado (com aditivos) em ${medReal(s.medido - s.total)}. Confira ou registre o aditivo.` });
+    const porUso = s.adts.some(a => a.abertos.length);
+    if (s.total != null && s.medido > s.total) r.push({ nivel: porUso ? "alerta" : "ruim", obra: o, texto: porUso ? `O medido passou do valor fechado em ${medReal(s.medido - s.total)}. A obra tem aditivo cobrado conforme o uso, sem total: confira se é isso.` : `O medido passou do contratado (com aditivos) em ${medReal(s.medido - s.total)}. Confira ou registre o aditivo.` });
+    for (const p of s.pleitos.filter(x => PLE_GANHO.includes(x.status) && x.valorAprovado)) {
+      const a = s.adts.find(x => medCent(x.valor) === medCent(p.valorAprovado));
+      if (a) r.push({ nivel: "alerta", obra: o, texto: `O pleito "${p.titulo}" e o aditivo ${a.ref} têm o mesmo valor (${medReal(a.valor)}). Confira se a mesma cobrança não está somada duas vezes.`, pleito: p });
+    }
   }
   return r.sort((a, b) => (a.nivel === b.nivel ? a.obra.localeCompare(b.obra, "pt-BR") : a.nivel === "ruim" ? -1 : 1));
 }
@@ -154,13 +159,21 @@ function medVerObra(obra) {
     h("div", { className: "barra" }, fbBotao("‹ Todas as obras", () => { medF.obra = ""; medDesenhar(); }), h("b", {}, medNomeObra(obra)), r.cliente ? h("span", { className: "dica" }, "Cliente: " + r.cliente) : ""),
     h("div", { className: "medcards" },
       num("Contratado", medReal(r.contrato), r.ctr.valor != null ? "dos Dados do contrato" : r.prop.valor != null ? "das propostas aprovadas" : "informe em Dados do contrato"),
-      num("Aditivos (pleitos aprovados)", medReal(r.aditivos)), num("Medido", medReal(r.medido), r.pctMedido == null ? "" : r.pctMedido.toLocaleString("pt-BR") + "% do total"),
+      num("Aditivos", medReal(r.aditivos), "propostas de aditivo e pleitos aprovados"), num("Medido", medReal(r.medido), r.pctMedido == null ? "" : r.pctMedido.toLocaleString("pt-BR") + "% do total"),
       num("A medir", medReal(r.aMedir)), num("Recebido", medReal(r.recebido)), num("Retenção a receber", medReal(r.retencao), "volta no fim da obra"),
       num("Adiantamento a descontar", medReal(r.aAmortizar), r.adiantamento ? "de " + medReal(r.adiantamento) : ""), num("Pleitos abertos", medReal(r.pleiteado), r.pleitosAbertos + (r.pleitosAbertos === 1 ? " pleito" : " pleitos"))),
     fisico, medSugestaoPleito(obra, r.pleitos),
+    ...(r.adts.length ? [h("h3", {}, "Contrato e aditivos"), medTabelaContrato(r)] : []),
     h("h3", {}, "Medições"), medTabelaMedicoes(r.medicoes),
     h("h3", {}, "Pleitos"), medTabelaPleitos(r.pleitos),
   ];
+}
+function medTabelaContrato(r) {
+  const ganhos = r.pleitos.filter(p => PLE_GANHO.includes(p.status)), lin = (a, b, c, d) => h("tr", {}, h("td", {}, a), h("td", { className: "num" }, d), h("td", {}, b), h("td", {}, c));
+  const valor = a => [...(a.valor ? [medReal(a.valor)] : []), ...a.abertos.map(x => medReal(x.p) + " por " + (x.u || "unidade"))].join(" + ") || "—";
+  return h("div", { className: "rolagem" }, h("table", { className: "medtab" }, h("thead", {}, h("tr", {}, h("th", {}, "O que é"), h("th", { className: "num" }, "Valor"), h("th", {}, "Descrição"), h("th", {}, "Aceito em"))),
+    h("tbody", {}, lin("Contrato original", r.contrato == null ? "Informe o valor em Dados do contrato" : "", "", medReal(r.contrato)), ...r.adts.map(a => lin("Aditivo " + a.ref, a.titulo, medBr(a.aceitaEm) || "—", valor(a))), ...ganhos.map(p => lin("Pleito" + (p.aditivo ? " · aditivo " + p.aditivo : ""), p.titulo, "", medReal(p.valorAprovado || 0)))),
+    h("tfoot", {}, h("tr", {}, h("td", {}, r.contrato == null ? "Total sem o contrato original" : "Total"), h("td", { className: "num" }, medReal(r.total)), h("td", { colSpan: 2 })))));
 }
 // Horas paradas por responsabilidade do cliente nos RDOs da Montagem, em dias que ainda não estão em nenhum pleito da obra.
 function medSugestaoPleito(obra, pleitos) {

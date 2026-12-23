@@ -1112,6 +1112,10 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   .cmconf { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; } .cmconf li { display: flex; gap: 8px; align-items: flex-start; } .cmconf li b { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #fef3c7; color: #713f12; } .cmconf li.ok b { background: #dcfce7; color: #14532d; }
   .cmbox { border: 1px solid var(--borda); border-radius: 10px; padding: 8px 12px 12px; margin: 10px 0; min-width: 0; display: grid; gap: 8px; } .cmbox legend { font-weight: 700; padding: 0 4px; } .cmbox input[type=file] { width: 100%; min-width: 0; }
   .cmarqimg { max-width: 100%; max-height: 60vh; display: block; margin: 8px auto; } .cmarqlink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
+  #cmitensbox { display: grid; gap: 10px; margin-top: 8px; justify-items: start; } #cmitensbox .dica, .cmitenstotal { margin: 0; } .cmitenstotal { font-weight: 700; }
+  .cmitem { width: 100%; box-sizing: border-box; border: 1px solid var(--borda); border-radius: 10px; padding: 6px 10px 10px; margin: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+  .cmitem legend { font-weight: 700; padding: 0 4px; } .cmitem label, .cmitensdesc { display: grid; gap: 4px; min-width: 0; } .cmitem .cheio { grid-column: 1 / -1; } .cmitem input { width: 100%; box-sizing: border-box; min-width: 0; } .cmitem output { grid-column: span 2; align-self: center; font-weight: 700; } .cmitem > button { justify-self: end; min-height: 44px; }
+  @media (max-width: 520px) { .cmitem { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cmitem output { grid-column: auto; } }
   .cmpasso { border: 1px solid var(--borda); border-radius: 10px; padding: 0 12px 8px; margin: 10px 0; min-width: 0; }
   .cmpasso > summary { font-weight: 700; min-height: 44px; display: flex; align-items: center; cursor: pointer; list-style: none; }
   .cmpasso > summary::-webkit-details-marker { display: none; }
@@ -2540,6 +2544,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
       <div class="cmescopos" id="cmescopobox"></div>
       <p class="dica" id="cmprazoinfo"></p>
       <p class="dica" id="cmunitinfo" role="status"></p>
+      <div id="cmitensbox"></div>
       <div id="cmsecoes"></div>
       <div class="lgcampos">
         <label class="cheio">Motivo da nova revisão (preencha só se mudar a REV) <input id="cmmotivo" maxlength="300" autocomplete="off"></label>
@@ -6784,7 +6789,7 @@ $("#plexcluir").onclick = async () => {
 let cmDados = null, cmAtual = "", cmEscopoSel = [];
 const CM_EXEMPLO = { REF: "0452-26ARN", OBRA: "Produção de Paredes em L e Pré-Lajes - VALE Samarco (Mariana-MG)", EMPRESA: "ARN", CLIENTE: "CONSAG", TIPO_SERVICO: "Fabricação, carga e transporte de elementos pré-fabricados", ESCOPO_BASE: ["Fabricação", "Transporte", "ART / DataBook"], STATUS: "EM ABERTO", REV: "06", DATA_EMISSAO: "2026-07-29", VALIDADE_DIAS: "30", VOLUME_M3: "1367.87", VALOR_M3: "5456", VALOR_TOTAL: "", PRAZO_FABRICACAO_DIAS: "110", PRAZO_INICIO_DIAS: "43", PREVISAO_INICIO: "2026-09-10", RESPONSAVEL: "Marildo Fonseca Maltez", ESCOPO_CONTRATADA: "Fabricação de elementos pré-fabricados de concreto armado (Paredes em L e T: 232 und; Pré-Lajes: 174 und; total 406 und). Formas customizadas, ART de execução, concreto, aço e materiais de consumo, mão de obra especializada, carregamento no pátio e transporte até o canteiro. Controle tecnológico conforme ABNT NBR 12655 e DataBook com rompimentos Fc28.", ESCOPO_CONTRATANTE: "Descarga das peças no canteiro; toda movimentação e lançamento/montagem; fornecimento dos projetos executivos para pré-fabricados.", PAGAMENTO: "Faturamento semanal conforme fabricação: 90% do m³, pagamento em 30 dias. Faturamento por carga transportada: 10% do m³, pagamento em 30 dias. Medições quinzenais. Cobrança bancária. Entregas futuras: NF 1 = 121,59 m³ (R$ 663.395,04, pagamento em 5 dias); NF 2 = 176,97 m³ (R$ 965.548,32, pagamento em 15 dias); compensadas nas medições finais.", CONDICOES: "Fabricação/transporte em 110 dias corridos; início das entregas em 43 dias corridos após o contrato. Estoque, se necessário: R$ 1,95/m³/dia. Diária de carreta não descarregada na data: R$ 1.700,00. Neoprene não incluso. Acordos só por escrito. Validade: 30 dias.", OBS: "Cabeçalho do PDF original é AQUASOLIS; assinatura ARN. Conferir a empresa emissora.", CABECALHO: "AQUASOLIS Soluções Construtivas Ltda.\nMário Campos – MG", LOCAL_EMISSAO: "Mário Campos – MG" };
 const CM_CAMPOS = {
-  propostas: [["REF", "Número da proposta (referência) *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$)", "num"], ["QUANTIDADE", "Quantidade de peças / módulos", "num"], ["UNIDADE", "Unidade"], ["VALOR_UNITARIO", "Valor unitário (R$)", "num"], ["FORMA_FATURAMENTO", "Forma de faturamento", "fat"], ["ADIANTAMENTO_PCT", "Adiantamento (% do contrato)", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início das entregas (dias após o contrato)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação interna", "area"], ["CABECALHO", "Cabeçalho da impressão", "area"], ["LOCAL_EMISSAO", "Local de emissão"]],
+  propostas: [["ADITIVO_DE", "Esta proposta é de", "adt"], ["REF", "Número da proposta (referência) *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$)", "num"], ["QUANTIDADE", "Quantidade de peças / módulos", "num"], ["UNIDADE", "Unidade"], ["VALOR_UNITARIO", "Valor unitário (R$)", "num"], ["FORMA_FATURAMENTO", "Forma de faturamento", "fat"], ["ADIANTAMENTO_PCT", "Adiantamento (% do contrato)", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início das entregas (dias após o contrato)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação interna", "area"], ["CABECALHO", "Cabeçalho da impressão", "area"], ["LOCAL_EMISSAO", "Local de emissão"]],
   contatos: [["LADO", "Lado", "lado"], ["NOME", "Nome *"], ["FUNCAO", "Função"], ["TELEFONE", "Telefone"], ["EMAIL", "E-mail", "cheio"]],
   eventos: [["DATA", "Data", "data"], ["TIPO", "Tipo", "evento"], ["DESCRICAO", "Descrição *", "cheio"], ["PROXIMO_PRAZO", "Próximo retorno", "data"], ["RESPONSAVEL", "Responsável"]],
   documentos: [["TIPO", "Tipo", "doc"], ["NUMERO", "Número"], ["DATA", "Data", "data"], ["VALOR", "Valor (R$)", "num"], ["STATUS", "Situação", "docstatus"], ["LINK", "Link ou arquivo", "cheio"], ["OBS", "Observação", "cheio"]],
@@ -6843,6 +6848,7 @@ function cmCampo([chave, rotulo, tipo = "txt"], valor, [exemplo, ajuda] = []) {
   const v = valor == null ? "" : String(valor);
   let controle;
   if (tipo === "fat") controle = h("select", {}, h("option", { value: "" }, "— escolha —"), ...Object.entries(CM_FATURAMENTO).map(([c, r]) => h("option", { value: c, selected: c === v }, r)));
+  else if (tipo === "adt") controle = cmSelectObra(v);
   else if (CM_OPCOES[tipo]) controle = cmSelect(CM_OPCOES[tipo](), v);
   else if (tipo === "area") controle = h("textarea", { rows: 3, value: v });
   else {
@@ -6856,7 +6862,7 @@ function cmCampo([chave, rotulo, tipo = "txt"], valor, [exemplo, ajuda] = []) {
   if (chave === "PREVISAO_INICIO" || chave === "PRAZO_FABRICACAO_DIAS") controle.addEventListener("input", cmAtualizarPrazoInfo);
   if (["QUANTIDADE", "VALOR_UNITARIO", "VALOR_TOTAL"].includes(chave)) controle.addEventListener("input", cmAtualizarUnitInfo);
   if (tipo === "cli") return h("div", { className: "cmcli" }, h("label", {}, rotulo, " ", controle, ...nota), h("button", { type: "button", className: "sec", onclick: () => cmNovoCliente(controle) }, "+ Novo cliente"));
-  return h("label", { className: tipo === "area" || tipo === "cheio" ? "cheio" : "" }, rotulo, " ", controle, ...nota);
+  return h("label", { className: ["area", "cheio", "adt"].includes(tipo) ? "cheio" : "" }, rotulo, " ", controle, ...nota);
 }
 // As seções não vêm na lista (são o maior campo): pedem-se ao abrir a proposta
 async function cmAbrirProposta(p, valores) {
@@ -6948,7 +6954,7 @@ function cmSecoesPadrao(p) {
   ].filter(Boolean).join("\n");
   return [
     { t: "Objeto", k: "texto", v: objTxt },
-    p.QUANTIDADE && p.VALOR_UNITARIO
+    p.ITENS?.length ? cmTabelaItens(p.ITENS, p.DESCONTO) : p.QUANTIDADE && p.VALOR_UNITARIO
       ? { t: "Preço", k: "tabela", c: ["Quantidade", "Valor unitário", "Volume previsto", "Valor total"], l: [[cmNumBR(p.QUANTIDADE) + " " + (p.UNIDADE || "un."), "R$ " + cmNumBR(p.VALOR_UNITARIO) + " por " + (p.UNIDADE || "unidade"), vol, total !== "" ? "R$ " + cmNumBR(total) : ""]] }
       : { t: "Preço", k: "tabela", c: ["Volume previsto", "Valor do m³", "Valor total"], l: [[vol, valM3, total !== "" ? "R$ " + cmNumBR(total) : ""]] },
     { t: "Fornecimento da contratada", k: "lista", v: p.ESCOPO_CONTRATADA || "" },
@@ -7032,7 +7038,7 @@ let cmSecoes = [];
 // DESFAZER: guarda até 10 fotos da proposta (campos, escopo e seções); uma foto por alteração concluída (sair do campo, clicar num botão)
 const CM_PASSOS_MAX = 10;
 let cmPassos = [], cmFoto = "";
-const cmFotografar = () => JSON.stringify({ ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel, SECOES: cmSecoes });
+const cmFotografar = () => JSON.stringify({ ...cmValoresTela(), SECOES: cmSecoes });
 const cmBotaoDesfazer = () => { $("#cmdesfazer").disabled = !cmPassos.length; $("#cmdesfazer").textContent = "↶ Desfazer" + (cmPassos.length ? " (" + cmPassos.length + ")" : ""); };
 function cmRegistrarPasso() {
   if (!$("#cmdlg").open) return;
@@ -7131,7 +7137,8 @@ function cmCard(p) {
     h("div", { className: "cmtopo" }, h("b", {}, p.REF + " · REV " + p.REV), h("span", { className: "cmpill " + (CM_CLASSE[p.STATUS] || "") }, p.STATUS === "EM ABERTO" ? CM_ETAPAS.find(e => e[0] === cmEtapa(p))[1].slice(3) : p.STATUS)),
     h("div", {}, p.OBRA || "—"),
     h("div", { className: "cmquem" }, h("span", {}, "Emitida por "), h("b", {}, p.EMPRESA || "—"), h("span", {}, " para "), h("b", {}, p.CLIENTE || "—")),
-    h("div", {}, plReais(Number(p.VALOR_TOTAL) || 0) + (p.VOLUME_M3 ? " · " + cmNumBR(p.VOLUME_M3) + " m³" : "") + (p.VALOR_M3 ? " · " + plReais(Number(p.VALOR_M3)) + "/m³" : "")),
+    ...(p.ADITIVO_DE ? [cmEtiqueta("Aditivo da obra " + p.ADITIVO_DE, "ab")] : []),
+    h("div", {}, cmPrecoTxt(p) + (p.VOLUME_M3 ? " · " + cmNumBR(p.VOLUME_M3) + " m³" : "") + (p.VALOR_M3 ? " · " + plReais(Number(p.VALOR_M3)) + "/m³" : "")),
     ...(dur || ini ? [h("div", { className: "dica" }, [dur ? "Duração: " + dur : "", ini].filter(Boolean).join(" · "))] : []),
     ...(esc.length ? [h("div", { className: "cmchips" }, ...esc.map(e => h("span", { className: "cmchip" }, e)))] : []),
     h("div", { className: "dica" }, [cmValidade(p), prox ? "próximo retorno em " + br(prox) : "", p.RESPONSAVEL || ""].filter(Boolean).join(" · ")),
@@ -7246,7 +7253,7 @@ function cmDesenharLista() {
     "Volume (m³)": p.VOLUME_M3 !== "" && p.VOLUME_M3 != null ? cmNumBR(p.VOLUME_M3) : "",
     "Duração prevista": cmFmtDur(p.PRAZO_FABRICACAO_DIAS),
     "Previsão início": p.PREVISAO_INICIO ? br(p.PREVISAO_INICIO) : (p.PRAZO_INICIO_DIAS ? p.PRAZO_INICIO_DIAS + " d após contr." : ""),
-    "Valor total": plReais(Number(p.VALOR_TOTAL) || 0),
+    "Valor total": cmPrecoTxt(p),
     _volNum: Number(p.VOLUME_M3) || 0,
     _durNum: Number(p.PRAZO_FABRICACAO_DIAS) || 0,
     _iniIso: p.PREVISAO_INICIO || "",
@@ -7281,7 +7288,7 @@ function cmDesenharLista() {
   cmDesenharResumo();
 }
 function cmDesenharKickoff() {
-  const aprovadas = cmDados.propostas.filter(p => p.STATUS === "APROVADA");
+  const aprovadas = cmDados.propostas.filter(p => p.STATUS === "APROVADA" && !p.ADITIVO_DE); // aditivo não abre kick-off
   if (!aprovadas.length) { $("#cmkolista").replaceChildren(h("p", { className: "dica" }, "Nenhuma proposta aprovada ainda. Aprove uma proposta na tela Propostas.")); return; }
   $("#cmkolista").replaceChildren(...aprovadas.map(p => {
     const itens = cmDoProposta("kickoff", p.ID), feitos = itens.filter(k => k.STATUS === "FEITO").length;
@@ -7380,7 +7387,7 @@ $("#cmnova").onclick = () => cmAbrirProposta(null, { STATUS: "EM ABERTO", REV: "
 $("#cmexemplo").onclick = () => cmAbrirProposta(null, CM_EXEMPLO);
 $("#cmfechar").onclick = () => $("#cmdlg").close();
 // Imprime o que está no formulário (mesmo sem salvar); os contatos e a REV vêm da proposta salva
-$("#cmimprimir").onclick = () => cmVisualizar({ ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel, ID: cmAtual, SECOES: JSON.stringify(cmSecoes) });
+$("#cmimprimir").onclick = () => cmVisualizar({ ...cmValoresTela(), ID: cmAtual, SECOES: JSON.stringify(cmSecoes) });
 $("#cmform").onsubmit = e => { e.preventDefault(); cmSalvarProposta(); };
 async function cmSalvarProposta() { // true = salvou
   $("#cmerro").textContent = "";
@@ -7388,7 +7395,7 @@ async function cmSalvarProposta() { // true = salvou
   if (falta) { $("#cmerro").textContent = falta; aviso(falta, true); return false; }
   const antes = new Set(cmDados.propostas.map(p => p.ID));
   try {
-    cmDados = await api("salvarRegistro", "propostas", { ...cmLerCampos($("#cmcampos")), STATUS: cmPropostaPorId(cmAtual)?.STATUS || "EM ABERTO", ESCOPO_BASE: cmEscopoSel, SECOES: JSON.stringify(cmSecoes) }, cmAtual, $("#cmmotivo").value);
+    cmDados = await api("salvarRegistro", "propostas", { ...cmValoresTela(), STATUS: cmPropostaPorId(cmAtual)?.STATUS || "EM ABERTO", SECOES: JSON.stringify(cmSecoes) }, cmAtual, $("#cmmotivo").value);
     const salva = cmAtual ? cmPropostaPorId(cmAtual) : cmDados.propostas.find(p => !antes.has(p.ID));
     await cmAbrirProposta(salva);
     cmAtualizarTelas(); if (!$("#cmobras").hidden) cmObrasAbrir().catch(() => {});
@@ -8661,6 +8668,7 @@ $("#xde").value = hoje.slice(0, 8) + "01"; $("#xate").value = hoje;
   if (t) { history.replaceState(null, "", location.pathname); usarLink(q.get("convite") ? "convite" : "ver", t); }
 })();
 </script>
+<script src="comercial-itens.js?v=v2.211226-1"></script>
 <script src="comercial-ciclo.js?v=v2.211226-1"></script>
 <script src="planejamento-gantt.js?v=v2.171226-12"></script>
 </body>

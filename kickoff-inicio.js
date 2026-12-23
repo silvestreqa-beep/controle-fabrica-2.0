@@ -16,11 +16,11 @@ function onDesenhar(l) {
   const box = $("#obranova"), setor = koMeuSetor(), acompanha = admin() || setor === "COMERCIAL";
   const ver = l.map(o => ({ ...o, faltam: o.setores.filter(s => !o.cientes.includes(s)) })).filter(o => (acompanha ? o.faltam.length || (o.kickoff && o.kickoff >= hoje) : setor ? !o.cientes.includes(setor) : o.kickoff && o.kickoff >= hoje));
   box.hidden = !ver.length;
-  box.replaceChildren(h("h3", {}, "🏗️ Obra nova"), ...ver.map(o => {
+  box.replaceChildren(h("h3", {}, ver.every(o => o.aditivo) ? "🏗️ Aditivo de obra" : "🏗️ Obra nova"), ...ver.map(o => {
     const bt = h("button", { type: "button" }, "Estou ciente");
     bt.onclick = async () => { bt.disabled = true; try { onDesenhar(await api("marcarObraCiente", o.id, o.obra)); aviso("Confirmado: seu setor está ciente da obra " + o.obra + "."); } catch (e) { bt.disabled = false; } }; // api() já mostrou o erro
     return h("div", { className: "koobra onobra" }, h("b", {}, o.obra), o.aditivo ? h("span", { className: "cmpill ab" }, "Aditivo") : "", h("div", {}, o.nome), h("small", {}, [o.ref, o.cliente].filter(Boolean).join(" · ")),
-      h("div", {}, h("b", {}, "Kick-off: "), o.kickoff ? br(o.kickoff) + (o.hora ? " às " + o.hora : "") : "a marcar"), o.servicos.length ? h("div", {}, h("b", {}, "Serviços: "), o.servicos.join(", ")) : "",
+      o.aditivo ? "" : h("div", {}, h("b", {}, "Kick-off: "), o.kickoff ? br(o.kickoff) + (o.hora ? " às " + o.hora : "") : "a marcar"), o.servicos.length ? h("div", {}, h("b", {}, "Serviços: "), o.servicos.join(", ")) : "",
       acompanha ? h("small", {}, o.faltam.length ? "Ainda não confirmaram: " + o.faltam.map(s => CM_SETORES[s] || s).join(", ") : "Todos os setores já confirmaram.") : setor ? bt : "");
   }));
 }

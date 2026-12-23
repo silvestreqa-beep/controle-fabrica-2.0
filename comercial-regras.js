@@ -69,6 +69,14 @@ function cmConferirUnitario(qtd, vu, total) {
   return { calc, dif, ok: Math.abs(dif) <= q * 0.005 + 0.01 };
 }
 
+// ITENS DE PREÇO [{d, q, u, p}]: SOMA (quantidade × preço), USO (preço sem quantidade: cobrado conforme o uso) ou INCLUSO (sem preço). O banco faz a mesma conta (com_itens_total)
+const cmItemTipo = i => (Number(i.p) > 0 ? (Number(i.q) > 0 ? "SOMA" : "USO") : "INCLUSO");
+const cmItemValor = i => Math.round(Number((Number(i.q) * Number(i.p) * 100).toPrecision(14))) / 100; // toPrecision: 1.005 × 100 não vira 100.49999
+function cmItensTotal(itens, desconto) {
+  const cent = v => Math.round(Number(v || 0) * 100), soma = itens.filter(i => cmItemTipo(i) === "SOMA").reduce((s, i) => s + cent(cmItemValor(i)), 0);
+  return { soma: soma / 100, desconto: cent(desconto) / 100, total: (soma - cent(desconto)) / 100, abertos: itens.filter(i => cmItemTipo(i) === "USO") };
+}
+
 // próximo número de proposta: sequência-ano+sigla (ex.: 0153-26ABC). Segue a maior sequência do ano; no primeiro do ano, a maior de todas.
 // A sigla é a da última proposta da mesma empresa; sem nenhuma, a primeira palavra do nome.
 function cmProximaRef(propostas, empresa, ano) {
@@ -87,14 +95,16 @@ function cmEtapaDe(p, docs) {
   if (p.STATUS !== "EM ABERTO") return "PERDIDA";
   return p.ETAPA === "ACEITA" && cmDocsProva(p, docs).length ? "CONFERENCIA" : p.ETAPA || "ELABORANDO";
 }
-// os 4 itens que liberam a obra; o banco confere os mesmos (com_ciclo_travas)
+// o que libera a obra (o aditivo dispensa serviços e kick-off: a obra já está em andamento); o banco confere os mesmos (com_ciclo_travas)
 function cmConferencia(p, docs) {
   const provas = cmDocsProva(p, docs), total = Number(p.VALOR_TOTAL) || 0, igual = provas.find(d => Math.abs(Number(d.VALOR) - total) <= 0.01), d = igual || provas[0];
+  const aberto = !total && (p.ITENS || []).some(i => cmItemTipo(i) === "USO"); // só preço conforme o uso: não há total para comparar
   return [
     { ok: !!d, txt: d ? CM_DOC_PROVA[d.TIPO] + (d.NUMERO ? " nº " + d.NUMERO : "") + ", com arquivo" : "", falta: "Anexar a proposta assinada, o contrato ou a O.C." },
-    { ok: !!igual, txt: "Valor do documento igual ao da proposta", falta: d ? "O valor do documento é diferente do valor da proposta. Anexe o certo ou, se o preço mudou, registre como alteração." : "Conferir o valor do documento." },
+    { ok: aberto ? !!d : !!igual, txt: aberto ? "Preço conforme o uso, sem total para comparar" : "Valor do documento igual ao da proposta", falta: d ? "O valor do documento é diferente do valor da proposta. Anexe o certo ou, se o preço mudou, registre como alteração." : "Conferir o valor do documento." },
+    ...(p.ADITIVO_DE ? [{ ok: true, txt: "Aditivo da obra " + p.ADITIVO_DE + ": não precisa de novo kick-off", falta: "" }] : [
     { ok: cmTemAlgumServico(p.ESCOPO_BASE), txt: "Serviços do contrato marcados", falta: "Os serviços do contrato não foram marcados na proposta. Registre como alteração para marcar." },
-    { ok: !!p.KICKOFF_EM, txt: "Data do kick-off marcada", falta: "Marcar a data do kick-off." },
+    { ok: !!p.KICKOFF_EM, txt: "Data do kick-off marcada", falta: "Marcar a data do kick-off." }]),
   ];
 }
 
@@ -110,4 +120,4 @@ function cmNumerarLista(texto, n) {
   });
 }
 
-if (typeof module !== "undefined") module.exports = { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, CM_SETORES, CM_SETOR_DO_PERFIL, CM_FATURAMENTO, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, cmProximaRef, CM_DOC_PROVA, cmEtapaDe, cmConferencia };
+if (typeof module !== "undefined") module.exports = { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, CM_SETORES, CM_SETOR_DO_PERFIL, CM_FATURAMENTO, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, cmProximaRef, cmItemTipo, cmItemValor, cmItensTotal, CM_DOC_PROVA, cmEtapaDe, cmConferencia };

@@ -26,8 +26,8 @@ function cmObrasDesenhar() {
   if (!cmObras || !cmDados) return;
   const q = semAcento($("#cmobusca").value.trim()), f = $("#cmofiltro").value;
   const obras = cmObras.filter(o => o.ATIVA !== "NÃO").map(o => {
-    const ab = String(o["ABREVIAÇÃO"]).trim(), props = cmDados.propostas.filter(p => p.STATUS === "APROVADA" && semAcento(p.OBRA_ABREV) === semAcento(ab)), comServico = props.filter(p => cmTemAlgumServico(p.ESCOPO_BASE));
-    return { o, ab, props, contrato: comServico.length ? comServico.some(p => cmTemServico(p.ESCOPO_BASE, "Montagem")) : null };
+    const ab = String(o["ABREVIAÇÃO"]).trim(), props = cmDados.propostas.filter(p => p.STATUS === "APROVADA" && semAcento(p.OBRA_ABREV) === semAcento(ab)), comServico = props.filter(p => !p.ADITIVO_DE && cmTemAlgumServico(p.ESCOPO_BASE)), maisMontagem = props.some(p => p.ADITIVO_DE && cmTemServico(p.ESCOPO_BASE, "Montagem"));
+    return { o, ab, props, contrato: comServico.length ? maisMontagem || comServico.some(p => cmTemServico(p.ESCOPO_BASE, "Montagem")) : maisMontagem || null };
   });
   const lista = obras.filter(x => (!f || (f === "sim") === !!x.o.TEM_MONTAGEM) && (!q || semAcento([x.ab, x.o.NOME, x.o.LOCAL, x.o.CONTRATANTE].join(" ")).includes(q)));
   $("#cmoinfo").textContent = obras.filter(x => x.o.TEM_MONTAGEM).length + " de " + obras.length + " obras ativas aparecem na Montagem.";
@@ -38,10 +38,12 @@ function cmObraCartao({ o, ab, props, contrato }) {
   return h("div", { className: "lgcard cmcard" },
     h("div", { className: "cmtopo" }, h("b", {}, ab), h("span", { className: "cmpill " + (tem ? "ap" : "") }, tem ? "Com montagem" : "Sem montagem")),
     ...(o.NOME && o.NOME !== ab ? [h("div", {}, o.NOME)] : []),
-    ...(props.length ? props.map(p => h("div", { className: "dica" }, p.REF + ": " + (cmEscopoResumo(p.ESCOPO_BASE).join(", ") || "sem serviços marcados"))) : [h("div", { className: "dica" }, "Sem proposta aprovada no programa.")]),
+    ...(props.length ? props.map(p => h("div", { className: "dica" }, (p.ADITIVO_DE ? "Aditivo " : "Contrato ") + p.REF + ": " + cmPrecoTxt(p) + " · " + (cmEscopoResumo(p.ESCOPO_BASE).join(", ") || p.TIPO_SERVICO || "sem serviços marcados"))) : [h("div", { className: "dica" }, "Sem proposta aprovada no programa.")]),
+    ...(props.some(p => p.ADITIVO_DE) ? [h("div", {}, h("b", {}, "Contrato + aditivos: " + plReais(props.reduce((s, p) => s + Math.round((Number(p.VALOR_TOTAL) || 0) * 100), 0) / 100)), props.every(p => p.ADITIVO_DE) ? " (o contrato principal não está no programa)" : "")] : []),
     ...(difere ? [h("div", { className: "lgerro" }, contrato ? "A proposta tem montagem, mas a obra não." : "A obra está com montagem, mas a proposta não tem.")] : []),
     h("div", { className: "barra" },
       ...(cmPodeServicos() && (contrato === null || difere) ? [h("button", { type: "button", className: difere ? "" : "sec", onclick: () => cmObraMudar(ab, !tem) }, difere ? "Seguir a proposta" : tem ? "Tirar montagem" : "Marcar montagem")] : []),
+      ...(cmPodeServicos() ? [h("button", { type: "button", className: "sec", onclick: () => cmNovoAditivo(ab) }, "+ Aditivo")] : []),
       ...props.map(p => h("button", { type: "button", className: "sec", onclick: () => cmAbrirProposta(p) }, props.length > 1 ? "Abrir " + p.REF : "Abrir proposta"))));
 }
 async function cmObraMudar(ab, ligar) {

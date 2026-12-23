@@ -4,16 +4,17 @@
 const CM_OBRIGATORIOS = ["EMPRESA", "CLIENTE", "OBRA", "REF", "REV"]; // na ordem da tela
 // x: elementos fixos da janela que entram no fim do bloco; f: bloco que começa fechado
 const CM_GRUPOS = [
-  { t: "Quem e qual obra", d: "Comece por aqui. Os campos com * são obrigatórios.", c: ["EMPRESA", "CLIENTE", "OBRA", "RESPONSAVEL"] },
+  { t: "Quem e qual obra", d: "Comece por aqui. Os campos com * são obrigatórios.", c: ["ADITIVO_DE", "EMPRESA", "CLIENTE", "OBRA", "RESPONSAVEL"] },
   { t: "Número e validade", d: "Identificam a proposta no papel e na lista.", c: ["REF", "REV", "DATA_EMISSAO", "VALIDADE_DIAS"] },
   { t: "O que será feito", d: "Marque o que está sendo vendido e, se precisar, complete com uma frase.", c: ["TIPO_SERVICO"], x: ["cmescopobox"] },
-  { t: "Preço e pagamento", d: "Preencha só um jeito: por m³ (volume e valor do m³), por peça (quantidade e valor unitário) ou preço fechado (só o valor total).",
-    c: ["VOLUME_M3", "VALOR_M3", "QUANTIDADE", "UNIDADE", "VALOR_UNITARIO", "VALOR_TOTAL", "FORMA_FATURAMENTO", "ADIANTAMENTO_PCT"], x: ["cmunitinfo"] },
+  { t: "Preço e pagamento", d: "Preencha só um jeito: por m³ (volume e valor do m³), por peça (quantidade e valor unitário), preço fechado (só o valor total) ou vários itens, cada um com seu preço.",
+    c: ["VOLUME_M3", "VALOR_M3", "QUANTIDADE", "UNIDADE", "VALOR_UNITARIO", "VALOR_TOTAL", "FORMA_FATURAMENTO", "ADIANTAMENTO_PCT"], x: ["cmunitinfo", "cmitensbox"] },
   { t: "Prazos", d: "Use a data prevista, se já souber, ou os dias depois do contrato.", c: ["PREVISAO_INICIO", "PRAZO_INICIO_DIAS", "PRAZO_FABRICACAO_DIAS"], x: ["cmprazoinfo"] },
   { t: "Anotações e cabeçalho (opcional)", d: "Quase sempre pode ficar em branco.", c: ["OBS", "LOCAL_EMISSAO", "CABECALHO"], f: true },
 ];
 // chave: [exemplo dentro do campo, explicação embaixo]
 const CM_AJUDA = {
+  ADITIVO_DE: ["", "Serviço a mais numa obra que já está em andamento? Escolha a obra: o valor entra como aditivo dela."],
   EMPRESA: ["", "A empresa do grupo que assina e fatura."],
   CLIENTE: ["", "Quem vai receber e assinar a proposta."],
   OBRA: ["Ex.: Galpão industrial, Contagem/MG", "O nome da obra e a cidade, como devem sair no papel."],
@@ -52,17 +53,22 @@ function cmDesenharCampos(base) {
   $("#cmcampos").replaceChildren(...CM_GRUPOS.map((g, i) => h("details", { className: "cmpasso", open: !g.f },
     h("summary", {}, (i + 1) + ". " + g.t), h("p", { className: "dica" }, g.d),
     h("div", { className: "lgcampos" }, ...g.c.map(campo)), ...(g.x || []).map(id => document.getElementById(id)))));
+  cmItens = (base.ITENS || []).map(i => ({ ...i })); cmItensDesenhar(base.DESCONTO);
+  $("#cmcampos [data-c='ADITIVO_DE']").addEventListener("change", e => cmAditivoEscolhido(e.target.value));
   $("#cmcampos [data-c='EMPRESA']").addEventListener("change", cmSugerirRef);
   cmDesenharEscopoBox(base.ESCOPO_BASE);
   cmAtualizarPrazoInfo(); cmAtualizarUnitInfo();
   cmTextosAuto = cmSecoesPadrao(cmValoresTela());
 }
-const cmValoresTela = () => ({ ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel });
+function cmValoresTela() {
+  const v = { ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel, ITENS: cmItens };
+  return cmItens.length ? { ...v, ...Object.fromEntries(CM_PRECO_UNICO.map(c => [c, ""])), VALOR_TOTAL: cmItensTotal(cmItens, v.DESCONTO).total || "" } : { ...v, DESCONTO: "" };
+}
 
 // Diz o que falta e leva até o campo. "" = pode salvar
 function cmFaltando() {
   const vazios = CM_OBRIGATORIOS.map(c => $("#cmcampos [data-c='" + c + "']")).filter(el => !el.value.trim());
-  if (!vazios.length) return "";
+  if (!vazios.length) return cmItensFaltando();
   vazios[0].closest("details").open = true; vazios[0].focus();
   return "Falta preencher: " + vazios.map(el => CM_CAMPOS.propostas.find(x => x[0] === el.dataset.c)[1].replace(" *", "")).join(", ") + ".";
 }

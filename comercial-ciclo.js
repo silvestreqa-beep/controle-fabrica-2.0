@@ -26,16 +26,18 @@ function cmQuadroDesenhar() {
 }
 function cmQuadroCartao(p, k) {
   const falta = k === "CONFERENCIA" ? cmConferencia(p, cmDoProposta("documentos", p.ID)).filter(x => !x.ok).length : 0, dias = k === "ENVIADA" && p.RETORNO_EM ? cmDiasDe(p.RETORNO_EM) : null, tarefas = k === "OBRA" ? cmDoProposta("kickoff", p.ID) : [];
+  const conf = cmConferencia(p, cmDoProposta("documentos", p.ID)).length;
   const etiquetas = [
+    p.ADITIVO_DE && cmEtiqueta("Aditivo da obra " + p.ADITIVO_DE, "ab"),
     k === "ELABORANDO" && p.PEDIDO_CLIENTE && cmEtiqueta("REV " + p.REV + ": cliente pediu alteração", "ab"),
     dias !== null && cmEtiqueta(dias < 0 ? `Cobrar retorno: ${-dias} dia(s) de atraso` : dias === 0 ? "Cobrar retorno hoje" : "Cobrar retorno em " + br(p.RETORNO_EM), dias <= 0 ? "at" : "ab"),
     k === "ACEITA" && cmEtiqueta("Falta o documento", "ab"),
-    k === "CONFERENCIA" && cmEtiqueta(falta ? `Falta(m) ${falta} de 4 itens` : "Tudo conferido", falta ? "ab" : "ap"),
-    k === "OBRA" && cmEtiqueta(p.KICKOFF_EM ? "Kick-off " + cmKickQuando(p) : p.OBRA_ABREV || "Aprovada", "ap"),
+    k === "CONFERENCIA" && cmEtiqueta(falta ? `Falta(m) ${falta} de ${conf} itens` : "Tudo conferido", falta ? "ab" : "ap"),
+    k === "OBRA" && cmEtiqueta(p.ADITIVO_DE ? "Liberado" : p.KICKOFF_EM ? "Kick-off " + cmKickQuando(p) : p.OBRA_ABREV || "Aprovada", "ap"),
   ].filter(Boolean);
   const acao = { ELABORANDO: ["Marcar como enviada", () => cmJanelaEnviar(p)], ENVIADA: ["Registrar resposta", () => cmJanelaResposta(p)], ACEITA: ["Anexar e conferir", () => cmJanelaLiberar(p.ID)], CONFERENCIA: ["Conferir e liberar", () => cmJanelaLiberar(p.ID)] }[k];
   return h("div", { className: "cmqcard" },
-    h("button", { type: "button", className: "cmqabrir", onclick: () => cmAbrirProposta(p) }, h("b", {}, p.REF + " · REV " + p.REV), h("span", {}, p.OBRA || "—"), h("small", {}, p.CLIENTE || "—"), h("small", {}, plReais(Number(p.VALOR_TOTAL) || 0))),
+    h("button", { type: "button", className: "cmqabrir", onclick: () => cmAbrirProposta(p) }, h("b", {}, p.REF + " · REV " + p.REV), h("span", {}, p.OBRA || "—"), h("small", {}, p.CLIENTE || "—"), h("small", {}, cmPrecoTxt(p))),
     ...etiquetas,
     ...(k === "ELABORANDO" && p.PEDIDO_CLIENTE ? [h("p", { className: "cmqpedido" }, "Pediu: " + p.PEDIDO_CLIENTE)] : []),
     ...(tarefas.length ? [h("small", {}, tarefas.filter(t => t.STATUS === "FEITO").length + " de " + tarefas.length + " tarefas do kick-off feitas")] : []),
@@ -82,7 +84,7 @@ const cmJanelaReabrir = p => cmJanelaMover("Reabrir proposta", p, "REABRIR", [cm
 function cmJanelaPerder(p) {
   const contrato = p.STATUS === "APROVADA", sel = h("select", {}, h("option", { value: "" }, "— escolha —"), ...CM_MOTIVOS.map(m => h("option", {}, m))), det = cmCampoJanela("det", "Detalhes", "area", "", "opcional");
   const campo = { k: "texto", el: h("div", { className: "ffform" }, ffCampo("Motivo", sel), det.el), valor: () => (sel.value ? sel.value + (det.valor() ? ": " + det.valor().slice(0, 400) : "") : "") };
-  cmJanelaMover(contrato ? "Cancelar contrato" : "Cliente recusou", p, "PERDER", [campo], contrato ? "Cancelar contrato" : "Registrar recusa", contrato ? "Contrato cancelado. A obra continua no cadastro da Engenharia." : "Proposta marcada como perdida. Dá para reabrir na aba Propostas.");
+  cmJanelaMover(contrato ? (p.ADITIVO_DE ? "Cancelar aditivo" : "Cancelar contrato") : "Cliente recusou", p, "PERDER", [campo], contrato ? (p.ADITIVO_DE ? "Cancelar aditivo" : "Cancelar contrato") : "Registrar recusa", contrato ? (p.ADITIVO_DE ? "Aditivo cancelado." : "Contrato cancelado.") + " A obra continua no cadastro da Engenharia." : "Proposta marcada como perdida. Dá para reabrir na aba Propostas.");
 }
 const cmJanelaKickoff = p => cmJanelaMover("Data do kick-off", p, "KICKOFF", [cmCampoJanela("data", "Dia", "date", p.KICKOFF_EM), cmCampoJanela("hora", "Hora", "time", p.KICKOFF_HORA)], "Salvar data", "Data do kick-off salva.");
 async function cmVoltarEtapa(p) {
@@ -118,7 +120,7 @@ function cmFaixaCiclo(p) {
     ENVIADA: ["Enviada em " + br(p.ENVIADA_EM) + ", cobrar retorno em " + (p.RETORNO_EM ? br(p.RETORNO_EM) : "—") + ". Esta revisão está travada. O que o cliente respondeu?", b("Aceitou", cmJanelaAceite, ""), b("Pediu alteração", cmJanelaAlterar), b("Recusou", cmJanelaPerder), b("Ainda não respondeu", cmJanelaRetorno), engano],
     ACEITA: ["Cliente aceitou em " + br(p.ACEITA_EM) + ". Falta anexar a proposta assinada, o contrato ou a O.C.", b("Anexar e conferir", x => cmJanelaLiberar(x.ID), ""), b("Pediu alteração", cmJanelaAlterar), b("Desistiu", cmJanelaPerder), engano],
     CONFERENCIA: ["Documento anexado. Confira o resto para liberar a obra.", b("Conferir e liberar", x => cmJanelaLiberar(x.ID), ""), b("Pediu alteração", cmJanelaAlterar), b("Desistiu", cmJanelaPerder), engano],
-    OBRA: ["Virou a obra " + (p.OBRA_ABREV || p.OBRA) + (p.KICKOFF_EM ? ", com kick-off em " + cmKickQuando(p) : "") + "." + (trava ? " Se o cliente mudar algo agora, faça um aditivo: uma proposta nova com a mesma abreviação de obra." : ""), ...(p.LIBERADA_EM ? [b("Mudar kick-off", cmJanelaKickoff)] : []), b("Cancelar contrato", cmJanelaPerder)],
+    OBRA: p.ADITIVO_DE ? ["Aditivo liberado na obra " + p.OBRA_ABREV + ".", b("Cancelar aditivo", cmJanelaPerder)] : ["Virou a obra " + (p.OBRA_ABREV || p.OBRA) + (p.KICKOFF_EM ? ", com kick-off em " + cmKickQuando(p) : "") + "." + (trava ? " Se o cliente mudar algo agora, faça um aditivo." : ""), ...(p.OBRA_ABREV ? [b("+ Aditivo", x => cmNovoAditivo(x.OBRA_ABREV))] : []), ...(p.LIBERADA_EM ? [b("Mudar kick-off", cmJanelaKickoff)] : []), b("Cancelar contrato", cmJanelaPerder)],
     PERDIDA: [(p.STATUS === "CANCELADA" ? "Cancelada. " : "Perdida. ") + (p.MOTIVO_PERDA ? "Motivo: " + p.MOTIVO_PERDA : ""), b("Reabrir", cmJanelaReabrir, "")],
   }[k];
   const pos = CM_ETAPAS.findIndex(e => e[0] === k);
@@ -134,44 +136,50 @@ $("#cmform").addEventListener("input", cmMotivoVisivel);
 
 // ---- CONFERÊNCIA E LIBERAÇÃO ----
 function cmJanelaLiberar(id) {
-  const corpo = h("div", {}), erro = fbErro(), fechar = fbJanela("Conferir e liberar a obra", corpo);
+  let aditivoDe = cmPropostaPorId(id).ADITIVO_DE; // dá para corrigir aqui: a proposta aceita está travada
+  const atual = () => ({ ...cmPropostaPorId(id), ADITIVO_DE: aditivoDe });
+  const corpo = h("div", {}), erro = fbErro(), fechar = fbJanela("Conferir e liberar", corpo);
   const tentar = async (botao, fn) => { botao.disabled = true; erro.textContent = ""; try { await fn(); return true; } catch (x) { erro.textContent = x.message; return false; } finally { botao.disabled = false; } };
   const recarregar = () => { cmAtualizarTelas(); if ($("#cmdlg").open) cmAbrirProposta(cmPropostaPorId(id)); desenhar(); };
   function desenhar() {
-    const p = cmPropostaPorId(id), docs = cmDoProposta("documentos", id), itens = cmConferencia(p, docs), temDoc = itens[0].ok && itens[1].ok;
+    const p = atual(), docs = cmDoProposta("documentos", id), itens = cmConferencia(p, docs), temDoc = itens[0].ok && itens[1].ok;
     const sigla = h("input", { value: corpo.querySelector("[data-sigla]")?.value || "", maxLength: 20, autocomplete: "off", placeholder: "Ex.: GALPAO NORTE" }); sigla.dataset.sigla = "1";
     const dia = h("input", { type: "date", value: p.KICKOFF_EM, min: hoje }), hora = h("input", { type: "time", value: p.KICKOFF_HORA });
-    const marcar = h("button", { type: "button", className: p.KICKOFF_EM ? "sec" : "" }, p.KICKOFF_EM ? "Mudar data" : "Marcar kick-off"), liberar = h("button", { type: "button" }, "Liberar obra");
+    const marcar = h("button", { type: "button", className: p.KICKOFF_EM ? "sec" : "" }, p.KICKOFF_EM ? "Mudar data" : "Marcar kick-off"), liberar = h("button", { type: "button" }, aditivoDe ? "Liberar aditivo" : "Liberar obra"), qual = cmSelectObra(aditivoDe);
+    qual.onchange = () => { aditivoDe = qual.value; erro.textContent = ""; desenhar(); corpo.querySelector(".cmqual select").focus(); };
     marcar.onclick = () => tentar(marcar, async () => { cmDados = await api("mudarEtapaProposta", id, "KICKOFF", { data: dia.value, hora: hora.value }); recarregar(); });
     liberar.onclick = () => tentar(liberar, async () => {
-      const falta = cmConferencia(cmPropostaPorId(id), cmDoProposta("documentos", id)).filter(x => !x.ok), ab = sigla.value.trim().toUpperCase();
+      const falta = cmConferencia(atual(), cmDoProposta("documentos", id)).filter(x => !x.ok), ab = (aditivoDe || sigla.value).trim().toUpperCase();
       if (falta.length) throw new Error("Ainda falta: " + falta.map(x => x.falta).join(" "));
       if (!ab) { sigla.focus(); throw new Error("Dê uma abreviação para a obra: é o nome que aparece em todos os módulos."); }
-      const existe = (await api("getObras")).linhas.some(o => semAcento(String(o["ABREVIAÇÃO"]).trim()) === semAcento(ab));
-      if (!(await confirmar(existe ? `A obra ${ab} já existe. Liberar esta proposta como ADITIVO dela?` : `Liberar a obra ${ab}? Todos os setores serão avisados e o kick-off começa.`))) return;
-      cmDados = await api("aprovarProposta", id, ab);
-      fechar(); $("#cmdlg").close(); cmAtualizarTelas(); aviso((existe ? "Aditivo liberado na obra " : "Obra liberada: ") + ab + ". Os setores já veem o aviso na tela inicial.");
+      const existe = (await api("getObras")).linhas.some(o => semAcento(String(o["ABREVIAÇÃO"]).trim()) === semAcento(ab)), dona = cmPropostasDaObra(ab).find(x => !x.ADITIVO_DE);
+      if (!aditivoDe && existe && dona) throw new Error("A obra " + ab + " já tem o contrato principal (" + dona.REF + "). Em “Esta proposta é de”, escolha o aditivo dela.");
+      if (!(await confirmar(aditivoDe ? `Liberar esta proposta como aditivo da obra ${ab}? O valor entra no contrato dela e os setores são avisados.`
+        : existe ? `A obra ${ab} já está no cadastro. Esta proposta é o contrato principal dela? Se for serviço a mais, volte e escolha o aditivo.` : `Liberar a obra ${ab}? Todos os setores serão avisados e o kick-off começa.`))) return;
+      cmDados = await api("aprovarProposta", id, ab, !!aditivoDe);
+      fechar(); $("#cmdlg").close(); cmAtualizarTelas(); aviso((aditivoDe ? "Aditivo liberado na obra " : "Obra liberada: ") + ab + ". Os setores já veem o aviso na tela inicial.");
     });
-    corpo.replaceChildren(h("p", { className: "dica" }, p.REF + " · REV " + p.REV + " · " + p.CLIENTE + " · " + plReais(Number(p.VALOR_TOTAL) || 0)),
+    corpo.replaceChildren(h("p", { className: "dica" }, p.REF + " · REV " + p.REV + " · " + p.CLIENTE + " · " + cmPrecoTxt(p)),
+      h("div", { className: "cmqual" }, ffCampo("Esta proposta é de", qual)),
       h("ul", { className: "cmconf" }, ...itens.map(x => h("li", { className: x.ok ? "ok" : "" }, h("b", { "aria-hidden": "true" }, x.ok ? "✓" : "!"), h("span", {}, x.ok ? x.txt : x.falta)))),
       ...(temDoc ? [] : [cmFormDocumento(p, recarregar, tentar)]),
-      h("fieldset", { className: "cmbox" }, h("legend", {}, "Reunião de kick-off"), h("div", { className: "ffform" }, ffCampo("Dia", dia), ffCampo("Hora", hora, "opcional")), marcar),
-      h("fieldset", { className: "cmbox" }, h("legend", {}, "Obra"), ffCampo("Abreviação da obra", sigla, "o nome curto que todos os módulos usam; para aditivo, use a da obra que já existe")),
+      ...(aditivoDe ? [] : [h("fieldset", { className: "cmbox" }, h("legend", {}, "Reunião de kick-off"), h("div", { className: "ffform" }, ffCampo("Dia", dia), ffCampo("Hora", hora, "opcional")), marcar),
+      h("fieldset", { className: "cmbox" }, h("legend", {}, "Obra"), ffCampo("Abreviação da obra", sigla, "o nome curto que todos os módulos usam"))]),
       erro, h("div", { className: "barra fim" }, liberar, fbBotao("Fechar", () => fechar())));
   }
   desenhar();
 }
 function cmFormDocumento(p, recarregar, tentar) {
   const tipo = h("select", {}, ...Object.entries(CM_DOC_PROVA).map(([v, r]) => h("option", { value: v }, r))), num = h("input", { maxLength: 60, autocomplete: "off" }), data = h("input", { type: "date", value: hoje, max: hoje });
-  const valor = h("input", { type: "number", min: "0", step: "0.01", inputMode: "decimal" }), arq = h("input", { type: "file", accept: "application/pdf,image/*" }), botao = h("button", { type: "button" }, "Anexar documento");
+  const semTotal = !(Number(p.VALOR_TOTAL) > 0), valor = h("input", { type: "number", min: "0", step: "0.01", inputMode: "decimal" }), arq = h("input", { type: "file", accept: "application/pdf,image/*" }), botao = h("button", { type: "button" }, "Anexar documento");
   botao.onclick = () => tentar(botao, async () => {
     if (!arq.files[0]) throw new Error("Escolha o arquivo do documento (PDF ou foto).");
-    if (!(Number(valor.value) > 0)) throw new Error("Escreva o valor que está no documento.");
+    if (!semTotal && !(Number(valor.value) > 0)) throw new Error("Escreva o valor que está no documento.");
     const dados = await cmLerArquivo(arq.files[0]);
     cmDados = await api("salvarDocumentoProposta", { ID_PROPOSTA: p.ID, TIPO: tipo.value, NUMERO: num.value, DATA: data.value, VALOR: valor.value, ARQUIVO: arq.files[0].name.slice(-200) }, dados);
     aviso("Documento anexado."); recarregar();
   });
-  return h("fieldset", { className: "cmbox" }, h("legend", {}, "Documento que comprova"), h("div", { className: "ffform" }, ffCampo("Qual documento", tipo), ffCampo("Número", num, "opcional"), ffCampo("Data", data), ffCampo("Valor no documento (R$)", valor, "copie do papel: serve para conferir com a proposta"), ffCampo("Arquivo", arq, "PDF ou foto, até 4 MB")), botao);
+  return h("fieldset", { className: "cmbox" }, h("legend", {}, "Documento que comprova"), h("div", { className: "ffform" }, ffCampo("Qual documento", tipo), ffCampo("Número", num, "opcional"), ffCampo("Data", data), ffCampo("Valor no documento (R$)", valor, semTotal ? "opcional: esta proposta não tem valor total" : "copie do papel: serve para conferir com a proposta"), ffCampo("Arquivo", arq, "PDF ou foto, até 4 MB")), botao);
 }
 async function cmLerArquivo(a) {
   if (a.type === "application/pdf" || /\.pdf$/i.test(a.name)) {

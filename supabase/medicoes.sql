@@ -115,7 +115,9 @@ begin
 end $$;
 
 -- valor e volume das propostas aprovadas, por obra (só o necessário; números gravados como texto ruim ficam de fora)
-create or replace function public.med_contratos()
+-- depois de comercial_ciclo.sql vale a versão de lá, com os aditivos (rodar este arquivo de novo exige rodar o outro em seguida)
+drop function if exists public.med_contratos();
+create function public.med_contratos()
 returns table (obra text, cliente text, valor numeric, volume_m3 numeric, valor_m3 numeric)
 language sql stable security definer set search_path = public as $$
   with p as (
