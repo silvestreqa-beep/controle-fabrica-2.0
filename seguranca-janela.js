@@ -145,9 +145,9 @@ function segParaExportar() {
   if (segAba === "segefe") { const regs = segRegs().filter(r => r.vigente), aso = n => regs.find(r => r.tipo === "ASO" && segNorm(r.nome) === segNorm(n));
     return { titulo: "Efetivo", linhas: segOrdenada("segeflista", segEfCols(regs), segEfetivoFiltrado()), cols: [["Funcionário", p => p.nome], ["Função", p => p.funcao], ["Empresa", p => p.empresa], ["Equipe", p => p.equipe], ["Contrato", p => p.tc],
       ["Nascimento", p => p.nascimento, 1], ["Idade", p => segIdade(p.nascimento, hoje)], ["Admissão", p => p.admissao, 1], ["Situação", p => (p.ativo ? "Ativo" : "Desligado")], ["Desligado em", p => p.desligadoEm, 1],
-      ["Vencimento do ASO", p => aso(p.nome)?.vencimento || "", 1], ["Situação do ASO", p => (aso(p.nome) ? sit(aso(p.nome)) : "")]] }; }
+      ["Vencimento do ASO", p => (aso(p.nome) && !segSoAgenda(aso(p.nome)) ? aso(p.nome).vencimento : ""), 1], ["Situação do ASO", p => (aso(p.nome) ? sit(aso(p.nome)) : "")]] }; }
   return { titulo: "ASOs e treinamentos", linhas: segOrdenada("segreglista", SEG_TAB, segFiltrados()), cols: [["Tipo", r => (r.tipo === "ASO" ? "ASO" : "Treinamento")], ["Funcionário", r => r.nome], ["Função", r => segFuncao(r.nome)],
-    ["Exame / treinamento", r => r.item], ["Realizado", r => r.realizado, 1], ["Vencimento", r => r.vencimento, 1], ["Dias para vencer", r => (r.vigente ? r.dias : "")], ["Situação", sit],
+    ["Exame / treinamento", r => r.item], ["Realizado", r => r.realizado, 1], ["Vencimento", r => (segSoAgenda(r) ? "" : r.vencimento), 1], ["Dias para vencer", r => (r.vigente && !segSoAgenda(r) ? r.dias : "")], ["Situação", sit],
     ["Agendado", r => r.agendado, 1], ["Observação", r => r.obs]] };
 }
 function segExportar(fmt) {

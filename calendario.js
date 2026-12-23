@@ -169,7 +169,7 @@ async function calAbrir() {
   $("#calcorpo").replaceChildren(h("p", { className: "dica" }, "Carregando…"));
   try {
     await calCarregar();
-    if (moduloPermitido("seguranca") && !segDados) { try { segDados = await api("getSeguranca"); } catch (e) { /* sem a Segurança, o calendário abre com o resto */ } calPorSeguranca(); }
+    if (moduloPermitido("seguranca") && (!segDados || segDados.erro)) { try { segDados = await api("getSeguranca"); } catch (e) { /* sem a Segurança, o calendário abre com o resto */ } calPorSeguranca(); }
   } catch (e) { return $("#calcorpo").replaceChildren(h("p", { className: "lgerro", role: "alert" }, e.message || String(e))); }
   calDesenhar();
 }

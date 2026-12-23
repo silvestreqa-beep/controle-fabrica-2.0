@@ -2,20 +2,15 @@
 // Não cria tabela: a data vai no campo "agendado" do registro que vale hoje, e a hora e o local no fim da observação ("Agenda: ...").
 // Quem nunca fez o exame ou o treinamento ganha um registro sem data de realização, que vence no dia marcado.
 const SEG_OBS_MAX = 300; // limite da coluna obs em supabase/seguranca.sql
-const segA = typeof module !== "undefined" ? require("./seguranca.js") : { segNorm, segChave };
-const segNota = obs => (/(?:^| · )Agenda: (.*)$/s.exec(obs || "") || [])[1] || "";
-const segSemNota = obs => String(obs || "").replace(/(?:^| · )Agenda: .*$/s, "");
-const segPoeNota = (obs, nota) => [segSemNota(obs), nota ? "Agenda: " + nota : ""].filter(Boolean).join(" · ");
-// existe só por causa do agendamento (primeiro exame ou treinamento da pessoa)
-const segSoAgenda = r => !r.realizado && !!r.agendado && r.vencimento === r.agendado && !!segNota(r.obs);
+const segA = typeof module !== "undefined" ? require("./seguranca.js") : { segNorm, segChave, segPoeNota, segSoAgenda };
 
 // o que gravar para cada pessoa: com id = muda só esses campos; sem id = registro novo
 function segMontarAgenda({ tipo, item, nomes, data, texto }, regs) {
   return nomes.map(nome => {
     const chave = segA.segChave({ tipo, nome, item }), r = regs.find(x => x.vigente && segA.segChave(x) === chave);
     const nota = [tipo === "ASO" ? item : "", texto].filter(Boolean).join(", ");
-    if (!r) return { tipo, nome, item, realizado: "", vencimento: data, agendado: data, obs: segPoeNota("", nota || "primeira vez") };
-    const so = segSoAgenda(r), obs = segPoeNota(r.obs, nota || (so ? "primeira vez" : ""));
+    if (!r) return { tipo, nome, item, realizado: "", vencimento: data, agendado: data, obs: segA.segPoeNota("", nota || "primeira vez") };
+    const so = segA.segSoAgenda(r), obs = segA.segPoeNota(r.obs, nota || (so ? "primeira vez" : ""));
     if (obs.length > SEG_OBS_MAX) throw new Error(`A observação de ${r.nome} ficou grande demais. Escreva menos em "Hora e local".`);
     return { id: r.id, agendado: data, obs, ...(so ? { vencimento: data } : {}) };
   });
@@ -32,7 +27,7 @@ function segAgenda(regs) {
 }
 // o título vai para a impressão e para a agenda do celular: sem nomes, só quantas pessoas
 const segAgendaCal = grupos => grupos.map(g => ({ data: g.data, titulo: `${g.item} · ${g.regs.length} ${g.regs.length === 1 ? "pessoa" : "pessoas"}`, nomes: g.regs.map(r => r.nome).join(", ") }));
-if (typeof module !== "undefined") module.exports = { segNota, segPoeNota, segSoAgenda, segMontarAgenda, segAgenda, segAgendaCal };
+if (typeof module !== "undefined") module.exports = { segMontarAgenda, segAgenda, segAgendaCal };
 
 // ---------------------------------------------------------------- TELA
 // calendário: só para quem já vê a Segurança (exame é dado de saúde; o banco também não entrega aos outros)
@@ -74,7 +69,7 @@ function segAgendar(p0) {
   const sel = new Set(p.nomes), regs = segRegs().filter(r => r.vigente), tipo = h("select", {}, ...[["ASO", "Exame (ASO)"], ["TREINAMENTO", "Treinamento"]].map(([v, t]) => h("option", { value: v, selected: v === p.tipo }, t)));
   const exame = h("select", {}, ...SEG_EXAMES.map(x => h("option", { selected: x === (p.tipo === "ASO" && p.item ? p.item : "PERIÓDICO") }, x)));
   const treino = h("input", { value: p.tipo === "TREINAMENTO" ? p.item : "", list: "segagitens", maxLength: 120, autocomplete: "off", placeholder: "Escolha da lista ou escreva" });
-  const data = h("input", { type: "date", value: p.data, min: hoje }), texto = h("input", { value: p.texto, maxLength: 100, autocomplete: "off", placeholder: "Ex.: 08:00, clínica ou sala de treinamento" });
+  const data = h("input", { type: "date", value: p.data, min: hoje }), texto = h("input", { value: p.texto, maxLength: 100, autocomplete: "off", placeholder: "Ex.: 08:00, clínica" });
   const busca = h("input", { type: "search", placeholder: "Buscar nome ou função", "aria-label": "Buscar pessoa" }), conta = h("p", { className: "dica", "aria-live": "polite" }), lista = h("div", { className: "segagpes" });
   const cExame = ffCampo("Tipo do exame", exame), cTreino = ffCampo("Treinamento", treino);
   const item = () => (tipo.value === "ASO" ? exame.value : treino.value.trim().replace(/\s+/g, " "));

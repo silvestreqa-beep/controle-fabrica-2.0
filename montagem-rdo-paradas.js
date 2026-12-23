@@ -68,7 +68,7 @@ function rdoEscolherReforco(estado = MP_PRECISA) {
         rdoMais("Peça que não está na lista", rdoCampo("Nome da peça", o, "fora", { maxLength: 80 }))];
     } });
 }
-const rdoCamposReforco = (o, re) => [rdoSub("O que a peça precisa?"), rdoSugestoes(RDO_REFORCOS, o, "reforco", re), rdoCampo("Descreva", o, "reforco", { placeholder: "Ex.: chapa no consolo" })];
+const rdoCamposReforco = (o, re) => [rdoSub("O que a peça precisa?"), rdoSugestoes(RDO_REFORCOS, o, "reforco", re), rdoCampo("Complete ou escreva", o, "reforco", { placeholder: "Ex.: chapa no consolo" })];
 
 // grade de números de uma peça (ou das peças que só têm uma unidade)
 function rdoGrupoPecas(nome, sub, l, unicas, sel, alterna) {
@@ -114,7 +114,8 @@ function rdoResolverPeca(x) {
 }
 function rdoFichaPeca(i) {
   const r = mtRdoD, p = r.pecas[i], nome = mpRot(p) || "Peça sem nome", u = p.uid && mpMapaUnidades(rdoCatalogo()).get(p.uid)?.u;
-  const remover = () => rdoComDesfazer(`${nome} saiu do dia.`, () => { if (p.marcas) mpTirarOc(r, p); r.pecas.splice(i, 1); });
+  const nFotos = ((r.fotosOcorrencias || {})[p.refFoto] || []).length;
+  const remover = async () => (!nFotos || await confirmar(`${nome} tem ${rdoPlural(nFotos, "foto", "fotos")} de reforço neste dia. Se tirar a peça, elas deixam de aparecer. Tirar mesmo assim?`)) && rdoComDesfazer(`${nome} saiu do dia.`, () => { if (p.marcas) mpTirarOc(r, p); r.pecas.splice(i, 1); });
   if (!p.marcas) return rdoFicha({ titulo: nome, obj: p, remover, guardar: o => { r.pecas[i] = o; }, corpo: o => [rdoNota(`Lançada no modelo antigo: ${p.qtd || 0} un. · ${p.status || "Montada"}${p.etapa ? " · Etapa " + p.etapa : ""}.`), rdoCampo("Observação", o, "obs")] });
   const marcas = (o, re) => MP_MARCAS.filter(m => !MP_REFORCO.includes(m) && (!MP_OK.includes(m) || (u && u.rep) || o.marcas.some(x => MP_OK.includes(x)))).map(m => {
     const on = o.marcas.includes(m);

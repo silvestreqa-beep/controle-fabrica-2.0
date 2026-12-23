@@ -5,11 +5,11 @@ const reg = x => ({ id: 1, tipo: "ASO", nome: "ANA TESTE", item: "PERIÓDICO", r
 const calc = l => S.segCalc(l, ef, HOJE);
 
 // a nota do agendamento convive com a observação que já existia
-t.equal(A.segPoeNota("Restrição para altura", "PERIÓDICO, 08:00"), "Restrição para altura · Agenda: PERIÓDICO, 08:00");
-t.equal(A.segPoeNota("Restrição · Agenda: 07:00", "09:00"), "Restrição · Agenda: 09:00");
-t.equal(A.segPoeNota("Agenda: 07:00", ""), "");
-t.equal(A.segNota("Restrição · Agenda: PERIÓDICO, 08:00"), "PERIÓDICO, 08:00");
-t.equal(A.segNota("Restrição"), "");
+t.equal(S.segPoeNota("Restrição para altura", "PERIÓDICO, 08:00"), "Restrição para altura · Agenda: PERIÓDICO, 08:00");
+t.equal(S.segPoeNota("Restrição · Agenda: 07:00", "09:00"), "Restrição · Agenda: 09:00");
+t.equal(S.segPoeNota("Agenda: 07:00", ""), "");
+t.equal(S.segNota("Restrição · Agenda: PERIÓDICO, 08:00"), "PERIÓDICO, 08:00");
+t.equal(S.segNota("Restrição"), "");
 
 // quem já tem registro: só muda a data marcada; o vencimento e o resto ficam
 let [m] = A.segMontarAgenda({ tipo: "ASO", item: "MUDANÇA DE FUNÇÃO", nomes: ["Ana Teste"], data: "2027-01-05", texto: "08:00, clínica" }, calc([reg({ obs: "Restrição" })]));
@@ -32,9 +32,9 @@ const ag = A.segAgenda(l);
 t.deepEqual(ag.map(g => [g.data, g.tipo, g.regs.map(r => r.id)]), [["2026-12-20", "ASO", [2]], ["2027-01-05", "ASO", [1]], ["2027-01-05", "TREINAMENTO", [8, 9]]]);
 
 // desmarcar: o primeiro exame some; os outros só perdem a data
-t.equal(A.segSoAgenda(reg({ realizado: "", vencimento: "2027-01-05", agendado: "2027-01-05", obs: "Agenda: ADMISSIONAL" })), true);
-t.equal(A.segSoAgenda(reg({ agendado: "2027-01-05", obs: "Agenda: PERIÓDICO" })), false);
-t.equal(A.segSoAgenda(reg({ realizado: "", vencimento: "2027-01-05", agendado: "2027-01-05" })), false);
+t.equal(S.segSoAgenda(reg({ realizado: "", vencimento: "2027-01-05", agendado: "2027-01-05", obs: "Agenda: ADMISSIONAL" })), true);
+t.equal(S.segSoAgenda(reg({ agendado: "2027-01-05", obs: "Agenda: PERIÓDICO" })), false);
+t.equal(S.segSoAgenda(reg({ realizado: "", vencimento: "2027-01-05", agendado: "2027-01-05" })), false);
 
 // calendário: o título (que sai na impressão e na agenda do celular) não leva nomes
 const seg = A.segAgendaCal(ag);
@@ -42,4 +42,19 @@ t.deepEqual(seg[2], { data: "2027-01-05", titulo: "NR-18 · 2 pessoas", nomes: "
 const itens = C.calItens({ eventos: [], obras: [], aniversarios: [], seguranca: seg }, "2027-01-05", "2027-01-05");
 t.equal(itens.filter(x => x.tipo === "SEGURANCA").length, 2);
 t.ok(!/ANA TESTE/.test(C.calIcs(itens, "20261223T000000Z")));
+
+// marcado não é feito: quem nunca fez fica AGENDADO, nunca EM DIA; se a data passar, VENCIDO
+const so = x => reg({ id: 20, nome: "BETO TESTE", realizado: "", vencimento: "2027-02-10", agendado: "2027-02-10", obs: "Agenda: ADMISSIONAL", ...x });
+t.equal(calc([so()])[0].situacao, "AGENDADO");
+t.equal(calc([so({ vencimento: "2026-12-20", agendado: "2026-12-20" })])[0].situacao, "VENCIDO");
+t.ok(!S.SEG_ALERTAS.includes("AGENDADO"));
+// feito antes da data marcada, lançado à parte: vale o que foi feito, e sai da agenda
+const depois = S.segCalc([so(), reg({ id: 21, nome: "BETO TESTE", item: "ADMISSIONAL", realizado: "2027-02-08", vencimento: "2028-02-08" })], ef, "2027-02-11");
+t.deepEqual(depois.map(r => r.situacao), ["HISTÓRICO", "EM DIA"]);
+t.deepEqual(A.segAgenda(depois), []);
+// o que foi escrito depois da nota continua ao desmarcar ou remarcar
+t.equal(S.segPoeNota("Agenda: PERIÓDICO, 08:00 · Restrição: altura", ""), "Restrição: altura");
+t.equal(S.segPoeNota("Uso de óculos · Agenda: 08:00 · Restrição: altura", "09:00"), "Uso de óculos · Restrição: altura · Agenda: 09:00");
+t.equal(S.segPoeNota("Agenda: 08:00\nRestrição", ""), "Restrição");
+t.equal(S.segNota(S.segPoeNota("", "08:00 · sala 2")), "08:00, sala 2");
 console.log("ok");

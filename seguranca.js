@@ -38,9 +38,9 @@ const SEG_DOC_INFO = { PGR: [730, "NR-01: revisar a cada 2 anos ou quando mudar 
   LTCAT: [null, "Sem validade fixa: atualizar quando mudar o ambiente, as máquinas ou os EPCs."], "Laudo de insalubridade": [null, "Sem validade fixa: atualizar quando mudar o ambiente ou o processo."],
   "Laudo de periculosidade": [null, "Sem validade fixa: atualizar quando mudar o ambiente ou o processo."], "Prontuário das instalações elétricas": [null, "NR-10: obrigatório acima de 75 kW; manter sempre atualizado."] };
 const segDocInfo = d => Object.entries(SEG_DOC_INFO).find(([k]) => segNorm(d).startsWith(segNorm(k)))?.[1] || null;
-const SEG_SIT = ["VENCIDO", "VENCE EM 15 DIAS", "VENCE EM 30 DIAS", "VENCE EM BREVE", "SEM VENCIMENTO", "EM DIA", "DESLIGADO", "HISTÓRICO"];
+const SEG_SIT = ["VENCIDO", "VENCE EM 15 DIAS", "VENCE EM 30 DIAS", "VENCE EM BREVE", "SEM VENCIMENTO", "EM DIA", "DESLIGADO", "HISTÓRICO", "AGENDADO"]; // AGENDADO: nunca fez, só está marcado
 const SEG_ALERTAS = SEG_SIT.slice(0, 4); // "vence em breve": controle com aviso de mais de 30 dias
-const SEG_COR = { VENCIDO: "ruim", "VENCE EM 15 DIAS": "ruim", "VENCE EM 30 DIAS": "atento", "VENCE EM BREVE": "atento", "SEM VENCIMENTO": "azul", "EM DIA": "bom", DESLIGADO: "neutro", "HISTÓRICO": "neutro" };
+const SEG_COR = { VENCIDO: "ruim", "VENCE EM 15 DIAS": "ruim", "VENCE EM 30 DIAS": "atento", "VENCE EM BREVE": "atento", "SEM VENCIMENTO": "azul", "EM DIA": "bom", DESLIGADO: "neutro", "HISTÓRICO": "neutro", AGENDADO: "azul" };
 
 const segNorm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
 const segDias = (de, ate) => Math.round((Date.parse(ate + "T12:00:00Z") - Date.parse(de + "T12:00:00Z")) / 864e5);
@@ -56,12 +56,19 @@ function segUltimos(lista, chave, data) {
   for (const r of lista) { const k = chave(r), a = ult.get(k); if (!a || (data(r) || "") > (data(a) || "") || ((data(r) || "") === (data(a) || "") && r.id > a.id)) ult.set(k, r); }
   return ult;
 }
+// nota do agendamento dentro da observação ("Agenda: PERIÓDICO, 08:00"); vai até o próximo " · " ou o fim da linha
+const SEG_NOTA = /(?:^| · |\n)Agenda: ([^\n]*?)(?= · |\n|$)/;
+const segNota = obs => (SEG_NOTA.exec(obs || "") || [])[1] || "";
+const segSemNota = obs => String(obs || "").replace(SEG_NOTA, "").replace(/^(?: · |\n)/, "");
+const segPoeNota = (obs, nota) => [segSemNota(obs), nota ? "Agenda: " + nota.replace(/ · /g, ", ") : ""].filter(Boolean).join(" · ");
+// existe só por causa do agendamento: a pessoa ainda não fez (primeiro exame ou treinamento)
+const segSoAgenda = r => !r.realizado && !!r.agendado && r.vencimento === r.agendado && !!segNota(r.obs);
 // só o mais recente de cada chave vale; os anteriores ficam como histórico. Quem foi desligado não gera alerta.
 function segCalc(registros, efetivo, hoje) {
-  const desl = new Set(efetivo.filter(p => !p.ativo).map(p => segNorm(p.nome))), ult = segUltimos(registros, segChave, r => r.realizado || r.vencimento);
+  const desl = new Set(efetivo.filter(p => !p.ativo).map(p => segNorm(p.nome))), ult = segUltimos(registros, segChave, r => r.realizado || (segSoAgenda(r) ? "" : r.vencimento)); // o que foi feito vale mais que o só marcado
   return registros.map(r => {
     const dias = r.vencimento ? segDias(hoje, r.vencimento) : null;
-    const situacao = ult.get(segChave(r)) !== r ? "HISTÓRICO" : desl.has(segNorm(r.nome)) ? "DESLIGADO" : segSituacao(dias);
+    const situacao = ult.get(segChave(r)) !== r ? "HISTÓRICO" : desl.has(segNorm(r.nome)) ? "DESLIGADO" : segSoAgenda(r) && dias >= 0 ? "AGENDADO" : segSituacao(dias);
     return { ...r, dias, situacao, vigente: situacao !== "HISTÓRICO" };
   });
 }
@@ -71,7 +78,7 @@ function segDocCalc(docs, hoje) {
 }
 // título curto da coluna do quadro: o código da NR; se dois treinamentos têm o mesmo código, junta a 1ª palavra do nome
 const segRotulo = (c, cols) => { if (c === "ASO") return "ASO"; const [cod, nome = ""] = c.split(" · "); return cols.filter(x => x.split(" · ")[0] === cod).length > 1 ? cod + " " + (nome.split(" ").find(p => p.length > 2 && !/^(de|da|do|e)$/i.test(p)) || nome) : cod; };
-const SEG_CURTO = { VENCIDO: "vencido", "VENCE EM 15 DIAS": "até 15 dias", "VENCE EM 30 DIAS": "até 30 dias", DESLIGADO: "desligado" };
+const SEG_CURTO = { VENCIDO: "vencido", "VENCE EM 15 DIAS": "até 15 dias", "VENCE EM 30 DIAS": "até 30 dias", DESLIGADO: "desligado", AGENDADO: "agendado" };
 const segConta = l => Object.fromEntries(SEG_SIT.map(s => [s, l.filter(r => r.situacao === s).length]));
 function segIdade(nasc, hoje) {
   if (!nasc) return null;
@@ -154,7 +161,7 @@ function segLerPlanilha(abas, nomes, data) {
 // o que já está no programa (mesmo tipo, pessoa, exame/treinamento e data) não entra de novo
 const segChaveImp = r => [r.tipo, segNorm(r.nome), segNorm(r.item), r.realizado].join("|");
 
-if (typeof module !== "undefined") module.exports = { segChave, segInfo, segDocInfo, segUltimos, segSituacao, SEG_URGENTE, SEG_ALERTA, SEG_SIT, SEG_ALERTAS, segLerPlanilha, segChaveImp, segCasarNome, segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segRotulo, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
+if (typeof module !== "undefined") module.exports = { segNota, segPoeNota, segSoAgenda, segChave, segInfo, segDocInfo, segUltimos, segSituacao, SEG_URGENTE, SEG_ALERTA, SEG_SIT, SEG_ALERTAS, segLerPlanilha, segChaveImp, segCasarNome, segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segRotulo, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
 
 // ---------------------------------------------------------------- TELA ----------------------------------------------------------------
 var segDados = null, segCarregando = false, segAba = "segpainel", segModo = "lista";
@@ -218,8 +225,8 @@ function segVerPainel() {
     num("documentos vencidos ou a renovar em 30 dias", cd.VENCIDO + cd["VENCE EM 15 DIAS"] + cd["VENCE EM 30 DIAS"], "azul", () => mostrar("segdocs")),
     num("equipamentos vencidos ou no prazo de aviso", alerta(ctls), "azul", () => { segCt = { ...segCt, sit: "ALERTAS" }; mostrar("segctl"); }),
     num("EPIs com troca vencida ou próxima", alerta(epis.filter(e => e.situacao !== "DESLIGADO")), "atento", () => { segEp = { ...segEp, sit: "ALERTAS" }; mostrar("segepi"); }),
-    h("p", { className: "fftotais" }, h("b", {}, fbPlural(regs.filter(r => r.tipo === "ASO" && r.situacao !== "DESLIGADO").length, "ASO", "ASOs")), " e ",
-      h("b", {}, fbPlural(regs.filter(r => r.tipo === "TREINAMENTO" && r.situacao !== "DESLIGADO").length, "treinamento", "treinamentos")), ` em vigor · ${fbPlural(ativos.length, "pessoa ativa", "pessoas ativas")}`));
+    h("p", { className: "fftotais" }, h("b", {}, fbPlural(regs.filter(r => r.tipo === "ASO" && r.situacao !== "DESLIGADO" && !segSoAgenda(r)).length, "ASO", "ASOs")), " e ",
+      h("b", {}, fbPlural(regs.filter(r => r.tipo === "TREINAMENTO" && r.situacao !== "DESLIGADO" && !segSoAgenda(r)).length, "treinamento", "treinamentos")), ` em vigor · ${fbPlural(ativos.length, "pessoa ativa", "pessoas ativas")}`));
   return [segFaixaMes(), faixa, admin() ? segConviteTecnico() : null, segBlocoAgenda(), segBlocoAtencao(regs, docs, ctls, epis), segBlocoSemAso(regs), segBlocoItens(regs), segBlocoSemCadastro(regs)];
 }
 function segBlocoAtencao(regs, docs, ctls, epis) {
@@ -252,15 +259,16 @@ function segConviteTecnico() {
 }
 // CLT ativos sem nenhum ASO lançado
 function segBlocoSemAso(regs) {
-  const com = new Set(regs.filter(r => r.tipo === "ASO").map(r => segNorm(r.nome)));
+  const marcado = n => regs.find(r => r.tipo === "ASO" && segSoAgenda(r) && segNorm(r.nome) === segNorm(n))?.agendado;
+  const com = new Set(regs.filter(r => r.tipo === "ASO" && !segSoAgenda(r)).map(r => segNorm(r.nome)));
   const sem = segDados.efetivo.filter(p => p.ativo && p.tc === FB_TC && !com.has(segNorm(p.nome))).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   if (!sem.length) return null;
   return h("details", { className: "ffbloco ffsem" }, h("summary", {}, h("b", {}, `CLT ativos sem ASO lançado (${sem.length})`), h("small", {}, " · lance o último exame de cada um")),
     h("ul", { className: "ffpend" }, ...sem.map(p => h("li", {}, h("div", { className: "ffquem" }, h("b", {}, p.nome), h("small", {}, [p.funcao, p.empresa].filter(Boolean).join(" · "))),
-      h("span", { className: "dica" }, p.admissao ? "admissão " + br(p.admissao) : "sem admissão no cadastro"), segEdita() ? fbBotao("Lançar ASO", () => segJanela({ tipo: "ASO", nome: p.nome, item: "ADMISSIONAL", realizado: p.admissao || "" })) : ""))));
+      h("span", { className: "dica" }, marcado(p.nome) ? "exame marcado para " + br(marcado(p.nome)) : p.admissao ? "admissão " + br(p.admissao) : "sem admissão no cadastro"), segEdita() ? fbBotao("Lançar ASO", () => segJanela({ tipo: "ASO", nome: p.nome, item: "ADMISSIONAL", realizado: p.admissao || "" })) : ""))));
 }
 function segBlocoItens(regs) {
-  const v = regs.filter(r => r.situacao !== "DESLIGADO"), itens = ["ASO", ...[...new Set(v.filter(r => r.tipo === "TREINAMENTO").map(r => r.item))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }))];
+  const v = regs.filter(r => r.situacao !== "DESLIGADO" && r.situacao !== "AGENDADO"), itens = ["ASO", ...[...new Set(v.filter(r => r.tipo === "TREINAMENTO").map(r => r.item))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }))];
   if (v.length === 0) return null;
   const de = i => v.filter(r => (i === "ASO" ? r.tipo === "ASO" : r.tipo === "TREINAMENTO" && r.item === i)), f = i => (i === "ASO" ? { tipo: "ASO" } : { tipo: "TREINAMENTO", item: i });
   const lin = i => { const l = de(i), c = segConta(l);
@@ -307,7 +315,7 @@ function segVerRegistros() {
   return [barra, chips, filtros, segModo === "quadro" ? segQuadro() : segTabela()];
 }
 const SEG_TAB = [["Tipo", r => (r.tipo === "ASO" ? "ASO" : "Treinamento")], ["Funcionário", r => h("b", {}, r.nome)], ["Função", r => segFuncao(r.nome)], ["Exame / treinamento", r => r.item],
-  ["Realizado", r => (r.realizado ? br(r.realizado) : "")], ["Vencimento", r => (r.vencimento ? br(r.vencimento) : "")], ["Prazo", r => (r.vigente && r.situacao !== "DESLIGADO" ? segPrazo(r.dias) : ""), r => (r.vigente && r.situacao !== "DESLIGADO" ? r.dias : null)],
+  ["Realizado", r => (r.realizado ? br(r.realizado) : "")], ["Vencimento", r => (r.vencimento && !segSoAgenda(r) ? br(r.vencimento) : "")], ["Prazo", r => (r.situacao === "AGENDADO" ? "a fazer" : r.vigente && r.situacao !== "DESLIGADO" ? segPrazo(r.dias) : ""), r => (r.vigente && r.situacao !== "DESLIGADO" ? r.dias : null)],
   ["Situação", r => segSelo(r.situacao)], ["Agendado", r => (r.agendado ? br(r.agendado) : "")], ["Observação", r => r.obs]];
 function segTabela() {
   const l = segFiltrados();
@@ -366,7 +374,7 @@ function segEfCols(regs) {
   return [["Funcionário", p => h("b", {}, p.nome)], ["Função", p => p.funcao], ["Empresa", p => p.empresa], ["Contrato", p => p.tc], ["Nascimento", p => (p.nascimento ? br(p.nascimento) : "")],
     ["Idade", p => { const i = segIdade(p.nascimento, hoje); return i == null ? "" : i + " anos"; }, p => segIdade(p.nascimento, hoje)], ["Admissão", p => (p.admissao ? br(p.admissao) : "")], ["Situação", p => (p.ativo ? "Ativo" : "Desligado" + (p.desligadoEm ? " em " + br(p.desligadoEm) : ""))],
     ["ASO", p => { const a = de(p.nome).find(r => r.tipo === "ASO"); return a ? segSelo(a.situacao) : p.ativo ? h("span", { className: "ffsemdata" }, "sem ASO") : ""; }],
-    ["Treinamentos", p => { const t = de(p.nome).filter(r => r.tipo === "TREINAMENTO"), al = t.filter(r => SEG_ALERTAS.includes(r.situacao)).length; return t.length ? `${t.length} em vigor${al ? ` · ${al} vencendo` : ""}` : ""; }]];
+    ["Treinamentos", p => { const t = de(p.nome).filter(r => r.tipo === "TREINAMENTO" && !segSoAgenda(r)), al = t.filter(r => SEG_ALERTAS.includes(r.situacao)).length; return t.length ? `${t.length} em vigor${al ? ` · ${al} vencendo` : ""}` : ""; }]];
 }
 function segEfTabela(regs) {
   const l = segEfetivoFiltrado().map(p => ({ ...p, vigente: p.ativo })); // vigente: desligado aparece apagado

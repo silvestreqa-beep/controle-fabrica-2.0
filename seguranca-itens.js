@@ -57,7 +57,7 @@ const segPrazoTroca = d => (d == null ? "sem troca prevista" : d < 0 ? `troca at
 const segBate = (sit, f) => !f || (f === "ALERTAS" ? SEG_ALERTAS.includes(sit) : sit === f);
 const segOrdem = (a, b) => (a.dias ?? 1e9) - (b.dias ?? 1e9);
 const segSelSit = (valor, muda) => h("select", { "aria-label": "Situação", onchange: e => muda(e.target.value) },
-  ...[["", "Todas as situações"], ["ALERTAS", "Só vencidos e vencendo"], ...SEG_SIT.filter(s => s !== "HISTÓRICO").map(s => [s, s.charAt(0) + s.slice(1).toLowerCase()])].map(([v, t]) => h("option", { value: v, selected: valor === v }, t)));
+  ...[["", "Todas as situações"], ["ALERTAS", "Só vencidos e vencendo"], ...SEG_SIT.filter(s => s !== "HISTÓRICO" && s !== "AGENDADO").map(s => [s, s.charAt(0) + s.slice(1).toLowerCase()])].map(([v, t]) => h("option", { value: v, selected: valor === v }, t)));
 // ORDENAR: clique no título da coluna (1º crescente, 2º decrescente, 3º volta ao normal). A exportação e a impressão saem na mesma ordem.
 // coluna = [título, conteúdo, chave de ordem opcional]; sem chave, ordena pelo texto (datas dd/mm/aaaa viram aaaammdd). Vazios sempre no fim.
 var segOrd = {};

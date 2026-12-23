@@ -1407,7 +1407,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 #xdlg .barra select { flex: 1 1 40%; min-width: 0; } #xdlg input[type=date] { width: 100%; min-width: 0; }
 #qlilista { display: block; overflow-x: auto; }
 @media (max-width: 1100px) { .rolagem:not(:has(#grade)) { overflow-x: auto; } } /* tabela larga rola dentro da caixa; antes a página toda ia para o lado */
-@media (min-width: 701px) and (max-width: 1300px) { body:not(.nainicio) #marca, #quem { display: none; } } /* cabeçalho numa linha só no tablet */
+@media (min-width: 701px) and (max-width: 1300px) { body:not(.nainicio) #marca, #quem { display: none; } body:not(.nainicio) #titulo:not(:empty)::before { content: none; } } /* cabeçalho numa linha só no tablet */
 @media (pointer: coarse) { /* alvo confortável para o dedo */
   :is(.eqacoes, .lgcard) button.sec, button.lgpbtn, .cxtab button.cxlink { min-height: 34px; }
   #rodape .link { min-height: 34px; padding: 0 8px; }
@@ -1424,7 +1424,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   #grade tbody td:nth-child(2) { min-height: 30px; padding-right: 36px; }
   #grade tbody .psband { min-height: 30px; }
 }
-@media (max-width: 400px) { html body:not(.nainicio) header:has(nav:not([hidden])) #titulo { font-size: 15px; line-height: 1.1; white-space: normal; } }
+@media (max-width: 430px) { html body:not(.nainicio) header:has(nav:not([hidden])) #titulo { font-size: 15px; line-height: 1.1; white-space: normal; } }
 
 @media (max-width: 430px) { #binstalar span { display: none; } body.nainicio #marca { font-size: 16px; } }
 @media (max-width: 350px) { body.nainicio header h1 img { display: none; } }
@@ -2638,7 +2638,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   </div>
   <div class="cards" id="mtp_cards"></div>
   <p class="dica" id="mtp_info"></p>
-  <div class="rolagem"><table><thead><tr><th>PEÇA / ELEMENTO</th><th>ETAPA</th><th>TOTAL</th><th>ENVIADAS</th><th>RECEBIDAS</th><th>MONTADAS</th><th>SOLIDARIZADAS</th><th>ACABAMENTO</th><th>REPROVADAS</th><th>DEVOLVIDAS</th><th>REFORÇO PENDENTE</th><th>ÚLT. RDO</th></tr></thead><tbody id="mtp_corpo"></tbody></table></div>
+  <div class="rolagem"><table><thead><tr><th>PEÇA / ELEMENTO</th><th>ETAPA</th><th>TOTAL</th><th>ENVIADAS</th><th>RECEBIDAS</th><th>MONTADAS</th><th>SOLIDARIZADAS</th><th>ACABAMENTO</th><th>REPROVADAS</th><th>DEVOLVIDAS</th><th>REFORÇO <br>PENDENTE</th><th>ÚLT. RDO</th></tr></thead><tbody id="mtp_corpo"></tbody></table></div>
 </section>
 
 <section id="mthe" hidden>
@@ -2737,10 +2737,10 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="seguranca.js?v=v2.231226-1"></script>
 <script src="financeiro.js?v=v2.171226-13"></script>
 <script src="concreto-cargas.js?v=v2.181226-6"></script>
-<script src="seguranca-janela.js?v=v2.151226-5"></script>
+<script src="seguranca-janela.js?v=v2.231226-1"></script>
 <script src="seguranca-agenda.js?v=v2.231226-1"></script>
-<script src="seguranca-itens.js?v=v2.151226-5"></script>
-<script src="seguranca-fichas.js?v=v2.151226-5"></script>
+<script src="seguranca-itens.js?v=v2.231226-1"></script>
+<script src="seguranca-fichas.js?v=v2.231226-1"></script>
 <script src="seguranca-dds.js?v=v2.161226-1"></script>
 <script src="calendario.js?v=v2.231226-1"></script>
 <script src="medicoes.js?v=v2.221226-1"></script>
