@@ -1213,6 +1213,9 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
 .medtab tfoot td{font-weight:700;border-top:2px solid #cbd2d9}.medtab tr.clicavel{cursor:pointer}.medtab tr.clicavel:hover,.medtab tr.clicavel:focus{background:#f1f5f9;outline:2px solid transparent}.medtab tr.clicavel:focus-visible{outline:2px solid var(--mc)}
 .medselo{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:#e5e7eb;color:#1f2933}.medselo.alerta{background:#fef3c7;color:#78350f}.medselo.bom{background:#dbeafe;color:#1e3a8a}.medselo.pago{background:#dcfce7;color:#14532d}.medselo.ruim{background:#fee2e2;color:#7f1d1d}.medselo.riscado{text-decoration:line-through}
 .medform .medsug,.medform .medliq,.medform>small.dica{grid-column:1/-1}.medliq{font-weight:700;margin:2px 0}.medsug{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.medsug p{margin:0;flex:1 1 260px}.medchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.medform fieldset{grid-column:1/-1}
+.medsugere[hidden]{display:none}.odavisos summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.odavisos summary::before{content:"▸";margin-right:8px}.odavisos[open] summary::before{content:"▾"}.odtodos{display:inline-flex;gap:8px;align-items:center;min-height:44px;margin:0}.odtodos input{width:20px;height:20px;margin:0;flex:none}
+.odlista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}.odcard{display:grid;gap:4px;align-content:start;background:#fff;border:1px solid #d0d7de;border-left:5px solid #2f855a;border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}.odcard.alerta{border-left-color:#ea580c}.odcard.ruim{border-left-color:#b91c1c}.odcard small{color:#52606d}
+.odtopo{display:flex;justify-content:space-between;gap:8px;align-items:center}.odcard ul{list-style:none;margin:2px 0;padding:0;font-size:14px;color:#7c2d12}.odcard li.ruim{color:#991b1b;font-weight:700}.odcard .barra{margin:4px 0 0}
 @media (max-width:600px){.medcards{grid-template-columns:repeat(2,minmax(0,1fr))}.medcard b{font-size:16px}}
 .segddsmes{display:flex;align-items:center;gap:8px;font-weight:600}.segddslista{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
 .segddslista button{width:100%;display:flex;gap:14px;align-items:flex-start;text-align:left;background:#fff;color:inherit;border:1px solid #d0d7de;border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer}
@@ -1500,9 +1503,11 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <button data-aba="qlpecas" data-mod="qualidade">PEÇAS</button>
     <button data-aba="qlromp" data-mod="qualidade">ROMPIMENTOS</button>
     <button data-aba="qlrel" data-mod="qualidade">RELATÓRIO</button>
+    <button data-aba="qltraco" data-mod="qualidade">CARTA TRAÇO</button>
     <button data-aba="qlinst" data-mod="qualidade">INSTRUMENTOS</button>
     <button data-aba="qlexp" data-mod="qualidade">EXPORTAR</button>
     <button data-aba="engenharia" data-mod="engenharia">OBRAS</button>
+    <button data-aba="enart" data-mod="engenharia">ART</button>
     <button data-aba="obmed" data-mod="engenharia">MEDIÇÕES E PLEITOS</button>
     <button data-aba="mtrdo" data-mod="montagem">RDO MONTAGEM</button>
     <button data-aba="mtpecas" data-mod="montagem">PEÇAS DA OBRA</button>
@@ -2420,7 +2425,8 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <dialog id="cxcfg" class="pergunta"><b id="cxcfgtit"></b><div id="cxcfgcorpo"></div><div class="barra"><button type="button" class="sec" id="cxcfgfechar">Fechar</button></div></dialog>
   <input type="file" id="cxanexo" accept="image/*,application/pdf" hidden>
 </section>
-<section id="engenharia" hidden>  <div class="barra">
+<section id="engenharia" hidden>  <div class="medsugere" id="enartaviso" role="status" hidden></div>
+  <div class="barra">
     <select id="enfiltro" aria-label="Situação"><option value="ativas">Ativas</option><option value="fin">Finalizadas</option></select>
     <input type="search" id="enbusca" placeholder="Buscar abreviação, nome, código, local" aria-label="Buscar">
     <button id="ennovo">+ Obra</button>
@@ -2514,6 +2520,8 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 </section>
 
 <section id="obmed" hidden></section>
+<section id="enart" hidden></section>
+<section id="qltraco" hidden></section>
 <section id="cmquadro" hidden>
   <div class="barra"><input type="search" id="cmqbusca" placeholder="🔍 Buscar número, obra ou cliente" aria-label="Buscar no quadro"><button type="button" id="cmqnova">+ Proposta</button></div>
   <div id="cmqcolunas"></div>
@@ -3126,6 +3134,7 @@ function mostrar(id) {
   if (id === "planejamento") plAbrir();
   if (["cmquadro", "cmpropostas", "cmkickoff", "cmobras"].includes(id)) cmAbrir(id);
   if (id === "obmed") medAbrir();
+  if (id === "enart") odAbrir("ART");
   if (id === "dashboard" && !dUlt) dashboard();
   if (id === "resumo" && !rUlt && $("#rdata").value) resumo();
 }
@@ -5995,7 +6004,7 @@ async function qlCarregar(forcar) {
 }
 async function qlAbrir(id) {
   await qlCarregar();
-  ({ qlpecas: qlPecas, qlromp: qlRomp, qlrel: qlRel, qlinst: qlInst, qlexp: qlExportar })[id]();
+  ({ qlpecas: qlPecas, qlromp: qlRomp, qlrel: qlRel, qlinst: qlInst, qlexp: qlExportar, qltraco: () => odAbrir("CARTA_TRACO") })[id]();
 }
 function qlGuardar(lista, r) { const i = lista.findIndex(x => x.ID === r.ID); if (i >= 0) lista[i] = r; else lista.push(r); }
 const QL_COR = { "R7 PENDENTE": "bad", "R28 PENDENTE": "bad", "R7 HOJE": "warn", "R28 HOJE": "warn", "NÃO CONFORME": "bad", "ATENÇÃO 7 DIAS": "warn", CONFORME: "ok", DEVOLVIDA: "info" };
@@ -7414,6 +7423,7 @@ const enSit = o => (o.ATIVA === "NÃO" ? "fin" : "at"), enAb = o => String(o["AB
 let enEmpresas = null, enLogos = {}; // empresas (sem logo) e {ID: logo}, pedidas à parte
 async function enAbrir() {
   if (!enObras) enObras = (await api("getObras")).linhas;
+  odAvisoObras(enObras);
   if (!enEmpresas) await enCarregarEmpresas().catch(() => {}); // a lista de obras não depende das empresas (o aviso do erro já aparece)
   enDesenhar();
 }
@@ -8675,6 +8685,7 @@ $("#xde").value = hoje.slice(0, 8) + "01"; $("#xate").value = hoje;
 <script src="comercial-itens.js?v=v2.211226-1"></script>
 <script src="comercial-horas.js?v=v2.211226-1"></script>
 <script src="comercial-ciclo.js?v=v2.211226-1"></script>
+<script src="obra-documentos.js"></script>
 <script src="planejamento-gantt.js?v=v2.171226-12"></script>
 </body>
 </html>

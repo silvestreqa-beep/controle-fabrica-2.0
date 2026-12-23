@@ -1,0 +1,20 @@
+const assert = require("assert");
+const { odAc, odAlertasDoc, odSemArt, odSemCarta, odRompimentos } = require("./obra-documentos.js");
+const H = "2026-06-10", art = { tipo: "ART", status: "ATIVA", obra: "A", fim: "2026-12-31", assinada: true, arquivo: "a.pdf" }, tx = d => odAlertasDoc(d, H).map(a => a.texto);
+assert.deepStrictEqual(tx(art), []);
+assert.deepStrictEqual(tx({ ...art, fim: "2026-06-09" }), ["prazo vencido há 1 dia: prorrogue ou dê baixa"]);
+assert.deepStrictEqual(tx({ ...art, fim: H }), ["prazo vence hoje"]);
+assert.deepStrictEqual(tx({ ...art, fim: "2026-07-10" }), ["prazo vence em 30 dias"]);
+assert.deepStrictEqual(tx({ ...art, fim: "2026-07-11" }), []);
+assert.deepStrictEqual(tx({ ...art, assinada: false, arquivo: "" }), ["falta a assinatura", "sem arquivo anexado"]);
+assert.deepStrictEqual(tx({ ...art, status: "BAIXADA", fim: "2020-01-01" }), []);
+const ct = { tipo: "CARTA_TRACO", status: "ATIVA", obra: "A", fck: 40, cimento: 400, agua: 180, ac: 0.45, r28: 44, arquivo: "c.pdf" };
+assert.strictEqual(odAc(ct), 0.45); assert.strictEqual(odAc({ cimento: "", agua: 180 }), null);
+assert.deepStrictEqual(tx(ct), []); assert.deepStrictEqual(tx({ ...ct, ac: 0.44 }), []); // arredondamento
+assert.deepStrictEqual(tx({ ...ct, ac: 0.4, r28: 39 }), ["a/c informada 0,4, mas água ÷ cimento dá 0,45", "28 dias (39 MPa) abaixo do fck 40"]);
+const obras = [{ "ABREVIAÇÃO": "a", ATIVA: "SIM" }, { "ABREVIAÇÃO": "B", ATIVA: "SIM" }, { "ABREVIAÇÃO": "C", ATIVA: "NÃO" }, { "ABREVIAÇÃO": "F", TIPO: "INTERNA" }];
+assert.deepStrictEqual(odSemArt([art], obras), ["B"]); assert.deepStrictEqual(odSemArt([{ ...art, status: "CANCELADA" }], obras), ["A", "B"]); assert.deepStrictEqual(odSemArt([{ ...art, status: "BAIXADA" }], obras), ["B"]);
+const P = (OBRA, fck, r) => ({ OBRA, "FCK PROJETO": fck, r }), pecas = [P("A — ETAPA 1", "40", 45), P("A", 40, 38), P("A", 50, 60), P("B", 30, null), P("B", "", null)];
+assert.deepStrictEqual(odSemCarta([ct], pecas), [{ obra: "A", fck: 50, pecas: 1, semCarta: false }, { obra: "B", fck: 30, pecas: 1, semCarta: true }]);
+assert.deepStrictEqual(odRompimentos(ct, pecas, p => p.r), { n: 2, media: 41.5, menor: 38, abaixo: 1 }); assert.strictEqual(odRompimentos({ ...ct, obra: "B", fck: 30 }, pecas, p => p.r), null);
+console.log("obra-documentos ok");

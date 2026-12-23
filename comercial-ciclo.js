@@ -193,9 +193,9 @@ async function cmLerArquivo(a) {
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.8);
 }
-async function cmAbrirArquivo(doc) {
+async function cmAbrirArquivo(doc, acao = "getArquivoProposta") {
   let dados;
-  try { dados = await api("getArquivoProposta", doc.ID); } catch (x) { return; /* api() já mostrou o erro */ }
+  try { dados = await api(acao, doc.ID); } catch (x) { return; /* api() já mostrou o erro */ }
   const m = /^data:(application\/pdf|image\/(?:jpeg|png|webp));base64,(.+)$/s.exec(dados || "");
   if (!m) return aviso("Arquivo não encontrado.", true);
   const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] }));

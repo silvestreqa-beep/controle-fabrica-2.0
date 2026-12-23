@@ -124,7 +124,7 @@ function calLista(itens, inicio) {
     const doDia = vis.filter(x => x.data === data), ani = doDia.filter(x => x.tipo === "ANIVERSARIO");
     const quando = h("b", { className: "calquando" }, `${CAL_SEMANA[calSemana(data)]} ${br(data).slice(0, 5)}`);
     for (const x of doDia.filter(x => x.tipo !== "ANIVERSARIO")) {
-      const det = [calHora(x.ev), calPeriodo(x), x.parado ? "fábrica parada" : "", x.publico ? "vale só para repartições públicas" : x.facultativo ? "ponto facultativo" : "", x.cidade ? CAL_CIDADE + " · " + x.lei : "", x.tipo === "OBRA" ? (["MEDICAO", "PLEITO"].includes(x.etapa) ? "de Medições e pleitos" : "do módulo Comercial") : "", x.ev?.local || "", x.ev?.anual ? "todo ano" : ""].filter(Boolean).join(" · ");
+      const det = [calHora(x.ev), calPeriodo(x), x.parado ? "fábrica parada" : "", x.publico ? "vale só para repartições públicas" : x.facultativo ? "ponto facultativo" : "", x.cidade ? CAL_CIDADE + " · " + x.lei : "", x.tipo === "OBRA" ? (["MEDICAO", "PLEITO"].includes(x.etapa) ? "de Medições e pleitos" : x.etapa === "ART" ? "de Engenharia › ART" : "do módulo Comercial") : "", x.ev?.local || "", x.ev?.anual ? "todo ano" : ""].filter(Boolean).join(" · ");
       ul.append(h("li", { className: CAL_TIPOS[x.tipo][1] }, quando.cloneNode(true), h("div", { className: "calinfo" }, h("small", {}, CAL_TIPOS[x.tipo][0]), h("strong", {}, x.titulo), det ? h("small", {}, det) : "", x.ev?.obs ? h("small", { className: "calobs" }, x.ev.obs) : ""),
         x.ev && calPode() ? fbBotao("Editar", () => calJanela(x.ev)) : ""));
     }

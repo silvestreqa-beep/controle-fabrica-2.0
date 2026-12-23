@@ -1274,6 +1274,32 @@
     }
 
     // --- Planejamento ---
+    // documentos da obra (ART e carta traço): supabase/obra_documentos.sql
+    const OD_COLS = { id: "id", tipo: "tipo", obra: "obra", numero: "numero", rev: "rev", status: "status", empresa: "empresa", data: "data", obs: "obs", atividade: "atividade", responsavel: "responsavel", registro: "registro", inicio: "inicio", fim: "fim", assinada: "assinada",
+      baixaEm: "baixa_em", fck: "fck", cimento: "cimento", cimentoTipo: "cimento_tipo", agua: "agua", ac: "ac", slump: "slump", r7: "r7", r28: "r28", arquivo: "arquivo_nome" };
+    const chkDoc = res => {
+      const c = res.error?.code;
+      if (c === "23505") throw err("Este documento já está lançado nesta obra, com o mesmo número e revisão.");
+      if (c === "23514") throw err("Confira os campos: há um número fora do normal, uma data trocada ou um arquivo que não é PDF nem foto.");
+      if (c === "42501") throw err("Seu perfil não pode alterar este documento: ART é da Engenharia e carta traço é da Qualidade.");
+      return chk(res);
+    };
+    if (acao === "getObraDocs") {
+      const r = await sb.from("obra_documentos").select("*").order("obra").order("id", { ascending: false });
+      if (["PGRST205", "42P01"].includes(r.error?.code)) return { falta: true, docs: [] };
+      return { docs: chkDoc(r).map(d => Object.fromEntries(Object.entries(OD_COLS).map(([k, c]) => [k, d[c]]))) };
+    }
+    if (acao === "getObraDocArquivo") return chkDoc(await sb.from("obra_documentos_arq").select("dados").eq("id_documento", args[0]).single()).dados;
+    if (acao === "salvarObraDoc") {
+      const [d, dados] = args;
+      chkDoc(await sb.rpc("obra_doc_salvar", { p: Object.fromEntries(Object.entries(OD_COLS).map(([k, c]) => [c, d[k] === "" || d[k] == null ? null : d[k]])), p_dados: dados || null }));
+      await registrarLog(d.tipo === "ART" ? "Engenharia" : "Qualidade", acao, `${d.id ? "atualizou" : "lançou"} ${d.tipo === "ART" ? "a ART" : "a carta traço"} ${d.numero} da obra ${d.obra}`);
+      return sbApi("getObraDocs");
+    }
+    if (acao === "excluirObraDoc") {
+      if (!chkDoc(await sb.from("obra_documentos").delete().eq("id", args[0]).select("id")).length) throw err("Documento não encontrado ou sem permissão para excluir.");
+      await registrarLog("Obras", acao, "excluiu um documento da obra"); return sbApi("getObraDocs");
+    }
     if (acao === "getObras") {
       return { linhas: chk(await sb.from("obras").select("*").order("abreviacao")).map(mapObraOut) };
     }
@@ -1967,9 +1993,9 @@
     // --- Calendário da empresa: supabase/calendario.sql (feriados nacionais são calculados no navegador) ---
     const chkCal = res => { if (res.error && ["PGRST205", "PGRST202", "42P01", "42883"].includes(res.error.code)) throw err("Calendário ainda não ativado no servidor: rode supabase/calendario.sql no Supabase."); if (res.error?.code === "23514") throw err("Confira as datas: o fim não pode ser antes do início."); return chk(res); };
     if (acao === "getCalendario") {
-      const [ev, ani, com, med] = await Promise.all([sb.from("calendario_eventos").select("*").order("inicio").then(chkCal), sb.rpc("cal_aniversarios").then(chkCal), sb.rpc("cal_comercial").then(chkCal), sb.rpc("med_calendario").then(r => (r.error ? [] : r.data || []))]); // sem medicoes.sql (ou sem acesso), o calendário segue sem essas datas
+      const [ev, ani, com, med, art] = await Promise.all([sb.from("calendario_eventos").select("*").order("inicio").then(chkCal), sb.rpc("cal_aniversarios").then(chkCal), sb.rpc("cal_comercial").then(chkCal), sb.rpc("med_calendario").then(r => (r.error ? [] : r.data || [])), sb.rpc("obra_doc_calendario").then(r => (r.error ? [] : r.data || []))]); // sem medicoes.sql (ou sem acesso), o calendário segue sem essas datas
       return { eventos: ev.map(x => ({ id: x.id, titulo: x.titulo, tipo: x.tipo, inicio: iso(x.inicio), fim: iso(x.fim), parado: !!x.dia_parado, anual: !!x.anual, horaIni: (x.hora_inicio || "").slice(0, 5), horaFim: (x.hora_fim || "").slice(0, 5), local: x.local || "", obs: x.obs || "", por: x.atualizado_por || "", em: x.atualizado_em || "" })),
-        aniversarios: ani.map(x => ({ nome: x.nome, dia: x.dia, mes: x.mes })), obras: [...com, ...med].map(x => ({ data: iso(x.data), tipo: x.tipo, titulo: x.titulo, obra: x.obra || "" })) };
+        aniversarios: ani.map(x => ({ nome: x.nome, dia: x.dia, mes: x.mes })), obras: [...com, ...med, ...art].map(x => ({ data: iso(x.data), tipo: x.tipo, titulo: x.titulo, obra: x.obra || "" })) };
     }
     if (acao === "salvarEvento") {
       const d = args[0], linha = { titulo: String(d.titulo || "").trim(), tipo: d.tipo || "EVENTO", inicio: d.inicio, fim: d.fim && d.fim !== d.inicio ? d.fim : null, dia_parado: !!d.parado, anual: !!d.anual, hora_inicio: d.horaIni || null, hora_fim: d.horaIni && d.horaFim ? d.horaFim : null, local: txt(d.local) || null, obs: txt(d.obs) || null };
