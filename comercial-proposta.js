@@ -53,15 +53,16 @@ function cmDesenharCampos(base) {
   $("#cmcampos").replaceChildren(...CM_GRUPOS.map((g, i) => h("details", { className: "cmpasso", open: !g.f },
     h("summary", {}, (i + 1) + ". " + g.t), h("p", { className: "dica" }, g.d),
     h("div", { className: "lgcampos" }, ...g.c.map(campo)), ...(g.x || []).map(id => document.getElementById(id)))));
+  cmRdo = { obra: base.ADITIVO_DE || "", dias: base.RDO_DIAS || [] };
   cmItens = (base.ITENS || []).map(i => ({ ...i })); cmItensDesenhar(base.DESCONTO);
-  $("#cmcampos [data-c='ADITIVO_DE']").addEventListener("change", e => cmAditivoEscolhido(e.target.value));
+  $("#cmcampos [data-c='ADITIVO_DE']").addEventListener("change", e => { cmAditivoEscolhido(e.target.value); if (cmRdo.dias.length) cmItensDesenhar(cmItensDesconto() || ""); });
   $("#cmcampos [data-c='EMPRESA']").addEventListener("change", cmSugerirRef);
   cmDesenharEscopoBox(base.ESCOPO_BASE);
   cmAtualizarPrazoInfo(); cmAtualizarUnitInfo();
   cmTextosAuto = cmSecoesPadrao(cmValoresTela());
 }
 function cmValoresTela() {
-  const v = { ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel, ITENS: cmItens };
+  const c = cmLerCampos($("#cmcampos")), v = { ...c, ESCOPO_BASE: cmEscopoSel, ITENS: cmItens, RDO_DIAS: cmRdoDias(c.ADITIVO_DE) };
   return cmItens.length ? { ...v, ...Object.fromEntries(CM_PRECO_UNICO.map(c => [c, ""])), VALOR_TOTAL: cmItensTotal(cmItens, v.DESCONTO).total || "" } : { ...v, DESCONTO: "" };
 }
 

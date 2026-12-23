@@ -2,6 +2,8 @@
 // A conta é a de cmItensTotal (comercial-regras.js); o banco refaz a mesma soma (supabase/comercial_ciclo.sql).
 
 let cmItens = [];
+let cmRdo = { obra: "", dias: [] }; // dias de RDO cobrados nesta proposta; soltam se ela mudar de obra ou ficar sem itens
+const cmRdoDias = obra => (cmItens.length && obra && obra === cmRdo.obra ? cmRdo.dias : []);
 const cmQtdTxt = i => Number(i.q).toLocaleString("pt-BR", { maximumFractionDigits: 3 }) + " " + (i.u || "un.");
 const cmPorUnidade = i => plReais(Number(i.p)) + " por " + (i.u || "unidade");
 // preço para listas e cartões: total e/ou o que é cobrado conforme o uso
@@ -59,7 +61,9 @@ function cmItensDesenhar(desconto = "") {
   };
   const desc = h("input", { type: "number", min: "0", step: "0.01", inputMode: "decimal", value: desconto ?? "" });
   desc.dataset.c = "DESCONTO"; desc.oninput = somar;
-  box.replaceChildren(h("p", { className: "dica" }, "Quantidade e preço: entra na soma. Preço sem quantidade: cobrado conforme o uso (ex.: diária). Sem preço: sai como incluso."),
+  const dias = cmRdoDias($("#cmcampos [data-c='ADITIVO_DE']").value);
+  box.replaceChildren(dias.length ? h("p", { className: "cmrdodias" }, `Horas de ${dias.length} dia(s) de RDO, de ${br(dias[0])} a ${br(dias.at(-1))}. Com a proposta salva, esses dias não entram em outra.`) : "",
+    h("p", { className: "dica" }, "Quantidade e preço: entra na soma. Preço sem quantidade: cobrado conforme o uso (ex.: diária). Sem preço: sai como incluso."),
     ...cmItens.map(linha), h("button", { type: "button", className: "sec", onclick: () => cmItensMudar([...cmItens, { d: "", q: null, u: "", p: null }], { i: cmItens.length, s: "input" }) }, "+ Item"),
     h("label", { className: "cmitensdesc" }, "Desconto (R$) ", desc), total);
   somar();
@@ -95,7 +99,9 @@ function cmDadosDoAditivo(ab) {
   const o = cmObraDados(ab) || { nome: "", cliente: "" }, base = cmPropostasDaObra(ab).find(p => !p.ADITIVO_DE) || cmPropostasDaObra(ab)[0], cli = base?.CLIENTE || o.cliente;
   return { OBRA: o.nome || base?.OBRA || ab, CLIENTE: cmDados.empresas.clientes.includes(cli) ? cli : "", EMPRESA: base?.EMPRESA || "" };
 }
-async function cmNovoAditivo(ab) {
-  await cmAbrirProposta(null, { STATUS: "EM ABERTO", REV: "00", DATA_EMISSAO: hoje, ADITIVO_DE: ab, ...cmDadosDoAditivo(ab) });
+// extra: valores já prontos (horas paradas); topico: entra logo depois do Preço
+async function cmNovoAditivo(ab, extra = {}, topico = null) {
+  await cmAbrirProposta(null, { STATUS: "EM ABERTO", REV: "00", DATA_EMISSAO: hoje, ADITIVO_DE: ab, ...cmDadosDoAditivo(ab), ...extra });
+  if (topico) cmEditarSecoes(cmSecoes.flatMap(s => (s.t === "Preço" ? [s, topico] : [s])));
   cmSugerirRef(); cmTirarEnsaios(); cmRegistrarPasso(); cmPassos = []; cmBotaoDesfazer();
 }

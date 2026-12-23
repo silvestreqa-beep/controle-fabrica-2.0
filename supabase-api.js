@@ -1354,11 +1354,11 @@
           FORMA_FATURAMENTO: p.forma_faturamento || "", ADIANTAMENTO_PCT: p.adiantamento_pct ?? "",
           ETAPA: p.etapa || "ELABORANDO", ENVIADA_EM: iso(p.enviada_em), RETORNO_EM: iso(p.retorno_em), ACEITA_EM: iso(p.aceita_em), PEDIDO_CLIENTE: p.pedido_cliente || "",
           MOTIVO_PERDA: p.motivo_perda || "", KICKOFF_EM: iso(p.kickoff_em), KICKOFF_HORA: hhmm(p.kickoff_hora), LIBERADA_EM: iso(p.liberada_em),
-          ADITIVO_DE: p.aditivo_de || "", ITENS: Array.isArray(p.itens) ? p.itens : [], DESCONTO: p.desconto ?? "",
+          ADITIVO_DE: p.aditivo_de || "", ITENS: Array.isArray(p.itens) ? p.itens : [], DESCONTO: p.desconto ?? "", RDO_DIAS: (p.rdo_dias || []).map(iso),
         });
     if (acao === "getComercial") {
       const [prop, rev, cont, ev, doc, ko, emp, obr] = await Promise.all([
-        sb.from("com_propostas").select("id,ref,obra,empresa,cliente,tipo_servico,status,rev,data_emissao,validade_dias,volume_m3,valor_m3,valor_total,prazo_fabricacao_dias,prazo_inicio_dias,previsao_inicio,escopo_base,responsavel,escopo_contratada,escopo_contratante,pagamento,condicoes,obs,obra_abrev,atualizado_em,cabecalho,local_emissao,quantidade,unidade,valor_unitario,forma_faturamento,adiantamento_pct,etapa,enviada_em,retorno_em,aceita_em,pedido_cliente,motivo_perda,kickoff_em,kickoff_hora,liberada_em,aditivo_de,itens,desconto"),
+        sb.from("com_propostas").select("id,ref,obra,empresa,cliente,tipo_servico,status,rev,data_emissao,validade_dias,volume_m3,valor_m3,valor_total,prazo_fabricacao_dias,prazo_inicio_dias,previsao_inicio,escopo_base,responsavel,escopo_contratada,escopo_contratante,pagamento,condicoes,obs,obra_abrev,atualizado_em,cabecalho,local_emissao,quantidade,unidade,valor_unitario,forma_faturamento,adiantamento_pct,etapa,enviada_em,retorno_em,aceita_em,pedido_cliente,motivo_perda,kickoff_em,kickoff_hora,liberada_em,aditivo_de,itens,desconto,rdo_dias"),
         sb.from("com_revisoes").select("id,id_proposta,rev,data,volume_m3,valor_m3,valor_total,motivo,etapa_env:dados->>etapa"),
         sb.from("com_contatos").select("*"),
         sb.from("com_eventos").select("*"),
@@ -1406,6 +1406,14 @@
       };
     }
 
+    if (acao === "getHorasParadas") { // paradas por causa do cliente, dia a dia, para virar proposta
+      return chk(await sb.rpc("rdo_horas_paradas", { p_obra: args[0] })).map(r => {
+        const rdo = [{ data: iso(r.data), obra: args[0], dados: r.dados }], par = mpParadas(rdo), cli = par.filter(x => x.responsavel === "Cliente");
+        return { data: iso(r.data), assinado: r.assinado, cobrado: r.cobrado || "", preso: r.preso, semResp: par.some(x => x.responsavel === "Não informado"),
+          motivo: [...new Set(cli.map(x => x.tipo + (x.descricao ? ": " + x.descricao : "")))].join("; ").slice(0, 200),
+          quem: mpParadasQuem(rdo).filter(q => q.responsavel === "Cliente").map(({ tipo, nome, qtd, horas }) => ({ tipo, nome, qtd, horas })) };
+      });
+    }
     if (acao === "getPropostaSecoes") {
       const p = chk(await sb.from("com_propostas").select("secoes").eq("id", args[0]).single());
       return p.secoes ? (typeof p.secoes === "string" ? JSON.parse(p.secoes) : p.secoes) : null;
@@ -1443,7 +1451,7 @@
           previsao_inicio: txt(reg.PREVISAO_INICIO), escopo_base: escBase,
           responsavel: txt(reg.RESPONSAVEL), obs: txt(reg.OBS), cabecalho: reg.CABECALHO ? { texto: reg.CABECALHO } : null,
           local_emissao: txt(reg.LOCAL_EMISSAO), quantidade: qtd, unidade: txt(reg.UNIDADE), valor_unitario: vu,
-          forma_faturamento: txt(reg.FORMA_FATURAMENTO), adiantamento_pct: num(reg.ADIANTAMENTO_PCT), secoes: reg.SECOES ? JSON.parse(reg.SECOES) : null, aditivo_de: txt(reg.ADITIVO_DE), itens: itens.length ? itens : null, desconto, atualizado_em: spAgora(),
+          forma_faturamento: txt(reg.FORMA_FATURAMENTO), adiantamento_pct: num(reg.ADIANTAMENTO_PCT), secoes: reg.SECOES ? JSON.parse(reg.SECOES) : null, aditivo_de: txt(reg.ADITIVO_DE), itens: itens.length ? itens : null, desconto, rdo_dias: reg.RDO_DIAS?.length ? reg.RDO_DIAS : null, atualizado_em: spAgora(),
         }, { onConflict: "id" }));
         if (idOrig) {
           const ob = chk(await sb.from("com_propostas").select("obra_abrev").eq("id", id).single()).obra_abrev;
@@ -2646,7 +2654,9 @@
     }
 
     if (acao === "getMontagemParadas") { // horas paradas de toda a obra (sugestão de pleito em Medições e pleitos)
-      return mpParadas(chk(await sb.from("montagem_rdo").select("data,obra,dados").eq("obra", args[0])));
+      const [rdos, cob] = await Promise.all([sb.from("montagem_rdo").select("data,obra,dados").eq("obra", args[0]), sb.rpc("rdo_cobrados", { p_obra: args[0] })]);
+      const usados = new Set(cob.error && ["PGRST202", "42883"].includes(cob.error.code) ? [] : chk(cob).map(c => iso(c.dia))); // comercial_ciclo.sql ainda não rodado: sem a lista
+      return mpParadas(chk(rdos)).filter(x => !usados.has(x.data));
     }
 
     if (acao === "getMontagemApropriacao") {

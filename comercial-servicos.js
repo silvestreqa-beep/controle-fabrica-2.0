@@ -43,7 +43,7 @@ function cmObraCartao({ o, ab, props, contrato }) {
     ...(difere ? [h("div", { className: "lgerro" }, contrato ? "A proposta tem montagem, mas a obra não." : "A obra está com montagem, mas a proposta não tem.")] : []),
     h("div", { className: "barra" },
       ...(cmPodeServicos() && (contrato === null || difere) ? [h("button", { type: "button", className: difere ? "" : "sec", onclick: () => cmObraMudar(ab, !tem) }, difere ? "Seguir a proposta" : tem ? "Tirar montagem" : "Marcar montagem")] : []),
-      ...(cmPodeServicos() ? [h("button", { type: "button", className: "sec", onclick: () => cmNovoAditivo(ab) }, "+ Aditivo")] : []),
+      ...(cmPodeServicos() ? [h("button", { type: "button", className: "sec", onclick: () => cmNovoAditivo(ab) }, "+ Aditivo"), h("button", { type: "button", className: "sec", onclick: () => cmHorasParadas(ab) }, "Cobrar horas paradas")] : []),
       ...props.map(p => h("button", { type: "button", className: "sec", onclick: () => cmAbrirProposta(p) }, props.length > 1 ? "Abrir " + p.REF : "Abrir proposta"))));
 }
 async function cmObraMudar(ab, ligar) {

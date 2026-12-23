@@ -17,6 +17,7 @@ alter table public.com_propostas add column if not exists liberada_em timestampt
 alter table public.com_propostas add column if not exists aditivo_de text check (length(trim(aditivo_de)) between 1 and 40);  -- abreviação da obra que já existe; vazio = obra nova
 alter table public.com_propostas add column if not exists itens jsonb check (itens is null or (jsonb_typeof(itens) = 'array' and jsonb_array_length(itens) <= 60));  -- [{d: descrição, q: quantidade, u: unidade, p: preço}]
 alter table public.com_propostas add column if not exists desconto numeric(14,2) check (desconto >= 0);
+alter table public.com_propostas add column if not exists rdo_dias date[] check (cardinality(rdo_dias) between 1 and 400);  -- dias de RDO cobrados nesta proposta de horas paradas
 alter table public.com_revisoes add column if not exists dados jsonb;       -- a proposta inteira, como foi enviada
 alter table public.com_documentos add column if not exists rev text;         -- revisão que o documento comprova
 alter table public.com_documentos add column if not exists arquivo_nome text check (length(arquivo_nome) <= 200);
@@ -56,14 +57,41 @@ language sql immutable set search_path = public as $$
    where coalesce((i->>'q')::numeric, 0) = 0 and (i->>'p')::numeric > 0;
 $$;
 
+-- dias de RDO que já estão em proposta (aberta ou aprovada) ou em pleito não recusado: não se cobra a mesma hora duas vezes
+create or replace function public.rdo_cobrados(p_obra text) returns table (dia date, onde text, id_proposta text)
+language sql stable security definer set search_path = public as $$
+  select unnest(rdo_dias), 'proposta ' || coalesce(ref, ''), id from com_propostas where status in ('EM ABERTO', 'APROVADA') and upper(trim(aditivo_de)) = upper(trim(p_obra)) and (com_edita() or med_ver())
+  union all
+  select unnest(rdo_datas), 'pleito "' || titulo || '"', null from obra_pleitos where status <> 'RECUSADO' and upper(trim(obra)) = upper(trim(p_obra)) and (com_edita() or med_ver());
+$$;
+-- horas paradas para o Comercial, que não lê o RDO: só quem parou e por quê, sem CPF, assinatura nem o resto do relatório
+create or replace function public.rdo_horas_paradas(p_obra text) returns table (data date, assinado boolean, dados jsonb, cobrado text, preso boolean)
+language sql stable security definer set search_path = public as $$
+  select left(r.data::text, 10)::date, coalesce(r.dados->'assinaturaCliente'->>'img', '') <> '',
+         jsonb_build_object('pessoas', (select coalesce(jsonb_agg(jsonb_build_object('nome', x->'nome', 'funcao', x->'funcao')), '[]') from jsonb_array_elements(case when jsonb_typeof(r.dados->'pessoas') = 'array' then r.dados->'pessoas' else '[]' end) x),
+           'ocorrencias', (select jsonb_agg(jsonb_build_object('id', x->'id', 'tipo', x->'tipo', 'descricao', x->'descricao', 'responsavel', x->'responsavel', 'inicio', x->'inicio', 'fim', x->'fim',
+             'impactoHoras', x->'impactoHoras', 'pessoasParadas', x->'pessoasParadas', 'pessoasNomes', x->'pessoasNomes', 'maquinas', x->'maquinas')) from jsonb_array_elements(r.dados->'ocorrencias') x)),
+         c.onde, coalesce(c.preso, false)
+    from montagem_rdo r left join (select dia, string_agg(onde, ', ') as onde, bool_or(id_proposta is not null) as preso from rdo_cobrados(p_obra) group by dia) c on c.dia = left(r.data::text, 10)::date
+   where com_edita() and upper(trim(r.obra)) = upper(trim(p_obra)) and jsonb_typeof(r.dados->'ocorrencias') = 'array' and r.dados->'ocorrencias' <> '[]'
+   order by 1;
+$$;
+
 -- 2) travas (valem mesmo fora da tela). auth.uid() nulo = manutenção pelo painel
 create or replace function public.com_ciclo_travas() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
   livres text[] := array['etapa', 'etapa_em', 'enviada_em', 'retorno_em', 'aceita_em', 'pedido_cliente', 'motivo_perda', 'kickoff_em', 'kickoff_hora', 'liberada_em', 'aditivo_de', 'status', 'obra_abrev', 'obs', 'atualizado_em', 'rev'];
-  v_travada boolean; v_calc numeric;
+  v_travada boolean; v_calc numeric; v_dia record;
 begin
   if auth.uid() is null then return new; end if;
+  if new.rdo_dias is not null and new.status in ('EM ABERTO', 'APROVADA') then
+    if new.aditivo_de is null or (tg_op = 'UPDATE' and new.aditivo_de is distinct from old.aditivo_de and new.rdo_dias is not distinct from old.rdo_dias) then
+      raise exception 'As horas paradas são dos RDOs de uma obra: a proposta precisa ser aditivo dela.';
+    end if;
+    select c.dia, c.onde into v_dia from rdo_cobrados(new.aditivo_de) c where c.id_proposta <> new.id and c.dia = any (new.rdo_dias) order by 1 limit 1;
+    if found then raise exception 'As horas do dia % já estão na %.', to_char(v_dia.dia, 'DD/MM/YYYY'), v_dia.onde; end if;
+  end if;
   if jsonb_array_length(coalesce(new.itens, '[]')) > 0 then -- com itens, o total é sempre a soma deles
     if exists (select 1 from jsonb_array_elements(new.itens) i where coalesce(trim(i->>'d'), '') = '' or coalesce(jsonb_typeof(i->'q'), 'null') not in ('number', 'null') or coalesce(jsonb_typeof(i->'p'), 'null') not in ('number', 'null')
         or (i->>'q')::numeric < 0 or (i->>'p')::numeric < 0) then raise exception 'Há item de preço sem descrição ou com número inválido.'; end if;
@@ -266,6 +294,8 @@ $$;
 revoke all on function public.med_contratos(), public.com_itens_total(jsonb, numeric), public.com_itens_abertos(jsonb) from public, anon, authenticated;
 grant execute on function public.med_contratos(), public.com_itens_total(jsonb, numeric), public.com_itens_abertos(jsonb) to authenticated;
 
+revoke all on function public.rdo_cobrados(text), public.rdo_horas_paradas(text) from public, anon, authenticated;
+grant execute on function public.rdo_cobrados(text), public.rdo_horas_paradas(text) to authenticated;
 revoke all on function public.com_edita(), public.com_ciclo_travas(), public.com_documento_apagar(), public.com_proposta_mover(text, text, jsonb), public.com_documento_salvar(jsonb, text),
   public.obras_novas(), public.obra_ciente(text) from public, anon, authenticated;
 grant execute on function public.com_edita(), public.com_proposta_mover(text, text, jsonb), public.com_documento_salvar(jsonb, text), public.obras_novas(), public.obra_ciente(text) to authenticated;
