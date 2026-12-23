@@ -52,6 +52,16 @@ t.ok(!S.SEG_ALERTAS.includes("AGENDADO"));
 const depois = S.segCalc([so(), reg({ id: 21, nome: "BETO TESTE", item: "ADMISSIONAL", realizado: "2027-02-08", vencimento: "2028-02-08" })], ef, "2027-02-11");
 t.deepEqual(depois.map(r => r.situacao), ["HISTÓRICO", "EM DIA"]);
 t.deepEqual(A.segAgenda(depois), []);
+// editar pela janela comum: mudar só a data ou apagar a nota não faz virar "em dia"
+const edita = x => calc([S.segAcertaAgenda(so(), { ...so(), ...x })])[0];
+t.deepEqual([edita({ agendado: "2027-03-20" }).situacao, edita({ agendado: "2027-03-20" }).vencimento], ["AGENDADO", "2027-03-20"]);
+t.deepEqual([edita({ obs: "Usa óculos" }).situacao, edita({ obs: "Usa óculos" }).obs], ["AGENDADO", "Usa óculos · Agenda: PERIÓDICO"]);
+t.throws(() => S.segAcertaAgenda(so(), so({ agendado: "" })), /Desmarcar/);
+// preencher a realização na mesma janela: vira feito, sem a data marcada nem a nota
+const feito = S.segAcertaAgenda(so(), so({ realizado: "2026-12-22", vencimento: "2027-12-22", obs: "Agenda: ADMISSIONAL · Usa óculos" }));
+t.deepEqual([feito.vencimento, feito.agendado, feito.obs, calc([feito])[0].situacao], ["2027-12-22", "", "Usa óculos", "EM DIA"]);
+t.equal(S.segAcertaAgenda(so(), so({ realizado: "2026-12-22" })).vencimento, "");
+t.deepEqual(S.segAcertaAgenda(reg(), reg({ obs: "x" })), reg({ obs: "x" }));
 // o que foi escrito depois da nota continua ao desmarcar ou remarcar
 t.equal(S.segPoeNota("Agenda: PERIÓDICO, 08:00 · Restrição: altura", ""), "Restrição: altura");
 t.equal(S.segPoeNota("Uso de óculos · Agenda: 08:00 · Restrição: altura", "09:00"), "Uso de óculos · Restrição: altura · Agenda: 09:00");

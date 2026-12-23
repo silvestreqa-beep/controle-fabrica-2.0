@@ -63,6 +63,16 @@ const segSemNota = obs => String(obs || "").replace(SEG_NOTA, "").replace(/^(?: 
 const segPoeNota = (obs, nota) => [segSemNota(obs), nota ? "Agenda: " + nota.replace(/ · /g, ", ") : ""].filter(Boolean).join(" · ");
 // existe só por causa do agendamento: a pessoa ainda não fez (primeiro exame ou treinamento)
 const segSoAgenda = r => !r.realizado && !!r.agendado && r.vencimento === r.agendado && !!segNota(r.obs);
+// editar pela janela comum um registro que só estava marcado: sem a data de realização ele continua marcado, nunca vira "em dia"
+function segAcertaAgenda(antes, v) {
+  if (!segSoAgenda(antes)) return v;
+  if (v.realizado) { const outra = v.agendado && v.agendado !== antes.agendado; // foi feito: a data marcada e a nota saem
+    return { ...v, vencimento: v.vencimento === antes.vencimento ? "" : v.vencimento, agendado: outra ? v.agendado : "", obs: outra ? v.obs : segPoeNota(v.obs, "") }; }
+  if (!v.agendado) throw new Error("Para tirar a data, use Desmarcar no Painel. Se já foi feito, preencha a data de realização.");
+  const obs = segNota(v.obs) ? v.obs : segPoeNota(v.obs, v.tipo === "ASO" ? v.item : "primeira vez");
+  if (obs.length > 300) throw new Error("A observação ficou grande demais. Escreva menos.");
+  return { ...v, vencimento: v.agendado, obs };
+}
 // só o mais recente de cada chave vale; os anteriores ficam como histórico. Quem foi desligado não gera alerta.
 function segCalc(registros, efetivo, hoje) {
   const desl = new Set(efetivo.filter(p => !p.ativo).map(p => segNorm(p.nome))), ult = segUltimos(registros, segChave, r => r.realizado || (segSoAgenda(r) ? "" : r.vencimento)); // o que foi feito vale mais que o só marcado
@@ -161,7 +171,7 @@ function segLerPlanilha(abas, nomes, data) {
 // o que já está no programa (mesmo tipo, pessoa, exame/treinamento e data) não entra de novo
 const segChaveImp = r => [r.tipo, segNorm(r.nome), segNorm(r.item), r.realizado].join("|");
 
-if (typeof module !== "undefined") module.exports = { segNota, segPoeNota, segSoAgenda, segChave, segInfo, segDocInfo, segUltimos, segSituacao, SEG_URGENTE, SEG_ALERTA, SEG_SIT, SEG_ALERTAS, segLerPlanilha, segChaveImp, segCasarNome, segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segRotulo, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
+if (typeof module !== "undefined") module.exports = { segAcertaAgenda, segNota, segPoeNota, segSoAgenda, segChave, segInfo, segDocInfo, segUltimos, segSituacao, SEG_URGENTE, SEG_ALERTA, SEG_SIT, SEG_ALERTAS, segLerPlanilha, segChaveImp, segCasarNome, segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segRotulo, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
 
 // ---------------------------------------------------------------- TELA ----------------------------------------------------------------
 var segDados = null, segCarregando = false, segAba = "segpainel", segModo = "lista";

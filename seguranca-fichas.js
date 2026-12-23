@@ -173,7 +173,7 @@ function segFichaInspecao(c) {
 }
 // escolha das fichas de um funcionário
 function segFichas(nome) {
-  const p = segPessoa(nome) || { nome }, trs = segRegs().filter(r => r.tipo === "TREINAMENTO" && r.vigente && !segSoAgenda(r) && segNorm(r.nome) === segNorm(nome));
+  const p = segPessoa(nome) || { nome }, trs = segRegs().filter(r => r.tipo === "TREINAMENTO" && r.vigente && r.realizado && segNorm(r.nome) === segNorm(nome));
   const item = (t, d, fn) => h("li", {}, h("div", { className: "ffquem" }, h("b", {}, t), h("small", {}, d)), fbBotao("Gerar", () => { fechar(); fn(); }, ""));
   const fechar = fbJanela("Fichas para assinar · " + p.nome, h("p", { className: "dica" }, "Saem preenchidas com os dados do programa. Escolha o papel na janela de impressão; depois de assinadas, guarde a foto ou o PDF em Comprovantes."),
     h("ul", { className: "ffpend segficha" }, item("Ordem de Serviço de SST", "NR-01: riscos, medidas e EPIs da função", () => segFichaOS(p)),

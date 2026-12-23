@@ -18,8 +18,8 @@ function segJanela(r0) {
   const venc = inp(r.vencimento, { type: "date" }), agenda = inp(r.agendado, { type: "date" }), obs = inp(r.obs, { maxLength: 300, placeholder: aso ? "Ex.: clínica, restrição, afastado" : "Ex.: instrutor, carga horária, certificado" });
   const resumo = h("div", { className: "ffresumo", "aria-live": "polite" });
   const valor = () => ({ ...r, nome: nome.value.trim().replace(/\s+/g, " ").toUpperCase(), item: item.value.trim().replace(/\s+/g, " "), realizado: feito.value, vencimento: venc.value, agendado: agenda.value, obs: obs.value.trim() });
-  const pinta = () => { const v = valor(), d = v.vencimento ? segDias(hoje, v.vencimento) : null, s = segSituacao(d), f = segFuncao(v.nome);
-    resumo.replaceChildren(segSelo(s), h("span", {}, segPrazo(d)), h("span", {}, f ? "Função: " + f : v.nome.length > 2 ? "Fora do cadastro de Pessoas" : "")); };
+  const pinta = () => { const v = valor(), marcado = segSoAgenda(r) && !v.realizado && v.agendado, d = marcado ? segDias(hoje, v.agendado) : v.vencimento ? segDias(hoje, v.vencimento) : null, s = marcado && d >= 0 ? "AGENDADO" : segSituacao(d), f = segFuncao(v.nome);
+    resumo.replaceChildren(segSelo(s), h("span", {}, marcado ? "marcado para " + br(v.agendado) : segPrazo(d)), h("span", {}, f ? "Função: " + f : v.nome.length > 2 ? "Fora do cadastro de Pessoas" : "")); };
   // o vencimento sai da realização + validade (como na planilha); dá para mudar à mão
   const recalc = () => { if (feito.value && +validade.value > 0) venc.value = segVence(feito.value, +validade.value); pinta(); };
   feito.oninput = recalc; validade.oninput = recalc;
@@ -41,7 +41,8 @@ function segJanela(r0) {
     h("div", { className: "barra fim" }, ...(segEdita() ? [salvar, excluir] : []), fbBotao(segEdita() ? "Cancelar" : "Fechar", () => fechar())));
   segSoLeitura([nome, item, feito, validade, venc, agenda, obs]);
   salvar.onclick = () => {
-    const v = valor();
+    let v = valor();
+    try { v = segAcertaAgenda(r, v); } catch (x) { erro.textContent = x.message; return; }
     if (v.nome.length < 2 || v.item.length < 2) { erro.textContent = `Preencha o funcionário e ${aso ? "o tipo do exame" : "o treinamento"}.`; return; }
     if (!v.realizado && !v.vencimento) { erro.textContent = "Informe a data de realização ou o vencimento."; return; }
     if (v.realizado && v.vencimento && v.vencimento < v.realizado) { erro.textContent = "O vencimento está antes da data de realização."; return; }
@@ -89,7 +90,7 @@ function segFicha(nome) {
   const eps = segEpis().filter(e => e.vigente && segNorm(e.nome) === segNorm(nome)).sort((a, b) => a.epi.localeCompare(b.epi, "pt-BR"));
   const idade = segIdade(p.nascimento, hoje), dado = (rot, v) => (v ? h("div", {}, h("small", {}, rot), h("b", {}, v)) : "");
   const linha = r => h("li", { className: SEG_COR[r.situacao] + (r.vigente ? "" : " ffsaiu") },
-    h("div", { className: "ffquem" }, h("b", {}, r.tipo === "ASO" ? "ASO · " + r.item : r.item), h("small", {}, (r.realizado ? "feito em " + br(r.realizado) : "") + (r.vencimento ? " · vence " + br(r.vencimento) : ""))),
+    h("div", { className: "ffquem" }, h("b", {}, r.tipo === "ASO" ? "ASO · " + r.item : r.item), h("small", {}, (r.realizado ? "feito em " + br(r.realizado) : "") + (segSoAgenda(r) ? "marcado para " + br(r.agendado) : r.vencimento ? " · vence " + br(r.vencimento) : ""))),
     segSelo(r.situacao), fbBotao(segEdita() ? "Editar" : "Ver", () => { fechar(); segJanela(r); }));
   const fechar = fbJanela(p.nome,
     h("div", { className: "segdados" }, dado("Função", p.funcao), dado("Empresa", p.empresa), dado("Contrato", p.tc), dado("Nascimento", p.nascimento && `${br(p.nascimento)} (${idade} anos)`),
