@@ -337,7 +337,7 @@ function resumoFrotaDia(veiculos, linhasDoDia, dia, anteriores = []) {
   veiculos.filter(v => !v["VINCULADO A"] && v.ATIVO !== "NÃO" && (v.ATIVO !== "VENDIDO" || dataVenda(v) >= dia)).forEach(v => {
     const l = linha[v.ID], raw = l ? String(l.OBRAS || "").split(";").map(s => s.trim()) : [], g = l ? lerAtividadesFrota(l.ATIVIDADES, raw.length) : [];
     const centros = raw.map((c, i) => (c ? { centro: c, atividade: g[i] } : null)).filter(Boolean), cs = centros.map(c => c.centro.toUpperCase()).join("|");
-    const status = !centros.length ? SEM_APONTAMENTO : cs.includes("MANUTENÇÃO") ? ST_MANUT : /PÁTIO|PARADO/.test(cs) ? ST_PARADO : ST_OPER;
+    const status = !centros.length ? SEM_APONTAMENTO : /(^|[|,])\s*MANUTENÇÃO\s*($|[|,])/.test(cs) ? ST_MANUT : /PÁTIO|PARADO/.test(cs) ? ST_PARADO : ST_OPER;
     const carreta = (l ? carretasDoDia(l, veiculos) : veiculos.filter(x => x["VINCULADO A"] === v.ID && x.ATIVO !== "NÃO").map(x => String(x.ID)))
       .map(id => veiculos.find(x => String(x.ID) === id)).filter(Boolean).map(x => x.PLACA || x["CÓDIGO"]).join(", ");
     grupos[grupoFrota(v.CATEGORIA)].push({ id: v.ID, foto: v.FOTO || "", nome: _nomeV(v), descricao: v["DESCRIÇÃO"] || "", carreta, motorista: l ? listaMotoristas(l.MOTORISTA).join(", ") : "", centros, local: l ? l.LOCAL || "" : "", obs: l ? l["OBSERVAÇÃO"] || "" : "", alerta: alertaDe(v.ID), vencida: ab.vencidas.some(a => a["VEÍCULO"] === v.ID), status });
