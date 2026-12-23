@@ -1845,6 +1845,13 @@
       else segOk(await sb.from("seg_registros").insert(linha));
       await registrarLog("Segurança", acao, `${d.id ? "atualizou" : "lançou"} ${d.tipo === "ASO" ? "um ASO" : "um treinamento"}`); return true;
     }
+    if (acao === "salvarSegAgenda") { // [[{id, agendado, obs, vencimento?}]] muda só esses campos; sem id = primeiro exame ou treinamento da pessoa
+      const l = args[0] || [], novos = l.filter(d => !d.id).map(d => ({ tipo: d.tipo, nome: String(d.nome || "").trim(), item: String(d.item || "").trim(), realizado: null, vencimento: d.vencimento, agendado: d.agendado, obs: txt(d.obs) || null }));
+      const feitos = await Promise.all(l.filter(d => d.id).map(d => sb.from("seg_registros").update({ agendado: d.agendado || null, obs: txt(d.obs) || null, ...(d.vencimento ? { vencimento: d.vencimento } : {}) }).eq("id", d.id).select("id")));
+      if (feitos.some(r => !segOk(r).length)) throw err("Algum registro não foi encontrado. Atualize a tela e agende de novo.");
+      if (novos.length) segOk(await sb.from("seg_registros").insert(novos));
+      await registrarLog("Segurança", acao, `mudou a data marcada de ${l.length} exame(s) ou treinamento(s)`); return true;
+    }
     if (acao === "importarSegRegistros") { // [[registros novos]]: só insere; quem chama já tirou os que existem
       const l = (args[0] || []).map(d => ({ tipo: d.tipo, nome: String(d.nome || "").trim(), item: String(d.item || "").trim(), realizado: d.realizado || null, vencimento: d.vencimento || null, agendado: d.agendado || null, obs: txt(d.obs) || null }));
       for (let i = 0; i < l.length; i += 500) segOk(await sb.from("seg_registros").insert(l.slice(i, i + 500)));

@@ -1,0 +1,45 @@
+// Testes das contas do agendamento de exames e treinamentos. Rodar: node seguranca-agenda.teste.js
+const t = require("node:assert/strict"), S = require("./seguranca.js"), A = require("./seguranca-agenda.js"), C = require("./calendario.js");
+const HOJE = "2026-12-23", ef = [{ nome: "ANA TESTE", ativo: true }, { nome: "BETO TESTE", ativo: true }, { nome: "CAIO TESTE", ativo: false }];
+const reg = x => ({ id: 1, tipo: "ASO", nome: "ANA TESTE", item: "PERIÓDICO", realizado: "2025-12-01", vencimento: "2026-12-01", agendado: "", obs: "", ...x });
+const calc = l => S.segCalc(l, ef, HOJE);
+
+// a nota do agendamento convive com a observação que já existia
+t.equal(A.segPoeNota("Restrição para altura", "PERIÓDICO, 08:00"), "Restrição para altura · Agenda: PERIÓDICO, 08:00");
+t.equal(A.segPoeNota("Restrição · Agenda: 07:00", "09:00"), "Restrição · Agenda: 09:00");
+t.equal(A.segPoeNota("Agenda: 07:00", ""), "");
+t.equal(A.segNota("Restrição · Agenda: PERIÓDICO, 08:00"), "PERIÓDICO, 08:00");
+t.equal(A.segNota("Restrição"), "");
+
+// quem já tem registro: só muda a data marcada; o vencimento e o resto ficam
+let [m] = A.segMontarAgenda({ tipo: "ASO", item: "MUDANÇA DE FUNÇÃO", nomes: ["Ana Teste"], data: "2027-01-05", texto: "08:00, clínica" }, calc([reg({ obs: "Restrição" })]));
+t.deepEqual(m, { id: 1, agendado: "2027-01-05", obs: "Restrição · Agenda: MUDANÇA DE FUNÇÃO, 08:00, clínica" });
+// quem não tem: nasce um registro que vence no dia marcado (o banco exige uma das datas)
+[m] = A.segMontarAgenda({ tipo: "TREINAMENTO", item: "NR-35 · Trabalho em altura", nomes: ["BETO TESTE"], data: "2027-01-05", texto: "" }, calc([reg()]));
+t.deepEqual(m, { tipo: "TREINAMENTO", nome: "BETO TESTE", item: "NR-35 · Trabalho em altura", realizado: "", vencimento: "2027-01-05", agendado: "2027-01-05", obs: "Agenda: primeira vez" });
+// remarcar o primeiro exame muda também o vencimento
+[m] = A.segMontarAgenda({ tipo: "ASO", item: "ADMISSIONAL", nomes: ["BETO TESTE"], data: "2027-01-09", texto: "" }, calc([reg({ id: 7, nome: "BETO TESTE", realizado: "", vencimento: "2027-01-05", agendado: "2027-01-05", obs: "Agenda: ADMISSIONAL" })]));
+t.deepEqual(m, { id: 7, agendado: "2027-01-09", obs: "Agenda: ADMISSIONAL", vencimento: "2027-01-09" });
+// observação que passaria do limite do banco avisa de quem é
+t.throws(() => A.segMontarAgenda({ tipo: "ASO", item: "PERIÓDICO", nomes: ["ANA TESTE"], data: "2027-01-05", texto: "x".repeat(80) }, calc([reg({ obs: "y".repeat(280) })])), /ANA TESTE/);
+
+// agenda: só o que vale, sem desligado, sem o que já foi feito, da data mais próxima para a mais distante
+const l = calc([reg({ agendado: "2027-01-05" }), reg({ id: 2, nome: "BETO TESTE", agendado: "2026-12-20" }), reg({ id: 3, nome: "CAIO TESTE", agendado: "2027-01-05" }),
+  reg({ id: 4, tipo: "TREINAMENTO", item: "NR-06 · EPI", agendado: "2025-12-01" }),
+  reg({ id: 5, tipo: "TREINAMENTO", item: "NR-35", agendado: "2027-01-06" }), reg({ id: 6, tipo: "TREINAMENTO", item: "NR-35", realizado: "2026-12-10", vencimento: "2028-12-10" }),
+  reg({ id: 8, tipo: "TREINAMENTO", item: "NR-18", agendado: "2027-01-05" }), reg({ id: 9, tipo: "TREINAMENTO", item: "NR-18", nome: "BETO TESTE", agendado: "2027-01-05" })]);
+const ag = A.segAgenda(l);
+t.deepEqual(ag.map(g => [g.data, g.tipo, g.regs.map(r => r.id)]), [["2026-12-20", "ASO", [2]], ["2027-01-05", "ASO", [1]], ["2027-01-05", "TREINAMENTO", [8, 9]]]);
+
+// desmarcar: o primeiro exame some; os outros só perdem a data
+t.equal(A.segSoAgenda(reg({ realizado: "", vencimento: "2027-01-05", agendado: "2027-01-05", obs: "Agenda: ADMISSIONAL" })), true);
+t.equal(A.segSoAgenda(reg({ agendado: "2027-01-05", obs: "Agenda: PERIÓDICO" })), false);
+t.equal(A.segSoAgenda(reg({ realizado: "", vencimento: "2027-01-05", agendado: "2027-01-05" })), false);
+
+// calendário: o título (que sai na impressão e na agenda do celular) não leva nomes
+const seg = A.segAgendaCal(ag);
+t.deepEqual(seg[2], { data: "2027-01-05", titulo: "NR-18 · 2 pessoas", nomes: "ANA TESTE, BETO TESTE" });
+const itens = C.calItens({ eventos: [], obras: [], aniversarios: [], seguranca: seg }, "2027-01-05", "2027-01-05");
+t.equal(itens.filter(x => x.tipo === "SEGURANCA").length, 2);
+t.ok(!/ANA TESTE/.test(C.calIcs(itens, "20261223T000000Z")));
+console.log("ok");

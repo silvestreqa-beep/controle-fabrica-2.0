@@ -154,7 +154,7 @@ function segLerPlanilha(abas, nomes, data) {
 // o que já está no programa (mesmo tipo, pessoa, exame/treinamento e data) não entra de novo
 const segChaveImp = r => [r.tipo, segNorm(r.nome), segNorm(r.item), r.realizado].join("|");
 
-if (typeof module !== "undefined") module.exports = { segInfo, segDocInfo, segUltimos, segSituacao, SEG_URGENTE, SEG_ALERTA, SEG_SIT, SEG_ALERTAS, segLerPlanilha, segChaveImp, segCasarNome, segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segRotulo, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
+if (typeof module !== "undefined") module.exports = { segChave, segInfo, segDocInfo, segUltimos, segSituacao, SEG_URGENTE, SEG_ALERTA, SEG_SIT, SEG_ALERTAS, segLerPlanilha, segChaveImp, segCasarNome, segCalc, segDocCalc, segConta, segIdade, segValidade, segSoma, segVence, segRotulo, segDias, segNorm, segMes, SEG_MESES, SEG_TREINOS };
 
 // ---------------------------------------------------------------- TELA ----------------------------------------------------------------
 var segDados = null, segCarregando = false, segAba = "segpainel", segModo = "lista";
@@ -181,7 +181,7 @@ function segAplicarMes() {
 async function segCarregar() {
   if (segCarregando) return; segCarregando = true;
   try { segDados = await api("getSeguranca"); } catch (e) { segDados = { erro: e.message || String(e), registros: [], documentos: [], efetivo: [] }; }
-  segCarregando = false; segDesenhar(); segMarcarCartao();
+  segCarregando = false; segDesenhar(); segMarcarCartao(); calPorSeguranca();
 }
 function segAbrir(id) { segAba = id; if (!segDados || segDados.erro) { $("#" + id).replaceChildren(h("p", { className: "dica" }, "Carregando a Segurança do Trabalho...")); segCarregar(); } else segDesenhar(); }
 function segDesenhar() {
@@ -193,7 +193,7 @@ function segDesenhar() {
 // tela inicial: selo no cartão com o que vence em até 30 dias
 async function segMarcarCartao() {
   const c = document.querySelector('.modcard[data-modulo="seguranca"]'); if (!c || c.hidden) return;
-  if (!segDados) { try { segDados = await api("getSeguranca"); } catch (e) { return; } }
+  if (!segDados) { try { segDados = await api("getSeguranca"); } catch (e) { return; } calPorSeguranca(); }
   if (segDados.erro) return;
   const n = [...segRegs(), ...segDocs(), ...segCtrls(), ...segEpis()].filter(r => SEG_ALERTAS.includes(r.situacao)).length;
   c.querySelector(".segaviso")?.remove();
@@ -220,7 +220,7 @@ function segVerPainel() {
     num("EPIs com troca vencida ou próxima", alerta(epis.filter(e => e.situacao !== "DESLIGADO")), "atento", () => { segEp = { ...segEp, sit: "ALERTAS" }; mostrar("segepi"); }),
     h("p", { className: "fftotais" }, h("b", {}, fbPlural(regs.filter(r => r.tipo === "ASO" && r.situacao !== "DESLIGADO").length, "ASO", "ASOs")), " e ",
       h("b", {}, fbPlural(regs.filter(r => r.tipo === "TREINAMENTO" && r.situacao !== "DESLIGADO").length, "treinamento", "treinamentos")), ` em vigor · ${fbPlural(ativos.length, "pessoa ativa", "pessoas ativas")}`));
-  return [segFaixaMes(), faixa, admin() ? segConviteTecnico() : null, segBlocoAtencao(regs, docs, ctls, epis), segBlocoSemAso(regs), segBlocoItens(regs), segBlocoSemCadastro(regs)];
+  return [segFaixaMes(), faixa, admin() ? segConviteTecnico() : null, segBlocoAgenda(), segBlocoAtencao(regs, docs, ctls, epis), segBlocoSemAso(regs), segBlocoItens(regs), segBlocoSemCadastro(regs)];
 }
 function segBlocoAtencao(regs, docs, ctls, epis) {
   const MAX = 15, l = [...regs, ...docs.map(d => ({ ...d, doc: true })), ...ctls.map(c => ({ ...c, ctl: true })), ...epis.map(e => ({ ...e, ep: true }))].filter(r => SEG_ALERTAS.includes(r.situacao)).sort((a, b) => a.dias - b.dias);
@@ -228,7 +228,8 @@ function segBlocoAtencao(regs, docs, ctls, epis) {
     h("div", { className: "ffquem" }, h("b", {}, r.doc ? r.documento : r.nome), h("small", {}, r.doc ? "Documento" + (r.empresa ? " · " + r.empresa : "") : segFuncao(r.nome) || "sem função no cadastro")),
     h("div", { className: "ffprazo" }, segSelo(r.situacao), h("small", {}, `${r.doc ? "validade" : "vencimento"} ${br(r.doc ? r.validade : r.vencimento)} · ${segPrazo(r.dias)}`)),
     h("div", { className: "ffferias" }, h("span", {}, r.doc ? "Renovar o documento" : r.tipo === "ASO" ? "ASO · " + r.item : r.item),
-      r.agendado ? h("small", { className: "segagenda" }, "Agendado para " + br(r.agendado)) : h("small", { className: "ffsemdata" }, "Sem data agendada")),
+      r.agendado ? h("small", { className: "segagenda" }, "Agendado para " + br(r.agendado)) : h("small", { className: "ffsemdata" }, "Sem data agendada"),
+      segEdita() && !r.doc && !r.agendado ? fbBotao("Agendar", () => segAgendar({ tipo: r.tipo, item: r.tipo === "ASO" ? "PERIÓDICO" : r.item, nomes: [r.nome] })) : ""),
     segEdita() ? fbBotao(r.doc ? "Renovar" : "Lançar novo", () => (r.doc ? segJanelaDoc({ documento: r.documento, empresa: r.empresa, responsavel: r.responsavel }) : segJanela({ tipo: r.tipo, nome: r.nome, item: r.tipo === "ASO" ? "PERIÓDICO" : r.item })), "")
       : fbBotao("Ver", () => (r.doc ? segJanelaDoc(r) : segJanela(r)))));
   const corpo = l.length ? [h("ul", { className: "ffatencao" }, ...l.slice(0, MAX).map(item)), l.length > MAX ? fbBotao(`Ver todos os ${l.length}`, () => segIrLista({ sit: "ALERTAS" })) : ""]
@@ -290,7 +291,7 @@ function segBarra(modos, ...acoes) {
 function segVerRegistros() {
   const modos = h("div", { className: "ffseg", role: "group", "aria-label": "Ver como" }, ...[["lista", "Lista"], ["quadro", "Quadro por pessoa"]].map(([v, t]) =>
     h("button", { type: "button", className: v === segModo ? "" : "sec", "aria-pressed": v === segModo, onclick: () => { segModo = v; segDesenhar(); } }, t)));
-  const barra = segBarra(modos, fbBotao("+ Novo ASO", () => segJanela({ tipo: "ASO" }), ""), fbBotao("+ Novo treinamento", () => segJanela({ tipo: "TREINAMENTO" }), ""), fbBotao("Lista de presença", segListaPresenca), fbBotao("Importar planilha", segImportar));
+  const barra = segBarra(modos, fbBotao("+ Agendar", () => segAgendar({ tipo: segF.tipo || "ASO", item: segF.item }), ""), fbBotao("+ Novo ASO", () => segJanela({ tipo: "ASO" }), ""), fbBotao("+ Novo treinamento", () => segJanela({ tipo: "TREINAMENTO" }), ""), fbBotao("Lista de presença", segListaPresenca), fbBotao("Importar planilha", segImportar));
   const muda = (k, v) => { segF = { ...segF, [k]: v, ...(k === "tipo" && v === "ASO" ? { item: "" } : {}) }; segDesenhar(); };
   const chips = h("div", { className: "ffchips", role: "group", "aria-label": "Mostrar" }, ...[["", "ASOs e treinamentos"], ["ASO", "Só ASOs"], ["TREINAMENTO", "Só treinamentos"]].map(([v, t]) =>
     h("button", { type: "button", className: segF.tipo === v ? "" : "sec", "aria-pressed": segF.tipo === v, onclick: () => muda("tipo", v) }, t)));

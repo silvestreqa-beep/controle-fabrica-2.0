@@ -776,6 +776,15 @@ tr.ffclic { cursor: pointer; } tr.ffclic:hover td, tr.ffclic:focus-visible td { 
 .segmesfaixa b { display: block; font-size: 20px; color: var(--mc); } .segmesfaixa p { margin: 2px 0 0; color: #1f2933; } .segdds { font-size: 14px; margin-top: 4px; } .segdds summary { cursor: pointer; font-weight: 700; color: var(--mc); min-height: 32px; display: flex; align-items: center; } .segdds p { margin: 0; }
 .seglaco { width: 34px; height: 48px; flex: none; }
 .segagenda { color: #136c34 !important; font-weight: 600; }
+/* exames e treinamentos marcados (seguranca-agenda.js) */
+.segag { border-left: 5px solid #136c34; border-bottom: 1px solid #e4e9ee; padding: 0 10px; } .segag.atrasado { border-left-color: #b91c1c; }
+.segag summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 44px; padding: 6px 0; } .segag summary::before { content: "▸"; color: #52606d; } .segag[open] summary::before { content: "▾"; }
+.segag summary b { text-transform: capitalize; } .segag summary small { font-size: 13px; }
+.segagl { list-style: none; margin: 0 0 8px; padding: 0; } .segagl li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; padding: 8px 0; border-top: 1px solid #e4e9ee; }
+.segagbts { display: flex; flex-wrap: wrap; gap: 6px; } .segagbts button { min-height: 44px; }
+.segagpes { max-height: 38dvh; overflow-y: auto; border: 1px solid var(--borda); border-radius: 10px; margin: 6px 0; padding: 0 10px; } .segagpes label { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; padding: 4px 0; border-bottom: 1px solid #e4e9ee; cursor: pointer; } .segagpes label:last-child { border-bottom: 0; }
+.segagpes input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; } .segagpes span { display: grid; min-width: 0; } .segagpes b { overflow-wrap: anywhere; } .segagpes small { color: #52606d; } .segagpes small.ffproblema { color: #b91c1c; }
+.ffcampo[hidden] { display: none; }
 .segquadro { max-height: 70vh; } .segquadro th { position: sticky; top: 0; z-index: 2; } .segquadro tbody th { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; display: grid; font-weight: 400; box-shadow: 1px 0 0 var(--borda); }
 .segquadro thead th:first-child { left: 0; z-index: 3; } .segquadro tbody th small { color: #52606d; font-size: 12px; }
 .segquadro td.segcel { background: var(--f); color: var(--c); font-weight: 700; cursor: pointer; font-size: 13px; line-height: 1.2; } .segquadro td.segcel small { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
@@ -2729,6 +2738,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="financeiro.js?v=v2.171226-13"></script>
 <script src="concreto-cargas.js?v=v2.181226-6"></script>
 <script src="seguranca-janela.js?v=v2.151226-5"></script>
+<script src="seguranca-agenda.js?v=v2.231226-1"></script>
 <script src="seguranca-itens.js?v=v2.151226-5"></script>
 <script src="seguranca-fichas.js?v=v2.151226-5"></script>
 <script src="seguranca-dds.js?v=v2.161226-1"></script>

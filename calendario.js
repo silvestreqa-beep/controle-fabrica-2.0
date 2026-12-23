@@ -58,6 +58,7 @@ function calItens(d, de, ate) {
     }
   }
   for (const x of d.obras || []) poe(x.data, { titulo: `${x.titulo} · ${x.obra}`, tipo: "OBRA", ini: x.data, fim: x.data, obra: x.obra, etapa: x.tipo });
+  for (const x of d.seguranca || []) poe(x.data, { titulo: x.titulo, tipo: "SEGURANCA", ini: x.data, fim: x.data, nomes: x.nomes }); // exames e treinamentos marcados (seguranca-agenda.js)
   for (const a of anos) for (const x of d.aniversarios || []) if (x.mes >= 1 && x.mes <= 12) poe(calIso(a, x.mes, Math.min(x.dia, calFimMes(a, x.mes))), { titulo: x.nome, tipo: "ANIVERSARIO" });
   return r.sort((x, y) => (x.data < y.data ? -1 : x.data > y.data ? 1 : CAL_ORDEM.indexOf(x.tipo) - CAL_ORDEM.indexOf(y.tipo) || (x.ev?.horaIni || "99").localeCompare(y.ev?.horaIni || "99")));
 }
@@ -86,8 +87,10 @@ const calMostra = t => calFiltros()[t] !== false;
 
 async function calCarregar(forcar) {
   if (calDados && calDono === eu && !forcar) return calDados;
-  calDados = await window.sbApi("getCalendario"); calDono = eu; return calDados;
+  calDados = { ...(await window.sbApi("getCalendario")), seguranca: segNoCalendario() }; calDono = eu; return calDados;
 }
+// a Segurança mudou (ou acabou de carregar): atualiza as datas marcadas sem buscar o calendário de novo
+function calPorSeguranca() { if (calDados && calDono === eu) { calDados = { ...calDados, seguranca: segNoCalendario() }; calPonto(); } }
 // pontinho no botão quando há algo hoje ou amanhã (fora aniversários)
 function calPonto() {
   const b = $("#bcal"), l = calDados ? calItens(calDados, hoje, calSoma(hoje, 1)).filter(x => x.tipo !== "ANIVERSARIO") : [];
@@ -124,8 +127,8 @@ function calLista(itens, inicio) {
     const doDia = vis.filter(x => x.data === data), ani = doDia.filter(x => x.tipo === "ANIVERSARIO");
     const quando = h("b", { className: "calquando" }, `${CAL_SEMANA[calSemana(data)]} ${br(data).slice(0, 5)}`);
     for (const x of doDia.filter(x => x.tipo !== "ANIVERSARIO")) {
-      const det = [calHora(x.ev), calPeriodo(x), x.parado ? "fábrica parada" : "", x.publico ? "vale só para repartições públicas" : x.facultativo ? "ponto facultativo" : "", x.cidade ? CAL_CIDADE + " · " + x.lei : "", x.tipo === "OBRA" ? (["MEDICAO", "PLEITO"].includes(x.etapa) ? "de Medições e pleitos" : x.etapa === "ART" ? "de Engenharia › ART" : "do módulo Comercial") : "", x.ev?.local || "", x.ev?.anual ? "todo ano" : ""].filter(Boolean).join(" · ");
-      ul.append(h("li", { className: CAL_TIPOS[x.tipo][1] }, quando.cloneNode(true), h("div", { className: "calinfo" }, h("small", {}, CAL_TIPOS[x.tipo][0]), h("strong", {}, x.titulo), det ? h("small", {}, det) : "", x.ev?.obs ? h("small", { className: "calobs" }, x.ev.obs) : ""),
+      const det = [calHora(x.ev), calPeriodo(x), x.parado ? "fábrica parada" : "", x.publico ? "vale só para repartições públicas" : x.facultativo ? "ponto facultativo" : "", x.cidade ? CAL_CIDADE + " · " + x.lei : "", x.tipo === "OBRA" ? (["MEDICAO", "PLEITO"].includes(x.etapa) ? "de Medições e pleitos" : x.etapa === "ART" ? "de Engenharia › ART" : "do módulo Comercial") : "", x.nomes ? "marcado no módulo Segurança" : "", x.ev?.local || "", x.ev?.anual ? "todo ano" : ""].filter(Boolean).join(" · ");
+      ul.append(h("li", { className: CAL_TIPOS[x.tipo][1] }, quando.cloneNode(true), h("div", { className: "calinfo" }, h("small", {}, CAL_TIPOS[x.tipo][0]), h("strong", {}, x.titulo), det ? h("small", {}, det) : "", x.nomes ? h("span", {}, x.nomes) : "", x.ev?.obs ? h("small", { className: "calobs" }, x.ev.obs) : ""),
         x.ev && calPode() ? fbBotao("Editar", () => calJanela(x.ev)) : ""));
     }
     if (ani.length) ul.append(h("li", { className: "calani" }, quando.cloneNode(true), h("div", { className: "calinfo" }, h("small", {}, "🎂 " + fbPlural(ani.length, "aniversário", "aniversários")), h("span", {}, ani.map(x => x.titulo).join(", ")))));
@@ -164,7 +167,10 @@ async function calAbrir() {
   if (!d.open) d.showModal();
   if (!calMes) calMes = [+hoje.slice(0, 4), +hoje.slice(5, 7)];
   $("#calcorpo").replaceChildren(h("p", { className: "dica" }, "Carregando…"));
-  try { await calCarregar(); } catch (e) { return $("#calcorpo").replaceChildren(h("p", { className: "lgerro", role: "alert" }, e.message || String(e))); }
+  try {
+    await calCarregar();
+    if (moduloPermitido("seguranca") && !segDados) { try { segDados = await api("getSeguranca"); } catch (e) { /* sem a Segurança, o calendário abre com o resto */ } calPorSeguranca(); }
+  } catch (e) { return $("#calcorpo").replaceChildren(h("p", { className: "lgerro", role: "alert" }, e.message || String(e))); }
   calDesenhar();
 }
 
