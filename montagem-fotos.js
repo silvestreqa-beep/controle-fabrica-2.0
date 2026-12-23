@@ -20,7 +20,9 @@ async function mfReduzir(arq) {
   for (const lado of MF_LADOS) {
     const e = Math.min(1, lado / Math.max(img.width, img.height));
     const c = h("canvas", { width: Math.max(1, Math.round(img.width * e)), height: Math.max(1, Math.round(img.height * e)) });
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); // PNG transparente viraria fundo preto em JPEG
+    g.drawImage(img, 0, 0, c.width, c.height);
     for (const mime of ["image/webp", "image/jpeg"]) {
       for (const q of MF_QUALIDADES) {
         const d = c.toDataURL(mime, q);

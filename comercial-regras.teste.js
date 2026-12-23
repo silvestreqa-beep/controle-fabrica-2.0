@@ -1,6 +1,6 @@
 // node comercial-regras.teste.js  →  "ok"  (números fictícios)
 const assert = require("assert");
-const { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, CM_SETORES } = require("./comercial-regras.js");
+const { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, cmProximaRef, CM_SETORES } = require("./comercial-regras.js");
 
 // kick-off: só o que o escopo pede, sempre com setor conhecido
 const base = cmKickoffPadrao({ fab: true, transp: true, mont: false, adiPct: 0 });
@@ -37,4 +37,9 @@ assert.deepStrictEqual(cmEscopoMarcar(esc, "Produção: Armação", false), []);
 assert.deepStrictEqual(cmEscopoServicos(cmEscopoMarcar([], "Produção: Forma", true)), ["Produção e Concreto"]);
 assert.deepStrictEqual(cmEscopoMarcar(["Montagem", ...esc], "Produção e Concreto", false), ["Montagem"]);
 assert.deepStrictEqual(cmEscopoLer(cmEscopoLer(antiga)), cmEscopoLer(antiga));
+// próximo número da proposta
+const refs = [{ REF: "0099-25XYZ", EMPRESA: "Xis" }, { REF: "0007-26ABC", EMPRESA: "Abc Pré" }, { REF: "0012-26XYZ", EMPRESA: "Xis" }, { REF: "sem padrão", EMPRESA: "Xis" }];
+assert.strictEqual(cmProximaRef(refs, "Abc Pré", "26"), "0013-26ABC");
+assert.strictEqual(cmProximaRef(refs, "Ômega Mix", "27"), "0100-27OMEGA");
+assert.strictEqual(cmProximaRef([], "Abc Pré", "26"), "0001-26ABC");
 console.log("ok");

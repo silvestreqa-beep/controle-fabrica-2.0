@@ -1097,6 +1097,15 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   .cmthcel { display: flex; gap: 4px; align-items: center; min-width: 0; }
   .cmthcel input { flex: 1 1 auto; }
   .cmsub { margin-top: 6px; }
+  .cmpasso { border: 1px solid var(--borda); border-radius: 10px; padding: 0 12px 8px; margin: 10px 0; min-width: 0; }
+  .cmpasso > summary { font-weight: 700; min-height: 44px; display: flex; align-items: center; cursor: pointer; list-style: none; }
+  .cmpasso > summary::-webkit-details-marker { display: none; }
+  .cmpasso > summary::after { content: "▾"; margin-left: auto; } .cmpasso[open] > summary::after { content: "▴"; }
+  .cmpasso > .dica { margin: 0; } .cmpasso > .lgcampos { align-items: start; } .cmpasso .cmcli { align-items: flex-start; } .cmpasso .cmcli > button { margin-top: 22px; }
+  .cmajuda { font-size: 12px; font-weight: 400; line-height: 1.35; color: #5b6472; } .cmtopicos { margin: 18px 0 0; font-size: 16px; }
+  @media (max-width: 520px) { .cmpasso > .lgcampos { grid-template-columns: minmax(0, 1fr); } }
+  .cmimgs { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; } .cmimgs figure { margin: 0; width: 180px; display: grid; gap: 4px; }
+  .cmimgs img { width: 100%; height: 120px; object-fit: contain; background: #f6f6f6; border: 1px solid var(--borda); border-radius: 6px; } .cmimgs input { width: 100%; box-sizing: border-box; }
   .cmescopos { display: grid; gap: 8px; margin: 6px 0; }
   .cmgrupo { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 2px 12px; align-items: center; min-width: 0; margin: 0; padding: 4px 10px 8px; border: 1px solid #d9d2c5; border-radius: 10px; background: #faf8f5; }
   .cmgrupo legend { font-size: 13px; font-weight: 700; padding: 0 4px; }
@@ -2499,7 +2508,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <form id="cmform">
       <div class="barra"><b id="cmtitulo">Proposta</b><button type="button" id="cmimprimir">Visualizar impressão</button><button type="button" class="sec" id="cmdesfazer" disabled title="Volta a última alteração (até 10)">↶ Desfazer</button></div>
       <p class="dica" id="cmemissao"></p>
-      <div class="lgcampos" id="cmcampos"></div>
+      <div id="cmcampos"></div>
       <div class="cmescopos" id="cmescopobox"></div>
       <p class="dica" id="cmprazoinfo"></p>
       <p class="dica" id="cmunitinfo" role="status"></p>
@@ -2682,6 +2691,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.171226-14"></script>
 <script src="kickoff-inicio.js?v=v2.171226-14"></script>
+<script src="comercial-proposta.js?v=v2.211226-1"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.211226-1"></script>
 <script src="pessoas-sinais.js?v=v2.171226-1"></script>
@@ -6750,7 +6760,7 @@ $("#plexcluir").onclick = async () => {
 let cmDados = null, cmAtual = "", cmEscopoSel = [];
 const CM_EXEMPLO = { REF: "0452-26ARN", OBRA: "Produção de Paredes em L e Pré-Lajes - VALE Samarco (Mariana-MG)", EMPRESA: "ARN", CLIENTE: "CONSAG", TIPO_SERVICO: "Fabricação, carga e transporte de elementos pré-fabricados", ESCOPO_BASE: ["Fabricação", "Transporte", "ART / DataBook"], STATUS: "EM ABERTO", REV: "06", DATA_EMISSAO: "2026-07-29", VALIDADE_DIAS: "30", VOLUME_M3: "1367.87", VALOR_M3: "5456", VALOR_TOTAL: "", PRAZO_FABRICACAO_DIAS: "110", PRAZO_INICIO_DIAS: "43", PREVISAO_INICIO: "2026-09-10", RESPONSAVEL: "Marildo Fonseca Maltez", ESCOPO_CONTRATADA: "Fabricação de elementos pré-fabricados de concreto armado (Paredes em L e T: 232 und; Pré-Lajes: 174 und; total 406 und). Formas customizadas, ART de execução, concreto, aço e materiais de consumo, mão de obra especializada, carregamento no pátio e transporte até o canteiro. Controle tecnológico conforme ABNT NBR 12655 e DataBook com rompimentos Fc28.", ESCOPO_CONTRATANTE: "Descarga das peças no canteiro; toda movimentação e lançamento/montagem; fornecimento dos projetos executivos para pré-fabricados.", PAGAMENTO: "Faturamento semanal conforme fabricação: 90% do m³, pagamento em 30 dias. Faturamento por carga transportada: 10% do m³, pagamento em 30 dias. Medições quinzenais. Cobrança bancária. Entregas futuras: NF 1 = 121,59 m³ (R$ 663.395,04, pagamento em 5 dias); NF 2 = 176,97 m³ (R$ 965.548,32, pagamento em 15 dias); compensadas nas medições finais.", CONDICOES: "Fabricação/transporte em 110 dias corridos; início das entregas em 43 dias corridos após o contrato. Estoque, se necessário: R$ 1,95/m³/dia. Diária de carreta não descarregada na data: R$ 1.700,00. Neoprene não incluso. Acordos só por escrito. Validade: 30 dias.", OBS: "Cabeçalho do PDF original é AQUASOLIS; assinatura ARN. Conferir a empresa emissora.", CABECALHO: "AQUASOLIS Soluções Construtivas Ltda.\nMário Campos – MG", LOCAL_EMISSAO: "Mário Campos – MG" };
 const CM_CAMPOS = {
-  propostas: [["REF", "Referência *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["STATUS", "Situação", "status"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$), vazio = volume × m³ ou quantidade × unitário", "num"], ["QUANTIDADE", "Quantidade de peças / módulos", "num"], ["UNIDADE", "Unidade (ex.: módulo, peça)"], ["VALOR_UNITARIO", "Valor unitário (R$)", "num"], ["FORMA_FATURAMENTO", "Forma de faturamento", "fat"], ["ADIANTAMENTO_PCT", "Adiantamento (% do contrato)", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início após contrato (dias)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação (interna, não sai na impressão)", "area"], ["CABECALHO", "Cabeçalho da emissora na impressão (vazio = dados do cadastro da empresa; uma linha por item)", "area"], ["LOCAL_EMISSAO", "Local de emissão (ex.: Mário Campos – MG)"]],
+  propostas: [["REF", "Número da proposta (referência) *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["STATUS", "Situação", "status"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$)", "num"], ["QUANTIDADE", "Quantidade de peças / módulos", "num"], ["UNIDADE", "Unidade"], ["VALOR_UNITARIO", "Valor unitário (R$)", "num"], ["FORMA_FATURAMENTO", "Forma de faturamento", "fat"], ["ADIANTAMENTO_PCT", "Adiantamento (% do contrato)", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início das entregas (dias após o contrato)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação interna", "area"], ["CABECALHO", "Cabeçalho da impressão", "area"], ["LOCAL_EMISSAO", "Local de emissão"]],
   contatos: [["LADO", "Lado", "lado"], ["NOME", "Nome *"], ["FUNCAO", "Função"], ["TELEFONE", "Telefone"], ["EMAIL", "E-mail", "cheio"]],
   eventos: [["DATA", "Data", "data"], ["TIPO", "Tipo", "evento"], ["DESCRICAO", "Descrição *", "cheio"], ["PROXIMO_PRAZO", "Próximo retorno", "data"], ["RESPONSAVEL", "Responsável"]],
   documentos: [["TIPO", "Tipo", "doc"], ["NUMERO", "Número"], ["DATA", "Data", "data"], ["VALOR", "Valor (R$)", "num"], ["STATUS", "Situação", "docstatus"], ["LINK", "Link ou arquivo", "cheio"], ["OBS", "Observação", "cheio"]],
@@ -6805,7 +6815,7 @@ async function cmNovoCliente(sel) {
   aviso(igual ? "Esse cliente já estava cadastrado: selecionado." : "Cliente " + nome + " cadastrado e selecionado.");
 }
 // Campo do formulário; a chave fica em dataset.c para cmLerCampos
-function cmCampo([chave, rotulo, tipo = "txt"], valor) {
+function cmCampo([chave, rotulo, tipo = "txt"], valor, [exemplo, ajuda] = []) {
   const v = valor == null ? "" : String(valor);
   let controle;
   if (tipo === "fat") controle = h("select", {}, h("option", { value: "" }, "— escolha —"), ...Object.entries(CM_FATURAMENTO).map(([c, r]) => h("option", { value: c, selected: c === v }, r)));
@@ -6817,10 +6827,12 @@ function cmCampo([chave, rotulo, tipo = "txt"], valor) {
     controle = h("input", props);
   }
   controle.dataset.c = chave;
+  if (exemplo) controle.placeholder = exemplo;
+  const nota = ajuda ? [h("small", { className: "cmajuda" }, ajuda)] : [];
   if (chave === "PREVISAO_INICIO" || chave === "PRAZO_FABRICACAO_DIAS") controle.addEventListener("input", cmAtualizarPrazoInfo);
   if (["QUANTIDADE", "VALOR_UNITARIO", "VALOR_TOTAL"].includes(chave)) controle.addEventListener("input", cmAtualizarUnitInfo);
-  if (tipo === "cli") return h("div", { className: "cmcli" }, h("label", {}, rotulo, " ", controle), h("button", { type: "button", className: "sec", onclick: () => cmNovoCliente(controle) }, "+ Novo cliente"));
-  return h("label", { className: tipo === "area" || tipo === "cheio" ? "cheio" : "" }, rotulo, " ", controle);
+  if (tipo === "cli") return h("div", { className: "cmcli" }, h("label", {}, rotulo, " ", controle, ...nota), h("button", { type: "button", className: "sec", onclick: () => cmNovoCliente(controle) }, "+ Novo cliente"));
+  return h("label", { className: tipo === "area" || tipo === "cheio" ? "cheio" : "" }, rotulo, " ", controle, ...nota);
 }
 // As seções não vêm na lista (são o maior campo): pedem-se ao abrir a proposta
 async function cmAbrirProposta(p, valores) {
@@ -6832,10 +6844,8 @@ async function cmAbrirProposta(p, valores) {
   cmAtual = p ? p.ID : "";
   $("#cmtitulo").textContent = p ? p.REF + " · REV " + p.REV : "Nova proposta";
   $("#cmemissao").textContent = p ? "Emitida por " + p.EMPRESA + " para " + p.CLIENTE + "." : "Escolha a empresa emissora (do grupo) e o cliente: eles aparecem em todas as telas desta proposta.";
-  $("#cmcampos").replaceChildren(...CM_CAMPOS.propostas.map(c => cmCampo(c, base[c[0]])));
-  cmDesenharEscopoBox(base.ESCOPO_BASE);
-  $("#cmcampos [data-c='VALOR_UNITARIO']")?.closest("label")?.after(cmUnitInfoEl); // a conta aparece junto dos campos de preço
-  cmAtualizarPrazoInfo(); cmAtualizarUnitInfo();
+  cmRefSugerida = "";
+  cmDesenharCampos(base);
   cmEditarSecoes(cmSecoesDe(base));
   cmPassos = []; cmFoto = cmFotografar(); cmBotaoDesfazer(); // cada proposta aberta começa sem histórico
   $("#cmmotivo").value = ""; $("#cmerro").textContent = "";
@@ -6936,7 +6946,7 @@ function cmSecoesDe(p) {
 // lista numerada como no papel da empresa: 2.1, 2.1.1 (linha com "-" é subitem); seção "sem número" não conta
 const cmItensHtml = (t, n) => { const l = cmNumerarLista(t, n); return l.length ? l.map(x => x.par ? "<p>" + cmEsc(x.txt) + "</p>" : "<p class=\"it" + (x.sub ? " sub" : "") + "\"><span>" + x.num + "</span>" + cmEsc(x.txt) + "</p>").join("") : "<p>—</p>"; };
 const cmSecaoHtml = (n, s) => {
-  const corpo = s.k === "tabela" ? cmTabelaHtml(s) : s.k === "lista" ? (s.sn ? cmListar(s.v) : cmItensHtml(s.v, n)) : "<p>" + cmEsc(s.v).replace(/\n/g, "<br>") + "</p>";
+  const corpo = (s.k === "tabela" ? cmTabelaHtml(s) : s.k === "lista" ? (s.sn ? cmListar(s.v) : cmItensHtml(s.v, n)) : "<p>" + cmEsc(s.v).replace(/\n/g, "<br>") + "</p>") + cmImagensHtml(s);
   if (s.sn && !String(s.t || "").trim()) return corpo; // sem número e sem título: continua a seção anterior (ex.: quadro dentro do item 2)
   return "<h2" + (s.sn ? " class=\"sn\"" : "") + ">" + (s.sn ? "" : n + ". ") + cmEsc(s.t) + "</h2>" + corpo;
 };
@@ -6963,6 +6973,7 @@ function cmHtmlProposta(p) {
     + ".ref{display:flex;justify-content:space-between;margin:10px 0 14px}"
     + "h2{font-size:11pt;margin:14px 0 4px;border-bottom:1px solid #bbb;padding-bottom:2px}"
     + "ol,ul{margin:4px 0 4px 18px;padding:0}.it{margin:2px 0 2px 34px;text-indent:-34px}.it span{display:inline-block;width:34px;text-indent:0}.it.sub{margin-left:72px;text-indent:-38px}.it.sub span{width:38px}h2.sn{text-align:center;border:0}table{border-collapse:collapse;width:100%;margin:4px 0}td,th{border:1px solid #999;padding:4px 6px;text-align:left}"
+    + "figure{margin:10px 0;text-align:center;break-inside:avoid}figure img{max-width:100%;max-height:120mm}figcaption{font-size:9pt;color:#444;margin-top:3px}"
     + ".assina{display:flex;gap:40px;margin-top:36px}.assina div{flex:1;border-top:1px solid #222;padding-top:4px;min-height:70px}"
     + ".rodape{position:fixed;bottom:0;left:0;right:0;font-size:7.5pt;line-height:1.3;color:#555;border-top:1px solid #c00;padding-top:3px;text-align:center}"
     + "table.pg,table.pg>*>tr>td{border:0;padding:0;margin:0}.pe{height:19mm}"
@@ -7001,6 +7012,7 @@ const cmFotografar = () => JSON.stringify({ ...cmLerCampos($("#cmcampos")), ESCO
 const cmBotaoDesfazer = () => { $("#cmdesfazer").disabled = !cmPassos.length; $("#cmdesfazer").textContent = "↶ Desfazer" + (cmPassos.length ? " (" + cmPassos.length + ")" : ""); };
 function cmRegistrarPasso() {
   if (!$("#cmdlg").open) return;
+  cmAcompanharCampos();
   const agora = cmFotografar();
   if (agora === cmFoto) return;
   cmPassos = [...cmPassos, cmFoto].slice(-CM_PASSOS_MAX); cmFoto = agora; cmBotaoDesfazer();
@@ -7009,10 +7021,7 @@ function cmDesfazer() {
   if (!cmPassos.length) return;
   const b = JSON.parse(cmPassos[cmPassos.length - 1]);
   cmPassos = cmPassos.slice(0, -1);
-  $("#cmcampos").replaceChildren(...CM_CAMPOS.propostas.map(c => cmCampo(c, b[c[0]])));
-  cmDesenharEscopoBox(b.ESCOPO_BASE);
-  $("#cmcampos [data-c='VALOR_UNITARIO']")?.closest("label")?.after(cmUnitInfoEl);
-  cmAtualizarPrazoInfo(); cmAtualizarUnitInfo();
+  cmDesenharCampos(b);
   cmEditarSecoes(cmSecoesDe(b));
   cmFoto = cmFotografar(); cmBotaoDesfazer();
   aviso("Alteração desfeita." + (cmPassos.length ? " Ainda dá para desfazer " + cmPassos.length + "." : ""));
@@ -7026,7 +7035,8 @@ function cmAtualizarSecao(i, mudanca) { cmSecoes = cmSecoes.map((s, j) => (j ===
 function cmEditarTabela(i, fn) { cmSecoes = cmSecoes.map((s, j) => (j === i ? fn(s) : s)); }
 function cmTrocarTipo(s, k) {
   if (k === s.k) return s;
-  return k === "tabela" ? { t: s.t, k, c: ["Item", "Valor"], l: [["", ""]] } : { t: s.t, k, v: s.k === "tabela" ? "" : s.v };
+  const img = s.img ? { img: s.img } : {};
+  return k === "tabela" ? { ...img, t: s.t, k, c: ["Item", "Valor"], l: [["", ""]] } : { ...img, t: s.t, k, v: s.k === "tabela" ? "" : s.v };
 }
 function cmCelula(valor, aoMudar) { const el = h("input", { type: "text", value: valor }); el.oninput = e => aoMudar(e.target.value); return el; }
 // Célula do corpo: área de texto que quebra linha, para o conteúdo longo aparecer inteiro
@@ -7071,11 +7081,12 @@ function cmSecaoEditor(s, i) {
     corpo = h("textarea", { rows: 3, value: s.v, placeholder: s.k === "lista" ? "Um item por linha" : "Texto do parágrafo" });
     corpo.oninput = e => cmAtualizarSecao(i, { v: e.target.value });
   }
-  return h("div", { className: "cmsec" }, cabeca, corpo);
+  return h("div", { className: "cmsec" }, cabeca, corpo, cmImagensEditor(s, i));
 }
 function cmDesenharSecoes() {
   $("#cmsecoes").replaceChildren(
-    h("p", { className: "dica" }, "Conteúdo da proposta, na ordem da impressão. Lista: um item por linha, numerado 2.1, 2.2…; comece a linha com - para subitem (2.1.1) ou com > para frase sem número. “Sem número” e sem título: a seção continua a anterior. Tabela: edite colunas e linhas. Depois de emitida, mudar o conteúdo exige nova REV."),
+    h("h3", { className: "cmtopicos" }, "Textos do contrato (tópicos)"),
+    h("p", { className: "dica" }, "É o que sai no papel, nesta ordem. Objeto, Preço, Pagamento, Prazos e Validade se preenchem sozinhos pelos campos acima, enquanto você não mexer no texto. Em qualquer tópico dá para anexar imagem. Lista: um item por linha, numerado 2.1, 2.2…; comece a linha com - para subitem (2.1.1) ou com > para frase sem número. “Sem número” e sem título: a seção continua a anterior. Tabela: edite colunas e linhas. Depois de emitida, mudar o conteúdo exige nova REV."),
     ...cmSecoes.map((s, i) => cmSecaoEditor(s, i)),
     h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => cmEditarSecoes([...cmSecoes, { t: "Nova seção", k: "texto", v: "" }]) }, "+ Seção")));
 }
@@ -7341,13 +7352,15 @@ $("#cmpng").onclick = () => {
   );
   aviso(vis.length + " proposta(s) exportada(s) em imagem.");
 };
-$("#cmnova").onclick = () => cmAbrirProposta(null, { STATUS: "EM ABERTO" });
+$("#cmnova").onclick = () => cmAbrirProposta(null, { STATUS: "EM ABERTO", REV: "00", DATA_EMISSAO: hoje });
 $("#cmexemplo").onclick = () => cmAbrirProposta(null, CM_EXEMPLO);
 $("#cmfechar").onclick = () => $("#cmdlg").close();
 // Imprime o que está no formulário (mesmo sem salvar); os contatos e a REV vêm da proposta salva
 $("#cmimprimir").onclick = () => cmVisualizar({ ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel, ID: cmAtual, SECOES: JSON.stringify(cmSecoes) });
 $("#cmform").onsubmit = async e => {
   e.preventDefault(); $("#cmerro").textContent = "";
+  const falta = cmFaltando();
+  if (falta) { $("#cmerro").textContent = falta; return aviso(falta, true); }
   const antes = new Set(cmDados.propostas.map(p => p.ID));
   try {
     cmDados = await api("salvarRegistro", "propostas", { ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel, SECOES: JSON.stringify(cmSecoes) }, cmAtual, $("#cmmotivo").value);

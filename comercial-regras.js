@@ -69,6 +69,16 @@ function cmConferirUnitario(qtd, vu, total) {
   return { calc, dif, ok: Math.abs(dif) <= q * 0.005 + 0.01 };
 }
 
+// próximo número de proposta: sequência-ano+sigla (ex.: 0153-26ABC). Segue a maior sequência do ano; no primeiro do ano, a maior de todas.
+// A sigla é a da última proposta da mesma empresa; sem nenhuma, a primeira palavra do nome.
+function cmProximaRef(propostas, empresa, ano) {
+  const l = propostas.map(p => ({ emp: p.EMPRESA, m: /^(\d{1,6})-(\d{2})(.*)$/.exec(String(p.REF || "").trim()) })).filter(x => x.m)
+    .map(x => ({ emp: x.emp, n: Number(x.m[1]), ano: x.m[2], sigla: x.m[3].trim() })).sort((a, b) => b.ano - a.ano || b.n - a.n);
+  const doAno = l.filter(x => x.ano === ano), n = Math.max(0, ...(doAno.length ? doAno : l).map(x => x.n)) + 1;
+  const sigla = l.find(x => x.emp === empresa && x.sigla)?.sigla || String(empresa).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim().split(/[^A-Z0-9]+/)[0];
+  return String(n).padStart(4, "0") + "-" + ano + sigla;
+}
+
 // lista da seção n: cada linha vira n.1, n.2…; linha que começa com "-" é subitem do anterior (n.1.1, n.1.2…);
 // linha que começa com ">" é parágrafo sem número (ex.: frase antes dos itens)
 function cmNumerarLista(texto, n) {
@@ -81,4 +91,4 @@ function cmNumerarLista(texto, n) {
   });
 }
 
-if (typeof module !== "undefined") module.exports = { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, CM_SETORES, CM_SETOR_DO_PERFIL, CM_FATURAMENTO, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista };
+if (typeof module !== "undefined") module.exports = { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, CM_SETORES, CM_SETOR_DO_PERFIL, CM_FATURAMENTO, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, cmProximaRef };
