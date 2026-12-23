@@ -2702,7 +2702,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="xlsx.js?v=v2.151226-1"></script>
 <script src="obras.js"></script>
 <script src="concreto.js?v=v2.111226-1"></script>
-<script src="frota.js?v=v2.111226-1"></script>
+<script src="frota.js?v=v2.221226-1"></script>
 <script src="frota-mapa.js?v=v2.111226-1"></script>
 <script src="caixa.js?v=v2.161226-2"></script>
 <script src="caixa-mais.js?v=v2.161226-1"></script>
@@ -2715,8 +2715,8 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="so-leitura.js?v=v2.181226-1"></script>
 <script src="offline.js?v=v2.171226-4"></script>
 <script src="ferias-janelas.js?v=v2.111226-1"></script>
-<script src="ferias-folha.js?v=v2.151226-3"></script>
-<script src="ferias-folha-janela.js?v=v2.151226-2"></script>
+<script src="ferias-folha.js?v=v2.221226-1"></script>
+<script src="ferias-folha-janela.js?v=v2.221226-1"></script>
 <script src="seguranca.js?v=v2.161226-1"></script>
 <script src="financeiro.js?v=v2.171226-13"></script>
 <script src="concreto-cargas.js?v=v2.181226-6"></script>
@@ -2724,30 +2724,30 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="seguranca-itens.js?v=v2.151226-5"></script>
 <script src="seguranca-fichas.js?v=v2.151226-5"></script>
 <script src="seguranca-dds.js?v=v2.161226-1"></script>
-<script src="calendario.js?v=v2.161226-2"></script>
-<script src="medicoes.js?v=v2.211226-1"></script>
-<script src="comercial-servicos.js?v=v2.211226-1"></script>
+<script src="calendario.js?v=v2.221226-1"></script>
+<script src="medicoes.js?v=v2.221226-1"></script>
+<script src="comercial-servicos.js?v=v2.221226-1"></script>
 <script src="medicoes-janelas.js?v=v2.171226-13"></script>
 <script src="alojamentos-arte.js?v=v2.141226-2"></script>
 <script src="alojamentos.js?v=v2.141226-2"></script>
 <script src="avisos.js?v=v2.171226-14"></script>
-<script src="kickoff-inicio.js?v=v2.171226-14"></script>
-<script src="comercial-proposta.js?v=v2.211226-1"></script>
+<script src="kickoff-inicio.js?v=v2.221226-1"></script>
+<script src="comercial-proposta.js?v=v2.221226-1"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.211226-1"></script>
 <script src="pessoas-sinais.js?v=v2.171226-1"></script>
 <script src="janelas.js?v=v2.171226-1"></script>
 <script src="rascunho.js?v=v2.211226-1"></script>
 <script src="assinatura.js?v=v2.171226-4"></script>
-<script src="montagem-fotos.js?v=v2.171226-3"></script>
+<script src="montagem-fotos.js?v=v2.221226-1"></script>
 <script src="montagem-impressao.js?v=v2.211226-1"></script>
 <script src="montagem-pecas.js?v=v2.211226-1"></script>
 <script src="montagem-rdo-janelas.js?v=v2.211226-1"></script>
 <script src="montagem-rdo-etapas.js?v=v2.211226-1"></script>
 <script src="montagem-rdo-paradas.js?v=v2.211226-1"></script>
 <script src="montagem-rdo.js?v=v2.211226-1"></script>
-<script src="comercial-regras.js?v=v2.211226-1"></script>
-<script src="supabase-api.js?v=v2.211226-2"></script>
+<script src="comercial-regras.js?v=v2.221226-1"></script>
+<script src="supabase-api.js?v=v2.221226-1"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -6800,7 +6800,7 @@ $("#plexcluir").onclick = async () => {
 
 // ---- MÓDULO COMERCIAL: propostas (edição, revisões, andamento, contatos, documentos), aprovação e kick-off. Regras no servidor (getComercial, salvarRegistro, excluirRegistro, aprovarProposta) ----
 let cmDados = null, cmAtual = "", cmEscopoSel = [];
-const CM_EXEMPLO = { REF: "0452-26ARN", OBRA: "Produção de Paredes em L e Pré-Lajes - VALE Samarco (Mariana-MG)", EMPRESA: "ARN", CLIENTE: "CONSAG", TIPO_SERVICO: "Fabricação, carga e transporte de elementos pré-fabricados", ESCOPO_BASE: ["Fabricação", "Transporte", "ART / DataBook"], STATUS: "EM ABERTO", REV: "06", DATA_EMISSAO: "2026-07-29", VALIDADE_DIAS: "30", VOLUME_M3: "1367.87", VALOR_M3: "5456", VALOR_TOTAL: "", PRAZO_FABRICACAO_DIAS: "110", PRAZO_INICIO_DIAS: "43", PREVISAO_INICIO: "2026-09-10", RESPONSAVEL: "Marildo Fonseca Maltez", ESCOPO_CONTRATADA: "Fabricação de elementos pré-fabricados de concreto armado (Paredes em L e T: 232 und; Pré-Lajes: 174 und; total 406 und). Formas customizadas, ART de execução, concreto, aço e materiais de consumo, mão de obra especializada, carregamento no pátio e transporte até o canteiro. Controle tecnológico conforme ABNT NBR 12655 e DataBook com rompimentos Fc28.", ESCOPO_CONTRATANTE: "Descarga das peças no canteiro; toda movimentação e lançamento/montagem; fornecimento dos projetos executivos para pré-fabricados.", PAGAMENTO: "Faturamento semanal conforme fabricação: 90% do m³, pagamento em 30 dias. Faturamento por carga transportada: 10% do m³, pagamento em 30 dias. Medições quinzenais. Cobrança bancária. Entregas futuras: NF 1 = 121,59 m³ (R$ 663.395,04, pagamento em 5 dias); NF 2 = 176,97 m³ (R$ 965.548,32, pagamento em 15 dias); compensadas nas medições finais.", CONDICOES: "Fabricação/transporte em 110 dias corridos; início das entregas em 43 dias corridos após o contrato. Estoque, se necessário: R$ 1,95/m³/dia. Diária de carreta não descarregada na data: R$ 1.700,00. Neoprene não incluso. Acordos só por escrito. Validade: 30 dias.", OBS: "Cabeçalho do PDF original é AQUASOLIS; assinatura ARN. Conferir a empresa emissora.", CABECALHO: "AQUASOLIS Soluções Construtivas Ltda.\nMário Campos – MG", LOCAL_EMISSAO: "Mário Campos – MG" };
+const CM_EXEMPLO = { REF: "0001-26EX", OBRA: "Galpão industrial fictício (exemplo)", EMPRESA: "", CLIENTE: "CLIENTE EXEMPLO", TIPO_SERVICO: "Fabricação, carga e transporte de elementos pré-fabricados", ESCOPO_BASE: ["Fabricação", "Transporte", "ART / DataBook"], STATUS: "EM ABERTO", REV: "00", DATA_EMISSAO: "2026-01-15", VALIDADE_DIAS: "30", VOLUME_M3: "100", VALOR_M3: "1000", VALOR_TOTAL: "", PRAZO_FABRICACAO_DIAS: "60", PRAZO_INICIO_DIAS: "30", PREVISAO_INICIO: "2026-02-16", RESPONSAVEL: "Responsável Exemplo", ESCOPO_CONTRATADA: "Fabricação de elementos pré-fabricados de concreto armado (pilares: 20 und; vigas: 30 und). Formas, ART de execução, concreto, aço, mão de obra, carregamento no pátio e transporte até o canteiro. Controle tecnológico conforme ABNT NBR 12655.", ESCOPO_CONTRATANTE: "Descarga e montagem das peças no canteiro; fornecimento dos projetos executivos.", PAGAMENTO: "Medição mensal, pagamento em 30 dias.", CONDICOES: "Fabricação e transporte em 60 dias corridos; início das entregas 30 dias após o contrato. Acordos só por escrito.", OBS: "Exemplo com dados inventados." };
 const CM_CAMPOS = {
   propostas: [["ADITIVO_DE", "Esta proposta é de", "adt"], ["REF", "Número da proposta (referência) *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$)", "num"], ["QUANTIDADE", "Quantidade de peças / módulos", "num"], ["UNIDADE", "Unidade"], ["VALOR_UNITARIO", "Valor unitário (R$)", "num"], ["FORMA_FATURAMENTO", "Forma de faturamento", "fat"], ["ADIANTAMENTO_PCT", "Adiantamento (% do contrato)", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início das entregas (dias após o contrato)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação interna", "area"], ["CABECALHO", "Cabeçalho da impressão", "area"], ["LOCAL_EMISSAO", "Local de emissão"]],
   contatos: [["LADO", "Lado", "lado"], ["NOME", "Nome *"], ["FUNCAO", "Função"], ["TELEFONE", "Telefone"], ["EMAIL", "E-mail", "cheio"]],
@@ -8338,8 +8338,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v2.211226-1";
+const VERSAO = "v2.221226-1";
 const NOVIDADES = [
+  ["v2.221226-1", "22/12/2026", ["PROPOSTA MAIS FÁCIL DE PREENCHER: os campos ficam em blocos, cada um com explicação ou exemplo. O número da proposta é sugerido, e dá para colocar imagens com legenda em qualquer tópico.", "QUADRO DAS PROPOSTAS: do preparo até virar obra, com a resposta do cliente. Se ele pedir alteração, o programa cria a próxima revisão e guarda a que foi enviada. A obra só é liberada com o documento assinado e a conferência completa, e todos os setores recebem o aviso de Obra nova.", "ADITIVOS DA OBRA: uma proposta pode ser ligada a uma obra que já existe, com vários itens de preço. Em Medições e pleitos, o resumo mostra o contrato original e os aditivos.", "COBRAR HORAS PARADAS: em Comercial › Serviços por obra, o programa soma as horas paradas do RDO causadas pelo cliente, aplica o preço de cada função e máquina e monta a proposta. O mesmo dia não é cobrado duas vezes.", "ENGENHARIA › ART: número, responsável, prazo, assinatura e arquivo, com aviso de obra sem ART, prazo vencido ou perto de vencer. O prazo aparece no calendário.", "QUALIDADE › CARTA TRAÇO: dados da concreteira, resultados e arquivo, com a conferência da relação água/cimento e os rompimentos da obra.", "EMPRESA RB: aparece com um nome só, RB PRÉ-FABRICADOS. A obra RB agora tem 8 etapas.", "Frota: um veículo na etapa Manutenção de uma obra não aparece mais como parado na oficina."]],
   ["v2.211226-1", "21/12/2026", ["RDO DE MONTAGEM NOVO, EM ETAPAS: feito para o celular, com uma coisa de cada vez (tempo, equipe, máquinas, peças, serviços, paradas, amanhã e fotos) e uma conferência antes de assinar.", "HORAS PARADAS NO PRÓPRIO RDO: escolha o motivo, quem parou e o horário; o programa soma as horas por função e por máquina. As horas aparecem como 1h30, e o RDO não mostra preço. A Apropriação e o Excel ganharam a tabela Horas Paradas por Função e Máquina.", "HORAS DA MÁQUINA CALCULADAS: da chegada até a saída, menos o tempo parado. Dá para corrigir à mão e voltar em Calcular sozinho. Os RDOs antigos ficam como estavam.", "RDO: dá para salvar com uma parada ainda aberta, mas só assina depois de informar o fim. Se nada parou, toque em Não parou.", "Corrigido: a parada sem descrição sumia ao salvar o RDO.", "SERVIÇOS DO CONTRATO: na proposta, marque o que foi contratado (Projeto, Locação, Transporte, Produção e Concreto, Montagem) e o material que o cliente fornece. Na Montagem só aparecem as obras que têm montagem no contrato; quem define é o administrador ou o Comercial, na aba Comercial › SERVIÇOS POR OBRA.", "PERFIL NOVO COMERCIAL: usa só o módulo Comercial. O link sai em Usuários › Convidar."]],
   ["v2.181226-1", "18/12/2026", ["CONCRETO EM DUAS ABAS: SOLICITADO (o total do dia, com o resumo e o gráfico) e RECEBIDO (caminhão por caminhão, como na planilha da concreteira: data, nota, FCK, aplicação, centro de custo, m³ e frete). Os caminhões não entram mais na soma do Solicitado.", "RECEBIDO COM VALORES (para o administrador, o Financeiro e o Administrativo): valor R$/m³ da tabela do fornecedor na data, total, valor real com o nosso caminhão e a economia do mês.", "RDO DE MONTAGEM, PARADAS: em cada parada escolha o motivo, quem ficou parado (da equipe do dia), o início e o fim; o tempo parado e o homem-hora são calculados sozinhos.", "PERFIS NOVOS: PCP e COORD_PCP (Coordenador de PCP e Montagem) editam Planejamento e Montagem; ENC_MONTAGEM (Encarregado de Montagem) vê a Montagem e preenche o RDO.", "CENTRO DE CUSTO EM CADA APLICAÇÃO: escolha a obra (ou obra e etapa) quando quiser, na nota ou em lote: marque as linhas na tabela e aplique o centro de uma vez.", "O campo Fornecedor do + Total do dia sugere as concreteiras cadastradas no Financeiro."]],
   ["v2.171226-1", "17/12/2026", ["DESFAZER NA PROPOSTA: o botão ↶ Desfazer, sempre no topo da janela, volta até as 10 últimas alterações (campos, escopo, seções e tabelas).", "NOVO PERFIL COORD_ADM (Coordenação Administrativa): vê todos os módulos e edita a Administração e o Financeiro. O link sai em Usuários › Convidar.", "PROPOSTA APROVADA AVISA TODO MUNDO: ao aprovar no Comercial, a obra já é criada (com o contratante), o contrato de Medições já sai com a forma de faturamento e o adiantamento, e todos os setores recebem o aviso no sino. O kick-off agora tem o setor de cada tarefa, e cada setor vê e marca as suas na tela inicial.", "PROPOSTA MAIS COMPLETA: cliente novo direto da proposta (+ Novo cliente); cadastro de clientes com CNPJ, contato, telefone, e-mail e cidade, que viram o A/C da proposta; quantidade e valor unitário, com a conta conferida contra o valor total; forma de faturamento (ex.: nota de venda a cada carga entregue) e % de adiantamento.", "IMPRESSÃO DA PROPOSTA NO PADRÃO DO PAPEL: itens numerados 2.1, 2.2 e subitens 2.1.1 (comece a linha com -); seção sem número para a abertura; assinatura com razão social e CNPJ; rodapé em todas as folhas com os dados da empresa do cadastro (razão social, CNPJ, telefone, endereço, e-mail e o novo campo Site). Também corrigido: a proposta reaberta perdia o texto digitado.", "PLANEJAMENTO EM ESTILO GANTT: a grade mostra quantos dias couberem na tela (uns 30 no computador), uma linha por item, com o hoje marcado em vermelho. As cores contam a situação: verde cumpriu, amarelo em parte, vermelho atrasado, azul ainda vai acontecer. Toque no dia para mudar o planejado. Em Dias estreitos, médios ou largos você escolhe quanto quer ver de uma vez.", "CONCRETO CAMINHÃO POR CAMINHÃO: em + Caminhão, lance a nota, o fornecedor, o traço, de quem é o frete e onde o concreto foi aplicado (um caminhão pode ir para mais de um lugar). O gráfico do mês soma os caminhões, e o mês mostra o total por aplicação e por traço. Frete nosso pede o caminhão da Frota (e o motorista, se quiser). Preço não aparece no Concreto: fica no Financeiro. Lançam o administrador, o coordenador e o encarregado.", "FINANCEIRO: o módulo abriu, com o novo perfil FINANCEIRO (só vê o Financeiro). Entram o Financeiro, o Administrativo e o administrador; os preços não aparecem para mais ninguém.", "FINANCEIRO › FORNECEDORES: cadastro do fornecedor com as regras do boletim (ISS e a parte da nota que é base, INSS e o desconto por m³ quando o frete é nosso) e a tabela de preços. Reajuste é um preço novo com a data em que passa a valer; o anterior fica no histórico com a variação em %.", "JANELAS: toda janela que abre agora tem um X no canto para fechar, e a tecla Esc também fecha. Os dois fazem o mesmo que o botão Cancelar ou Fechar da janela.", "RASCUNHO SEM INTERNET: na tela de entrar, em \"Sem internet? Preencha um rascunho\", cada módulo tem seu cartão: Apontamento Diário (presença do dia) e Montagem (RDO). Dá para preencher sem entrar no app. Fica guardado só no celular. Quando alguém entra com internet, o app mostra os rascunhos para revisar e enviar, e pergunta se alguém já lançou o mesmo dia.", "DADOS BÁSICOS NO CELULAR: sempre que há internet, o app guarda no aparelho a lista de pessoas ativas, situações, obras e atividades, para o rascunho funcionar sem sinal.", "RDO DA MONTAGEM, PEÇA A PEÇA: em \"+ Lançar peças\" escolha as peças cadastradas na Qualidade e marque o que aconteceu no dia com cada uma: recebida, montada, solidarizada, acabamento ou reprovada (com motivo e foto). A aba Peças da obra mostra quantas estão em cada etapa e, tocando na linha, a data de cada unidade.", "ASSINATURA DO CLIENTE NO CELULAR: no RDO da Montagem, o responsável do cliente digita nome, CPF e função e assina com o dedo na tela. Assinar já salva o RDO. Se o RDO mudar depois, a assinatura é apagada e ele assina de novo. Funciona também no rascunho sem internet.", "RDO IMPRESSO EM UMA FOLHA A4: o RDO da Montagem foi redesenhado para caber numa folha (peças iguais viram uma linha, como LAJE nº 1–12; a letra encolhe sozinha num dia muito cheio), com as duas assinaturas e o número da página no rodapé.", "FOTOS DO RDO: até 10 fotos por RDO da Montagem, tiradas na hora ou da galeria, reduzidas no celular (cerca de 100 KB cada) e impressas numa folha de anexo. As fotos das ocorrências da Montagem, que não estavam sendo gravadas direito, foram corrigidas.", "PEÇAS REPARADAS E DEVOLVIDAS: além de reprovada, a peça pode ser marcada como reparada (consertada em campo) ou devolvida à fábrica (com motivo). A devolvida recomeça as etapas quando chega de novo; a aba Peças da obra mostra as devolvidas.", "RASCUNHO DO RDO COM PEÇAS: o rascunho sem internet da Montagem também lança as peças do dia (com a lista da obra guardada no celular) e os impedimentos com horas e pessoas paradas.", "HORAS PARADAS: cada impedimento do RDO diz de quem é a responsabilidade (cliente, nossa empresa, terceiro ou clima), as horas paradas e quantas pessoas pararam; o homem-hora sai sozinho. O acumulado aparece em Apropriação & H.E.", "SUGESTÃO DE PLEITO: em Medições e pleitos, a obra com horas paradas por responsabilidade do cliente mostra o total e um botão que cria o pleito já preenchido com os dias do RDO.", "SEM INTERNET: a faixa laranja do pé da tela não tampa mais o botão Salvar, os avisos nem a barra de rolagem; eles ficam empilhados em cima dela.", "LISTAS LARGAS: em todos os módulos, quando a lista é mais larga que a tela, uma barra de rolagem para os lados fica presa no pé da tela, sem precisar descer até o fim da lista. Funciona no computador, no tablet e no celular."]],
@@ -8682,10 +8683,10 @@ $("#xde").value = hoje.slice(0, 8) + "01"; $("#xate").value = hoje;
   if (t) { history.replaceState(null, "", location.pathname); usarLink(q.get("convite") ? "convite" : "ver", t); }
 })();
 </script>
-<script src="comercial-itens.js?v=v2.211226-1"></script>
-<script src="comercial-horas.js?v=v2.211226-1"></script>
-<script src="comercial-ciclo.js?v=v2.211226-1"></script>
-<script src="obra-documentos.js"></script>
+<script src="comercial-itens.js?v=v2.221226-1"></script>
+<script src="comercial-horas.js?v=v2.221226-1"></script>
+<script src="comercial-ciclo.js?v=v2.221226-1"></script>
+<script src="obra-documentos.js?v=v2.221226-1"></script>
 <script src="planejamento-gantt.js?v=v2.171226-12"></script>
 </body>
 </html>
