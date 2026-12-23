@@ -86,9 +86,10 @@ declare
 begin
   if auth.uid() is null then return new; end if;
   if new.rdo_dias is not null and new.status in ('EM ABERTO', 'APROVADA') then
-    if new.aditivo_de is null or (tg_op = 'UPDATE' and new.aditivo_de is distinct from old.aditivo_de and new.rdo_dias is not distinct from old.rdo_dias) then
+    if new.aditivo_de is null or (tg_op = 'UPDATE' and upper(trim(new.aditivo_de)) is distinct from upper(trim(old.aditivo_de)) and new.rdo_dias is not distinct from old.rdo_dias) then
       raise exception 'As horas paradas são dos RDOs de uma obra: a proposta precisa ser aditivo dela.';
     end if;
+    perform pg_advisory_xact_lock(hashtext('rdo_dias:' || upper(trim(new.aditivo_de))));
     select c.dia, c.onde into v_dia from rdo_cobrados(new.aditivo_de) c where c.id_proposta <> new.id and c.dia = any (new.rdo_dias) order by 1 limit 1;
     if found then raise exception 'As horas do dia % já estão na %.', to_char(v_dia.dia, 'DD/MM/YYYY'), v_dia.onde; end if;
   end if;
@@ -113,8 +114,9 @@ begin
      and (old.etapa_em is null or (old.etapa_em at time zone 'America/Sao_Paulo')::date <> avisos_hoje()) then
     raise exception 'Só dá para voltar atrás no mesmo dia do envio. Use "Pediu alteração" para criar a próxima revisão.';
   end if;
+  if old.status = 'APROVADA' and old.liberada_em is not null and (new.status not in ('APROVADA', 'CANCELADA') or (new.etapa, new.rev, new.liberada_em, new.obra_abrev) is distinct from (old.etapa, old.rev, old.liberada_em, old.obra_abrev)) then raise exception 'A obra já foi liberada: cancele o contrato ou faça um aditivo.'; end if;
   if old.status = 'APROVADA' and old.liberada_em is not null and new.status = 'APROVADA' and new.aditivo_de is distinct from old.aditivo_de then raise exception 'A obra já foi liberada: não dá mais para trocar entre contrato e aditivo.'; end if;
-  if new.etapa is distinct from old.etapa then new.etapa_em := now(); end if;
+  if new.etapa is distinct from old.etapa then new.etapa_em := case when old.etapa = 'ACEITA' and new.etapa = 'ENVIADA' then null else now() end; end if;
   if new.status = 'APROVADA' and old.status is distinct from 'APROVADA' then
     if new.etapa <> 'ACEITA' then raise exception 'Registre o aceite do cliente antes de liberar a obra.'; end if;
     if new.aditivo_de is not null and (upper(trim(new.aditivo_de)) is distinct from upper(trim(new.obra_abrev)) or not exists (select 1 from obras where upper(trim(abreviacao)) = upper(trim(new.aditivo_de)))) then
@@ -300,4 +302,5 @@ revoke all on function public.com_edita(), public.com_ciclo_travas(), public.com
   public.obras_novas(), public.obra_ciente(text) from public, anon, authenticated;
 grant execute on function public.com_edita(), public.com_proposta_mover(text, text, jsonb), public.com_documento_salvar(jsonb, text), public.obras_novas(), public.obra_ciente(text) to authenticated;
 
+grant execute on function public.avisos_hoje() to authenticated; -- só devolve a data; com_proposta_mover roda com a permissão de quem chama (rodar avisos.sql de novo tira: repetir esta linha)
 commit;
