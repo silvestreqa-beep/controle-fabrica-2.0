@@ -554,7 +554,7 @@ function htmlRelatorioFrota(rel) {
 // Mesmas listas de RDA_PRIORIDADES / RDA_STATUS_SOL em Code.gs (teste/testar_frota_rda.js compara).
 const RDA_PRIORIDADES = ["baixa", "média", "alta", "urgente"], RDA_STATUS_SOL = ["Solicitado", "Em cotação", "Comprado", "Entregue", "Cancelado"];
 const _diaMais = (d, n) => new Date((_dia(d) + n) * 864e5).toISOString().slice(0, 10);
-const _vazioRDA = { empresa: "RB", responsavel: "", colaboradores: "", semSolicitacoes: false, solicitacoes: [], ocorrencias: [], pendencias: [], fotos: {}, supervisao: "", existe: false };
+const _vazioRDA = { empresa: "RB PRÉ-FABRICADOS", responsavel: "", colaboradores: "", semSolicitacoes: false, solicitacoes: [], ocorrencias: [], pendencias: [], fotos: {}, supervisao: "", existe: false };
 // linhasDia: getFrotaDia(dia); anteriores: linhas de dias anteriores (só para achar a data da parada); manual: getRDA(dia).
 // Automático: colaboradores, seções 1, 2 e 6. Manual (salvo no dia): empresa, seções 3 a 5, fotos e visto. Sugestão: pendência "Manutenção: ...".
 function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], usuario = "", manual = null } = {}) {
@@ -595,7 +595,7 @@ function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], us
   const cont = st => atividades.filter(a => a.status === st).length;
   const colab = [...new Set(linhas.flatMap(l => listaMotoristas(l.MOTORISTA)))].join(", ");
   return {
-    data: dataISO, empresa: m.empresa || "RB", responsavel: m.responsavel || usuario, colaboradores: m.existe && m.colaboradores ? m.colaboradores : colab,
+    data: dataISO, empresa: m.empresa || "RB PRÉ-FABRICADOS", responsavel: m.responsavel || usuario, colaboradores: m.existe && m.colaboradores ? m.colaboradores : colab,
     atividades, indisponiveis, semIndisponibilidade: !indisponiveis.length,
     solicitacoes: m.solicitacoes, semSolicitacoes: !!m.semSolicitacoes, ocorrencias: m.ocorrencias, pendencias: m.existe ? m.pendencias : pendSug,
     fotos: { enviados: !!m.fotos.enviados, naoSeAplica: !!m.fotos.naoSeAplica, pendentes: !!m.fotos.pendentes }, supervisao: m.supervisao || "",

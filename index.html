@@ -8091,7 +8091,7 @@ async function empClassificar(e, tipo) {
   empDesenharLista();
 }
 function empDesenharLista() {
-  const fora = empNomes().filter(n => !egLista.some(e => e.PESSOAS === n)), nomes = fora.filter(n => empTipo(n) === empVista), grupo = empVista === "GRUPO"; // as do grupo têm cartões próprios
+  const fora = empNomes().filter(n => !egLista.some(e => egIgual(e.PESSOAS || e.NOME, n))), nomes = fora.filter(n => empTipo(n) === empVista), grupo = empVista === "GRUPO"; // as do grupo têm cartões próprios
   $("#empabas").querySelectorAll("button").forEach(b => {
     const v = b.dataset.v, on = v === empVista;
     b.textContent = v === "GRUPO" ? "Empresas do grupo (" + egLista.length + ")" : EMP_FORA[v][0] + " (" + fora.filter(n => empTipo(n) === v).length + ")";

@@ -1,7 +1,7 @@
 // ADMINISTRAÇÃO › FÉRIAS E BAIXADA › CONTROLE DA FOLHA: a planilha de controle de férias das empresas do grupo dentro do programa.
 // Uma linha por período aquisitivo (dados da folha) + a programação (mês, datas, status, abono). As contas seguem as fórmulas da planilha.
 // Janela de edição, importação, impressão e exportação: ferias-folha-janela.js.
-const FF_EMPRESAS = ["ARN", "RB", "MLR", "FORMA FACIL", "AQUASOLIS"]; // ordem da planilha; outras empresas entram depois, em ordem alfabética
+const FF_EMPRESAS = ["ARN", "RB PRE-FABRICADOS", "MLR", "FORMA FACIL", "AQUASOLIS"]; // ordem da planilha; outras empresas entram depois, em ordem alfabética
 const FF_STATUS = ["Pendente", "Programado", "Confirmado", "Gozado"];
 const FF_PRIOR = ["VENCIDO", "URGENTE", "ATENÇÃO", "NO PRAZO", "SEM SALDO", "SEM LIMITE"];
 const FF_COR = { VENCIDO: "ruim", URGENTE: "ruim", "ATENÇÃO": "atento", "NO PRAZO": "bom", "SEM SALDO": "neutro", "SEM LIMITE": "azul" };
@@ -59,7 +59,8 @@ function ffLerPlanilha(abas, anoBase) {
     a.linhas.slice(ih + 1).forEach((l, i) => {
       const g = k => (col[k] == null ? null : l[col[k]]), nome = String(g("nome") ?? "").trim().replace(/\s+/g, " ");
       if (!nome) return;
-      const r = { empresa: String(g("empresa") ?? "").trim() || a.nome.trim(), matricula: g("matricula") == null ? "" : String(g("matricula")).trim(), nomeFolha: nome,
+      const emp = String(g("empresa") ?? "").trim() || a.nome.trim(), r = { empresa: ffNorm(emp) === "RB" ? "RB PRÉ-FABRICADOS" : emp, // a planilha usa o nome curto
+        matricula: g("matricula") == null ? "" : String(g("matricula")).trim(), nomeFolha: nome,
         admissao: xlsxData(g("admissao")), aqInicio: xlsxData(g("aqInicio")), aqFim: xlsxData(g("aqFim")), direito: num(g("direito")),
         gozados: num(g("gozados")) || 0, restantes: num(g("restantes")) ?? 0, faltas: Math.round(num(g("faltas")) || 0), limite: xlsxData(g("limite")),
         mes: ffMesDaPlanilha(g("mes"), anoBase), inicio: xlsxData(g("inicio")), fim: xlsxData(g("fim")),

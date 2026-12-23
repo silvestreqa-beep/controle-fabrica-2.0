@@ -15,7 +15,7 @@ function ffJanela(r0) {
   const inp = (v, a = {}) => h("input", { value: v ?? "", autocomplete: "off", ...a });
   const data = v => inp(v, { type: "date" });
   const numero = (v, max) => inp(v == null ? "" : v, { type: "number", min: 0, max, step: "0.5", inputMode: "decimal" });
-  const emps = [...new Set([...FF_EMPRESAS, ...(ffDados?.linhas || []).map(x => x.empresa)])].sort(ffCmpEmp);
+  const emps = [...new Set([...FF_EMPRESAS.map(e => (e === "RB PRE-FABRICADOS" ? "RB PRÉ-FABRICADOS" : e)), ...(ffDados?.linhas || []).map(x => x.empresa)])].sort(ffCmpEmp);
   const nomes = fbDados ? fbDados.pessoas.filter(p => p.tc === FB_TC).map(p => p.nome) : [];
   const dl = (id, ops) => h("datalist", { id }, ...ops.map(o => h("option", { value: o })));
   // programação (as colunas azuis da planilha)
