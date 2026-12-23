@@ -5,7 +5,7 @@ const CM_OBRIGATORIOS = ["EMPRESA", "CLIENTE", "OBRA", "REF", "REV"]; // na orde
 // x: elementos fixos da janela que entram no fim do bloco; f: bloco que começa fechado
 const CM_GRUPOS = [
   { t: "Quem e qual obra", d: "Comece por aqui. Os campos com * são obrigatórios.", c: ["EMPRESA", "CLIENTE", "OBRA", "RESPONSAVEL"] },
-  { t: "Número e validade", d: "Identificam a proposta no papel e na lista.", c: ["REF", "REV", "DATA_EMISSAO", "VALIDADE_DIAS", "STATUS"] },
+  { t: "Número e validade", d: "Identificam a proposta no papel e na lista.", c: ["REF", "REV", "DATA_EMISSAO", "VALIDADE_DIAS"] },
   { t: "O que será feito", d: "Marque o que está sendo vendido e, se precisar, complete com uma frase.", c: ["TIPO_SERVICO"], x: ["cmescopobox"] },
   { t: "Preço e pagamento", d: "Preencha só um jeito: por m³ (volume e valor do m³), por peça (quantidade e valor unitário) ou preço fechado (só o valor total).",
     c: ["VOLUME_M3", "VALOR_M3", "QUANTIDADE", "UNIDADE", "VALOR_UNITARIO", "VALOR_TOTAL", "FORMA_FATURAMENTO", "ADIANTAMENTO_PCT"], x: ["cmunitinfo"] },
@@ -19,10 +19,9 @@ const CM_AJUDA = {
   OBRA: ["Ex.: Galpão industrial, Contagem/MG", "O nome da obra e a cidade, como devem sair no papel."],
   RESPONSAVEL: ["Ex.: nome do vendedor", "Quem da nossa equipe cuida desta proposta."],
   REF: ["Ex.: 0153-26ABC", "É o número da proposta: sequência, ano e sigla da empresa. O programa sugere o próximo quando você escolhe a empresa; pode mudar."],
-  REV: ["00", "Proposta nova é 00. Se mudar depois de enviar, use 01, 02…"],
+  REV: ["00", "Proposta nova é 00. Quando o cliente pede alteração, o programa cria a 01, 02…"],
   DATA_EMISSAO: ["", "A data que sai impressa."],
   VALIDADE_DIAS: ["Ex.: 30", "Por quantos dias o preço vale."],
-  STATUS: ["", "Deixe EM ABERTO até o cliente responder."],
   TIPO_SERVICO: ["Ex.: Fabricação e transporte de lajes e vigas", "Uma frase que resume a venda. Sai no tópico Objeto."],
   VOLUME_M3: ["Ex.: 120", "Total de concreto das peças."],
   VALOR_M3: ["Ex.: 2500", "Preço de cada m³."],

@@ -79,6 +79,25 @@ function cmProximaRef(propostas, empresa, ano) {
   return String(n).padStart(4, "0") + "-" + ano + sigla;
 }
 
+// CICLO DA PROPOSTA: a conferência é a proposta aceita que já tem o documento da revisão atual anexado
+const CM_DOC_PROVA = { PROPOSTA: "Proposta assinada", CONTRATO: "Contrato", "PEDIDO / OC": "O.C. (ordem de compra)" };
+const cmDocsProva = (p, docs) => docs.filter(d => CM_DOC_PROVA[d.TIPO] && d.ARQUIVO && d.REV === p.REV);
+function cmEtapaDe(p, docs) {
+  if (p.STATUS === "APROVADA") return "OBRA";
+  if (p.STATUS !== "EM ABERTO") return "PERDIDA";
+  return p.ETAPA === "ACEITA" && cmDocsProva(p, docs).length ? "CONFERENCIA" : p.ETAPA || "ELABORANDO";
+}
+// os 4 itens que liberam a obra; o banco confere os mesmos (com_ciclo_travas)
+function cmConferencia(p, docs) {
+  const provas = cmDocsProva(p, docs), total = Number(p.VALOR_TOTAL) || 0, igual = provas.find(d => Math.abs(Number(d.VALOR) - total) <= 0.01), d = igual || provas[0];
+  return [
+    { ok: !!d, txt: d ? CM_DOC_PROVA[d.TIPO] + (d.NUMERO ? " nº " + d.NUMERO : "") + ", com arquivo" : "", falta: "Anexar a proposta assinada, o contrato ou a O.C." },
+    { ok: !!igual, txt: "Valor do documento igual ao da proposta", falta: d ? "O valor do documento é diferente do valor da proposta. Anexe o certo ou, se o preço mudou, registre como alteração." : "Conferir o valor do documento." },
+    { ok: cmTemAlgumServico(p.ESCOPO_BASE), txt: "Serviços do contrato marcados", falta: "Os serviços do contrato não foram marcados na proposta. Registre como alteração para marcar." },
+    { ok: !!p.KICKOFF_EM, txt: "Data do kick-off marcada", falta: "Marcar a data do kick-off." },
+  ];
+}
+
 // lista da seção n: cada linha vira n.1, n.2…; linha que começa com "-" é subitem do anterior (n.1.1, n.1.2…);
 // linha que começa com ">" é parágrafo sem número (ex.: frase antes dos itens)
 function cmNumerarLista(texto, n) {
@@ -91,4 +110,4 @@ function cmNumerarLista(texto, n) {
   });
 }
 
-if (typeof module !== "undefined") module.exports = { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, CM_SETORES, CM_SETOR_DO_PERFIL, CM_FATURAMENTO, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, cmProximaRef };
+if (typeof module !== "undefined") module.exports = { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, CM_SETORES, CM_SETOR_DO_PERFIL, CM_FATURAMENTO, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, cmProximaRef, CM_DOC_PROVA, cmEtapaDe, cmConferencia };

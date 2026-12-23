@@ -937,6 +937,7 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
     box-shadow: 0 1px 2px #0000000d, 0 8px 28px #0000001a; }
   .atv[hidden] { display: none; }
   .atv.ko .koobra { padding: 10px 0; border-top: 1px solid #e5e5ea; } .atv.ko .koobra small { color: #6e6e73; }
+  .onobra { display: grid; gap: 6px; justify-items: start; overflow-wrap: anywhere; } .onobra button { min-height: 44px; } #obranova { border-left: 5px solid #15803d; border-radius: 0; }
   .atv.ko .koitem { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 6px 0; cursor: pointer; }
   .atv.ko .koitem input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; } .atv.ko .koatraso { color: #c62828; font-weight: 600; }
   .avnome { margin: 0; padding: 6px 14px; background: #fff8e1; color: #6e5a00; font-size: 14px; text-align: center; }
@@ -1097,6 +1098,20 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
   .cmthcel { display: flex; gap: 4px; align-items: center; min-width: 0; }
   .cmthcel input { flex: 1 1 auto; }
   .cmsub { margin-top: 6px; }
+  #cmqcolunas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-items: start; margin-top: 10px; }
+  .cmqcol { background: #f3f1ec; border-radius: 10px; padding: 10px; display: grid; gap: 8px; min-width: 0; } .cmqcol h3 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; gap: 6px; } .cmqcol .dica { margin: 0; font-size: 12px; }
+  .cmqn { background: #fff; border-radius: 999px; padding: 0 8px; font-size: 13px; }
+  .cmqcard { background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; display: grid; gap: 6px; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
+  .cmqcard .cmpill { white-space: normal; border-radius: 8px; } .cmqcard > .sec { width: 100%; min-height: 44px; } .cmqcard small { color: #5b6472; }
+  .cmqabrir { all: unset; cursor: pointer; display: grid; gap: 2px; width: 100%; } .cmqabrir:focus-visible { outline: 3px solid var(--cor); outline-offset: 3px; border-radius: 6px; } .cmqabrir:hover b { text-decoration: underline; }
+  .cmqpedido { margin: 0; font-size: 13px; } .cmpill.at { background: #fee2e2; color: #991b1b; }
+  @media (max-width: 1000px) { #cmqcolunas { grid-template-columns: minmax(0, 1fr); } .cmqcol.vazia { padding: 8px 10px; } .cmqcol.vazia .dica { display: none; } }
+  #cmciclo { background: var(--cor-claro); border-radius: 10px; padding: 10px 12px; margin: 8px 0; } #cmciclo p { margin: 6px 0; overflow-wrap: anywhere; } #cmciclo .barra { margin: 0; }
+  .cmtrilha { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0; font-size: 12px; } .cmtrilha li { padding: 3px 8px; border-radius: 999px; background: #fff; color: #5b6472; } .cmtrilha .feito { background: #dcfce7; color: #14532d; } .cmtrilha .atual { background: var(--cor); color: #fff; font-weight: 700; }
+  .cmresposta { display: grid; gap: 8px; margin: 10px 0; } .cmresposta button { min-height: 48px; }
+  .cmconf { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; } .cmconf li { display: flex; gap: 8px; align-items: flex-start; } .cmconf li b { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #fef3c7; color: #713f12; } .cmconf li.ok b { background: #dcfce7; color: #14532d; }
+  .cmbox { border: 1px solid var(--borda); border-radius: 10px; padding: 8px 12px 12px; margin: 10px 0; min-width: 0; display: grid; gap: 8px; } .cmbox legend { font-weight: 700; padding: 0 4px; } .cmbox input[type=file] { width: 100%; min-width: 0; }
+  .cmarqimg { max-width: 100%; max-height: 60vh; display: block; margin: 8px auto; } .cmarqlink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
   .cmpasso { border: 1px solid var(--borda); border-radius: 10px; padding: 0 12px 8px; margin: 10px 0; min-width: 0; }
   .cmpasso > summary { font-weight: 700; min-height: 44px; display: flex; align-items: center; cursor: pointer; list-style: none; }
   .cmpasso > summary::-webkit-details-marker { display: none; }
@@ -1488,6 +1503,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
     <button data-aba="obmed" data-mod="montagem" data-semvisitante>MEDIÇÕES E PLEITOS</button>
     <button data-aba="planejamento" data-mod="planejamento">PLANEJAMENTO</button>
     <button data-aba="obmed" data-mod="planejamento">MEDIÇÕES E PLEITOS</button>
+    <button data-aba="cmquadro" data-mod="comercial">QUADRO</button>
     <button data-aba="cmpropostas" data-mod="comercial">PROPOSTAS</button>
     <button data-aba="cmobras" data-mod="comercial">SERVIÇOS POR OBRA</button>
     <button data-aba="cmkickoff" data-mod="comercial">KICK-OFF</button>
@@ -1575,6 +1591,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <p class="ola" id="ola"></p>
   <h2>Escolha o módulo</h2>
   <div id="atv" class="atv" hidden></div>
+  <div id="obranova" class="atv ko" hidden aria-live="polite"></div>
   <div id="kohome" class="atv ko" hidden aria-live="polite"></div>
   <div class="modulos">
     <button type="button" class="modcard ap" data-modulo="apontamento">
@@ -2489,6 +2506,12 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 </section>
 
 <section id="obmed" hidden></section>
+<section id="cmquadro" hidden>
+  <div class="barra"><input type="search" id="cmqbusca" placeholder="🔍 Buscar número, obra ou cliente" aria-label="Buscar no quadro"><button type="button" id="cmqnova">+ Proposta</button></div>
+  <div id="cmqcolunas"></div>
+  <p class="dica" id="cmqfora"></p>
+</section>
+
 <section id="cmpropostas" hidden>
   <div class="barra">
     <select id="cmstatus" aria-label="Situação"><option value="">Todas as situações</option><option value="EM ABERTO">Em aberto</option><option value="APROVADA">Aprovadas</option><option value="PERDIDA">Perdidas</option><option value="CANCELADA">Canceladas</option></select>
@@ -2504,10 +2527,15 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   <div class="barra"><button type="button" class="sec" id="cmlimpar">Limpar filtros</button><span id="cmcont" aria-live="polite"></span></div>
   <div class="rolagem" style="margin-bottom:12px"><table id="cmtabela"><thead><tr id="cmcab"></tr><tr id="cmfil"></tr></thead><tbody id="cmcorpo"></tbody></table></div>
   <div class="lgfgrade" id="cmlista"></div>
+</section>
+
+<!-- sempre à vista: a proposta abre a partir do Quadro e da lista -->
+<section id="cmjanelas" style="display:contents">
   <dialog id="cmdlg" class="pergunta" style="max-width:min(96vw,920px)">
     <form id="cmform">
       <div class="barra"><b id="cmtitulo">Proposta</b><button type="button" id="cmimprimir">Visualizar impressão</button><button type="button" class="sec" id="cmdesfazer" disabled title="Volta a última alteração (até 10)">↶ Desfazer</button></div>
       <p class="dica" id="cmemissao"></p>
+      <div id="cmciclo" hidden></div>
       <div id="cmcampos"></div>
       <div class="cmescopos" id="cmescopobox"></div>
       <p class="dica" id="cmprazoinfo"></p>
@@ -2517,13 +2545,9 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
         <label class="cheio">Motivo da nova revisão (preencha só se mudar a REV) <input id="cmmotivo" maxlength="300" autocomplete="off"></label>
       </div>
       <div class="lgerro" id="cmerro" role="alert"></div>
-      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="cmfechar">Fechar</button></div>
+      <div class="barra"><button id="cmsalvar">Salvar</button><button type="button" class="sec" id="cmfechar">Fechar</button></div>
     </form>
     <div id="cmextra"></div>
-    <div class="barra" id="cmaprova" hidden>
-      <label>Abreviação da obra <input id="cmobra" maxlength="20" autocomplete="off"></label>
-      <button type="button" id="cmaprovar">Aprovar proposta (salve antes)</button>
-    </div>
   </dialog>
   <dialog id="cmvis" class="pergunta" style="width:min(96vw,860px);max-width:min(96vw,860px)">
     <div class="barra"><b>Visualização da impressão</b><button type="button" id="cmvisimprimir">Imprimir / Salvar PDF</button><button type="button" class="sec" id="cmvisfechar">Fechar</button></div>
@@ -3072,7 +3096,7 @@ addEventListener("beforeunload", e => { if (sujo()) { e.preventDefault(); e.retu
 // ---- abas ----
 function mostrar(id) {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.aba === id));
-  document.querySelectorAll("#app > section").forEach(s => s.hidden = s.id !== id);
+  document.querySelectorAll("#app > section:not(#cmjanelas)").forEach(s => s.hidden = s.id !== id);
   if (id === "cadastros" && !tab.nome) abrirTabela();
   if (id === "equipes") abrirEquipes();
   if (id === "usuarios") { listarUsuarios(); verVisitante(); }
@@ -3091,7 +3115,7 @@ function mostrar(id) {
   if (id.startsWith("seg")) segAbrir(id);
   if (id === "finforn") finAbrir();
   if (id === "planejamento") plAbrir();
-  if (["cmpropostas", "cmkickoff", "cmobras"].includes(id)) cmAbrir(id);
+  if (["cmquadro", "cmpropostas", "cmkickoff", "cmobras"].includes(id)) cmAbrir(id);
   if (id === "obmed") medAbrir();
   if (id === "dashboard" && !dUlt) dashboard();
   if (id === "resumo" && !rUlt && $("#rdata").value) resumo();
@@ -3116,7 +3140,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 let modAtual = "inicio";
 // cor de cada módulo = cor do seu ícone: [destaque escuro (texto branco >= 4,5:1), tom claro]
 const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"], montagem: ["#5b21b6", "#f3e8ff"], administracao: ["#4b5563", "#e5e7eb"], seguranca: [segMes().cor, segMes().claro], financeiro: ["#991b1b", "#fee2e2"] };
-const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? (gestorAdm() ? "administracao" : "admcaixa") : modAtual === "planejamento" ? "planejamento" : modAtual === "seguranca" ? "segpainel" : modAtual === "financeiro" ? "finforn" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
+const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "montagem" ? "mtrdo" : modAtual === "administracao" ? (gestorAdm() ? "administracao" : "admcaixa") : modAtual === "planejamento" ? "planejamento" : modAtual === "seguranca" ? "segpainel" : modAtual === "financeiro" ? "finforn" : modAtual === "comercial" ? "cmquadro" : modAtual === "concreto" ? "concreto" : coordOuEnc() ? "rdf" : "apontamento");
 // quem entra em qual módulo: APONTADOR só Apontamento Diário, FROTAS só Logística, QUALIDADE só Qualidade, MONTAGEM só Montagem, ADMIN em todos, VISITANTE (chefes) leitura
 const moduloPermitido = m => administrativo() || (comercial() ? m === "comercial" || (m === "administracao" && !!eu.caixa) : m === "financeiro" ? admin() || financeiro() : financeiro() ? false : m === "seguranca" ? admin() || seguranca() : seguranca() ? false : m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "montagem" ? admin() || montagem() || visitante() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "administracao" ? admin() || !!(eu && eu.caixa) : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem() && !visitante() && !apontador() : !frotas() && !qualidade() && !engenharia() && !planejamento() && !montagem());
 function trocarModulo(m) {
@@ -6760,12 +6784,12 @@ $("#plexcluir").onclick = async () => {
 let cmDados = null, cmAtual = "", cmEscopoSel = [];
 const CM_EXEMPLO = { REF: "0452-26ARN", OBRA: "Produção de Paredes em L e Pré-Lajes - VALE Samarco (Mariana-MG)", EMPRESA: "ARN", CLIENTE: "CONSAG", TIPO_SERVICO: "Fabricação, carga e transporte de elementos pré-fabricados", ESCOPO_BASE: ["Fabricação", "Transporte", "ART / DataBook"], STATUS: "EM ABERTO", REV: "06", DATA_EMISSAO: "2026-07-29", VALIDADE_DIAS: "30", VOLUME_M3: "1367.87", VALOR_M3: "5456", VALOR_TOTAL: "", PRAZO_FABRICACAO_DIAS: "110", PRAZO_INICIO_DIAS: "43", PREVISAO_INICIO: "2026-09-10", RESPONSAVEL: "Marildo Fonseca Maltez", ESCOPO_CONTRATADA: "Fabricação de elementos pré-fabricados de concreto armado (Paredes em L e T: 232 und; Pré-Lajes: 174 und; total 406 und). Formas customizadas, ART de execução, concreto, aço e materiais de consumo, mão de obra especializada, carregamento no pátio e transporte até o canteiro. Controle tecnológico conforme ABNT NBR 12655 e DataBook com rompimentos Fc28.", ESCOPO_CONTRATANTE: "Descarga das peças no canteiro; toda movimentação e lançamento/montagem; fornecimento dos projetos executivos para pré-fabricados.", PAGAMENTO: "Faturamento semanal conforme fabricação: 90% do m³, pagamento em 30 dias. Faturamento por carga transportada: 10% do m³, pagamento em 30 dias. Medições quinzenais. Cobrança bancária. Entregas futuras: NF 1 = 121,59 m³ (R$ 663.395,04, pagamento em 5 dias); NF 2 = 176,97 m³ (R$ 965.548,32, pagamento em 15 dias); compensadas nas medições finais.", CONDICOES: "Fabricação/transporte em 110 dias corridos; início das entregas em 43 dias corridos após o contrato. Estoque, se necessário: R$ 1,95/m³/dia. Diária de carreta não descarregada na data: R$ 1.700,00. Neoprene não incluso. Acordos só por escrito. Validade: 30 dias.", OBS: "Cabeçalho do PDF original é AQUASOLIS; assinatura ARN. Conferir a empresa emissora.", CABECALHO: "AQUASOLIS Soluções Construtivas Ltda.\nMário Campos – MG", LOCAL_EMISSAO: "Mário Campos – MG" };
 const CM_CAMPOS = {
-  propostas: [["REF", "Número da proposta (referência) *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["STATUS", "Situação", "status"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$)", "num"], ["QUANTIDADE", "Quantidade de peças / módulos", "num"], ["UNIDADE", "Unidade"], ["VALOR_UNITARIO", "Valor unitário (R$)", "num"], ["FORMA_FATURAMENTO", "Forma de faturamento", "fat"], ["ADIANTAMENTO_PCT", "Adiantamento (% do contrato)", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início das entregas (dias após o contrato)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação interna", "area"], ["CABECALHO", "Cabeçalho da impressão", "area"], ["LOCAL_EMISSAO", "Local de emissão"]],
+  propostas: [["REF", "Número da proposta (referência) *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Descrição complementar do serviço", "cheio"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$)", "num"], ["QUANTIDADE", "Quantidade de peças / módulos", "num"], ["UNIDADE", "Unidade"], ["VALOR_UNITARIO", "Valor unitário (R$)", "num"], ["FORMA_FATURAMENTO", "Forma de faturamento", "fat"], ["ADIANTAMENTO_PCT", "Adiantamento (% do contrato)", "num"], ["PREVISAO_INICIO", "Previsão de início", "data"], ["PRAZO_FABRICACAO_DIAS", "Duração prevista (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início das entregas (dias após o contrato)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação interna", "area"], ["CABECALHO", "Cabeçalho da impressão", "area"], ["LOCAL_EMISSAO", "Local de emissão"]],
   contatos: [["LADO", "Lado", "lado"], ["NOME", "Nome *"], ["FUNCAO", "Função"], ["TELEFONE", "Telefone"], ["EMAIL", "E-mail", "cheio"]],
   eventos: [["DATA", "Data", "data"], ["TIPO", "Tipo", "evento"], ["DESCRICAO", "Descrição *", "cheio"], ["PROXIMO_PRAZO", "Próximo retorno", "data"], ["RESPONSAVEL", "Responsável"]],
   documentos: [["TIPO", "Tipo", "doc"], ["NUMERO", "Número"], ["DATA", "Data", "data"], ["VALOR", "Valor (R$)", "num"], ["STATUS", "Situação", "docstatus"], ["LINK", "Link ou arquivo", "cheio"], ["OBS", "Observação", "cheio"]],
 };
-const CM_OPCOES = { emp: () => cmDados.empresas.grupo, cli: () => cmDados.empresas.clientes, status: () => cmDados.constantes.status, lado: () => cmDados.constantes.lados, evento: () => cmDados.constantes.eventos, doc: () => cmDados.constantes.docs, docstatus: () => cmDados.constantes.docStatus };
+const CM_OPCOES = { emp: () => cmDados.empresas.grupo, cli: () => cmDados.empresas.clientes, lado: () => cmDados.constantes.lados, evento: () => cmDados.constantes.eventos, doc: () => cmDados.constantes.docs, docstatus: () => cmDados.constantes.docStatus };
 const CM_CLASSE = { "EM ABERTO": "ab", APROVADA: "ap", PERDIDA: "pe", CANCELADA: "pe" };
 const cmPropostaPorId = id => cmDados.propostas.find(p => p.ID === id);
 const cmDoProposta = (tipo, id) => cmDados[tipo].filter(x => x.ID_PROPOSTA === id);
@@ -6849,18 +6873,18 @@ async function cmAbrirProposta(p, valores) {
   cmEditarSecoes(cmSecoesDe(base));
   cmPassos = []; cmFoto = cmFotografar(); cmBotaoDesfazer(); // cada proposta aberta começa sem histórico
   $("#cmmotivo").value = ""; $("#cmerro").textContent = "";
-  $("#cmaprova").hidden = !(p && p.STATUS === "EM ABERTO");
-  cmExtra(p);
+  cmFotoSalva = cmFoto;
+  cmExtra(p); cmFaixaCiclo(p);
   if (!$("#cmdlg").open) $("#cmdlg").showModal();
 }
 function cmRefrescar() {
   const p = cmPropostaPorId(cmAtual);
-  if (p && $("#cmdlg").open) cmExtra(p);
-  cmDesenharLista();
+  if (p && $("#cmdlg").open) { cmExtra(p); cmFaixaCiclo(p); }
+  cmAtualizarTelas();
 }
-function cmLinhas(tipo, linhas, texto, podeExcluir = true) {
+function cmLinhas(tipo, linhas, texto, podeExcluir = true, extra = () => []) {
   if (!linhas.length) return [h("p", { className: "dica" }, "Nenhum registro ainda.")];
-  return linhas.map(x => h("div", { className: "cmlinha" }, h("span", {}, texto(x)), podeExcluir ? h("button", { type: "button", className: "sec", onclick: () => cmExcluir(tipo, x.ID) }, "Excluir") : ""));
+  return linhas.map(x => h("div", { className: "cmlinha" }, h("span", {}, texto(x)), ...extra(x), podeExcluir ? h("button", { type: "button", className: "sec", onclick: () => cmExcluir(tipo, x.ID) }, "Excluir") : ""));
 }
 function cmSubForm(tipo, idProposta) {
   const caixa = h("div", { className: "lgcampos cmsub" }, ...CM_CAMPOS[tipo].map(c => cmCampo(c, "")), h("button", { type: "button", onclick: () => cmSalvarSub(tipo, caixa, idProposta) }, "+ Adicionar"));
@@ -6880,10 +6904,10 @@ function cmExtra(p) {
   if (!p) { $("#cmextra").replaceChildren(h("p", { className: "dica" }, "Salve a proposta para registrar revisões, contatos, andamento e documentos.")); return; }
   const id = p.ID;
   $("#cmextra").replaceChildren(
-    bloco("Revisões (a atual e as anteriores)", h("div", { className: "cmlinha" }, h("span", {}, "REV " + p.REV + " · atual · emitida em " + (p.DATA_EMISSAO ? br(p.DATA_EMISSAO) : "—") + " · " + plReais(Number(p.VALOR_TOTAL) || 0)), ""), ...cmLinhas("revisoes", cmDoProposta("revisoes", id), x => "REV " + x.REV + " · emitida em " + (x.DATA ? br(x.DATA) : "—") + " · " + plReais(Number(x.VALOR_TOTAL) || 0) + " · motivo da troca: " + (x.MOTIVO || "—"), false)),
+    bloco("Revisões (a atual e as anteriores)", h("div", { className: "cmlinha" }, h("span", {}, "REV " + p.REV + " · atual · emitida em " + (p.DATA_EMISSAO ? br(p.DATA_EMISSAO) : "—") + " · " + plReais(Number(p.VALOR_TOTAL) || 0)), ""), ...cmLinhas("revisoes", cmDoProposta("revisoes", id), x => "REV " + x.REV + " · emitida em " + (x.DATA ? br(x.DATA) : "—") + " · " + plReais(Number(x.VALOR_TOTAL) || 0) + " · motivo da troca: " + (x.MOTIVO || "—"), false, x => (x.ENVIADA ? [h("button", { type: "button", className: "sec", onclick: () => cmVerRevisao(x) }, "Ver como foi enviada")] : []))),
     bloco("Contatos (cliente e nossa equipe)", ...cmLinhas("contatos", cmDoProposta("contatos", id), x => x.LADO + ": " + x.NOME + (x.FUNCAO ? " (" + x.FUNCAO + ")" : "") + " · " + [x.TELEFONE, x.EMAIL].filter(Boolean).join(" · ")), cmSubForm("contatos", id)),
     bloco("Andamento", ...cmLinhas("eventos", cmDoProposta("eventos", id), x => (x.DATA ? br(x.DATA) : "") + " · " + x.TIPO + ": " + x.DESCRICAO + (x.PROXIMO_PRAZO ? " · retorno em " + br(x.PROXIMO_PRAZO) : "")), cmSubForm("eventos", id)),
-    bloco("Documentos (aprovados e a aprovar)", ...cmLinhas("documentos", cmDoProposta("documentos", id), x => x.TIPO + " " + x.NUMERO + " · " + (x.VALOR ? plReais(Number(x.VALOR)) : "") + " · " + x.STATUS + (x.LINK ? " · " + x.LINK : "")), cmSubForm("documentos", id)),
+    bloco("Documentos (aprovados e a aprovar)", ...cmLinhas("documentos", cmDoProposta("documentos", id), x => x.TIPO + " " + x.NUMERO + " · " + (x.VALOR ? plReais(Number(x.VALOR)) : "") + " · " + x.STATUS + (x.REV ? " · REV " + x.REV : "") + (x.LINK ? " · " + x.LINK : ""), true, x => (x.ARQUIVO ? [h("button", { type: "button", className: "sec", onclick: () => cmAbrirArquivo(x) }, "Abrir arquivo")] : [])), cmSubForm("documentos", id)),
   );
 }
 // Impressão: HTML da proposta no layout da REV de exemplo (cabeçalho, data e local, destinatário, 8 seções, assinaturas)
@@ -7104,7 +7128,7 @@ function cmCard(p) {
   const dur = cmFmtDur(p.PRAZO_FABRICACAO_DIAS);
   const ini = p.PREVISAO_INICIO ? "Início prev.: " + br(p.PREVISAO_INICIO) : p.PRAZO_INICIO_DIAS ? "Início: " + p.PRAZO_INICIO_DIAS + " d após contrato" : "";
   return h("div", { className: "lgcard cmcard" },
-    h("div", { className: "cmtopo" }, h("b", {}, p.REF + " · REV " + p.REV), h("span", { className: "cmpill " + (CM_CLASSE[p.STATUS] || "") }, p.STATUS)),
+    h("div", { className: "cmtopo" }, h("b", {}, p.REF + " · REV " + p.REV), h("span", { className: "cmpill " + (CM_CLASSE[p.STATUS] || "") }, p.STATUS === "EM ABERTO" ? CM_ETAPAS.find(e => e[0] === cmEtapa(p))[1].slice(3) : p.STATUS)),
     h("div", {}, p.OBRA || "—"),
     h("div", { className: "cmquem" }, h("span", {}, "Emitida por "), h("b", {}, p.EMPRESA || "—"), h("span", {}, " para "), h("b", {}, p.CLIENTE || "—")),
     h("div", {}, plReais(Number(p.VALOR_TOTAL) || 0) + (p.VOLUME_M3 ? " · " + cmNumBR(p.VOLUME_M3) + " m³" : "") + (p.VALOR_M3 ? " · " + plReais(Number(p.VALOR_M3)) + "/m³" : "")),
@@ -7289,7 +7313,7 @@ async function cmAbrir(id) {
   $("#cmemp").replaceChildren(h("option", { value: "" }, "Todas as empresas"), ...cmDados.empresas.grupo.map(e => h("option", { value: e }, e)));
   const todosEsc = [...new Set([...CM_SERVICOS, ...CM_EXTRAS, ...cmDados.propostas.flatMap(cmEscoposDe)])];
   $("#cmescopofiltro").replaceChildren(h("option", { value: "" }, "Todos os escopos"), ...todosEsc.map(e => h("option", { value: e }, e)));
-  if (id === "cmkickoff") cmDesenharKickoff(); else if (id === "cmobras") await cmObrasAbrir(); else cmDesenharLista();
+  if (id === "cmquadro") cmQuadroDesenhar(); else if (id === "cmkickoff") cmDesenharKickoff(); else if (id === "cmobras") await cmObrasAbrir(); else cmDesenharLista();
 }
 $("#cmstatus").onchange = cmDesenharLista;
 $("#cmemp").onchange = cmDesenharLista;
@@ -7357,27 +7381,21 @@ $("#cmexemplo").onclick = () => cmAbrirProposta(null, CM_EXEMPLO);
 $("#cmfechar").onclick = () => $("#cmdlg").close();
 // Imprime o que está no formulário (mesmo sem salvar); os contatos e a REV vêm da proposta salva
 $("#cmimprimir").onclick = () => cmVisualizar({ ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel, ID: cmAtual, SECOES: JSON.stringify(cmSecoes) });
-$("#cmform").onsubmit = async e => {
-  e.preventDefault(); $("#cmerro").textContent = "";
+$("#cmform").onsubmit = e => { e.preventDefault(); cmSalvarProposta(); };
+async function cmSalvarProposta() { // true = salvou
+  $("#cmerro").textContent = "";
   const falta = cmFaltando();
-  if (falta) { $("#cmerro").textContent = falta; return aviso(falta, true); }
+  if (falta) { $("#cmerro").textContent = falta; aviso(falta, true); return false; }
   const antes = new Set(cmDados.propostas.map(p => p.ID));
   try {
-    cmDados = await api("salvarRegistro", "propostas", { ...cmLerCampos($("#cmcampos")), ESCOPO_BASE: cmEscopoSel, SECOES: JSON.stringify(cmSecoes) }, cmAtual, $("#cmmotivo").value);
+    cmDados = await api("salvarRegistro", "propostas", { ...cmLerCampos($("#cmcampos")), STATUS: cmPropostaPorId(cmAtual)?.STATUS || "EM ABERTO", ESCOPO_BASE: cmEscopoSel, SECOES: JSON.stringify(cmSecoes) }, cmAtual, $("#cmmotivo").value);
     const salva = cmAtual ? cmPropostaPorId(cmAtual) : cmDados.propostas.find(p => !antes.has(p.ID));
-    cmAbrirProposta(salva);
-    cmDesenharLista(); if (!$("#cmobras").hidden) cmObrasAbrir().catch(() => {});
+    await cmAbrirProposta(salva);
+    cmAtualizarTelas(); if (!$("#cmobras").hidden) cmObrasAbrir().catch(() => {});
     aviso("Proposta salva.");
-  } catch (x) { $("#cmerro").textContent = x.message; }
-};
-$("#cmaprovar").onclick = async () => {
-  $("#cmerro").textContent = "";
-  try {
-    cmDados = await api("aprovarProposta", cmAtual, $("#cmobra").value);
-    $("#cmdlg").close(); cmDesenharLista();
-    aviso("Proposta aprovada: obra " + $("#cmobra").value.trim().toUpperCase() + ", contrato e kick-off criados. Os setores foram avisados.");
-  } catch (x) { $("#cmerro").textContent = x.message; }
-};
+    return true;
+  } catch (x) { $("#cmerro").textContent = x.message; return false; }
+}
 
 // ---- MÓDULO ENGENHARIA: cadastro de obras. As regras (código, exclusão só sem apontamento, finalizar) ficam no servidor; aqui só a tela ----
 let enObras = null, enOrig = "", enSel = new Set(); // enSel: abreviações marcadas para o lote
@@ -8643,6 +8661,7 @@ $("#xde").value = hoje.slice(0, 8) + "01"; $("#xate").value = hoje;
   if (t) { history.replaceState(null, "", location.pathname); usarLink(q.get("convite") ? "convite" : "ver", t); }
 })();
 </script>
+<script src="comercial-ciclo.js?v=v2.211226-1"></script>
 <script src="planejamento-gantt.js?v=v2.171226-12"></script>
 </body>
 </html>

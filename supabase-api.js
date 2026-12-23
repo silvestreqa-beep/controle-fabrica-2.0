@@ -1336,19 +1336,7 @@
       if (ps.length && !ps.some(p => cmTemAlgumServico(p.escopo_base))) return; // propostas antigas sem serviço marcado: vale o que está na obra
       chk(await sb.from("obras").update({ tem_montagem: ps.some(p => cmTemServico(p.escopo_base, "Montagem")) }).ilike("abreviacao", igual));
     };
-    if (acao === "getComercial") {
-      const [prop, rev, cont, ev, doc, ko, emp] = await Promise.all([
-        sb.from("com_propostas").select("id,ref,obra,empresa,cliente,tipo_servico,status,rev,data_emissao,validade_dias,volume_m3,valor_m3,valor_total,prazo_fabricacao_dias,prazo_inicio_dias,previsao_inicio,escopo_base,responsavel,escopo_contratada,escopo_contratante,pagamento,condicoes,obs,obra_abrev,atualizado_em,cabecalho,local_emissao,quantidade,unidade,valor_unitario,forma_faturamento,adiantamento_pct"),
-        sb.from("com_revisoes").select("id,id_proposta,rev,data,volume_m3,valor_m3,valor_total,motivo"),
-        sb.from("com_contatos").select("*"),
-        sb.from("com_eventos").select("*"),
-        sb.from("com_documentos").select("*"),
-        sb.from("com_kickoff").select("*"),
-        sb.from("empresas").select("nome,tipo,ativa,cnpj,contato,telefone,email,cidade_uf"),
-      ]);
-      const emps = chk(emp).filter(e => e.ativa !== false);
-      return {
-        propostas: chk(prop).map(p => ({
+    const mapProposta = p => ({
           ID: p.id, REF: p.ref || "", OBRA: p.obra || "", EMPRESA: p.empresa || "", CLIENTE: p.cliente || "",
           TIPO_SERVICO: p.tipo_servico || "", STATUS: p.status || "EM ABERTO", REV: p.rev || "00",
           DATA_EMISSAO: iso(p.data_emissao), VALIDADE_DIAS: p.validade_dias ?? "", VOLUME_M3: p.volume_m3 ?? "",
@@ -1362,10 +1350,25 @@
           ATUALIZADO_EM: p.atualizado_em || "", CABECALHO: typeof p.cabecalho === "string" ? p.cabecalho : (p.cabecalho?.texto || ""),
           LOCAL_EMISSAO: p.local_emissao || "", QUANTIDADE: p.quantidade ?? "", UNIDADE: p.unidade || "", VALOR_UNITARIO: p.valor_unitario ?? "",
           FORMA_FATURAMENTO: p.forma_faturamento || "", ADIANTAMENTO_PCT: p.adiantamento_pct ?? "",
-        })),
+          ETAPA: p.etapa || "ELABORANDO", ENVIADA_EM: iso(p.enviada_em), RETORNO_EM: iso(p.retorno_em), ACEITA_EM: iso(p.aceita_em), PEDIDO_CLIENTE: p.pedido_cliente || "",
+          MOTIVO_PERDA: p.motivo_perda || "", KICKOFF_EM: iso(p.kickoff_em), KICKOFF_HORA: hhmm(p.kickoff_hora), LIBERADA_EM: iso(p.liberada_em),
+        });
+    if (acao === "getComercial") {
+      const [prop, rev, cont, ev, doc, ko, emp] = await Promise.all([
+        sb.from("com_propostas").select("id,ref,obra,empresa,cliente,tipo_servico,status,rev,data_emissao,validade_dias,volume_m3,valor_m3,valor_total,prazo_fabricacao_dias,prazo_inicio_dias,previsao_inicio,escopo_base,responsavel,escopo_contratada,escopo_contratante,pagamento,condicoes,obs,obra_abrev,atualizado_em,cabecalho,local_emissao,quantidade,unidade,valor_unitario,forma_faturamento,adiantamento_pct,etapa,enviada_em,retorno_em,aceita_em,pedido_cliente,motivo_perda,kickoff_em,kickoff_hora,liberada_em"),
+        sb.from("com_revisoes").select("id,id_proposta,rev,data,volume_m3,valor_m3,valor_total,motivo,etapa_env:dados->>etapa"),
+        sb.from("com_contatos").select("*"),
+        sb.from("com_eventos").select("*"),
+        sb.from("com_documentos").select("*"),
+        sb.from("com_kickoff").select("*"),
+        sb.from("empresas").select("nome,tipo,ativa,cnpj,contato,telefone,email,cidade_uf"),
+      ]);
+      const emps = chk(emp).filter(e => e.ativa !== false);
+      return {
+        propostas: chk(prop).map(mapProposta),
         revisoes: chk(rev).map(r => ({
           ID: r.id, ID_PROPOSTA: r.id_proposta, REV: r.rev || "", DATA: iso(r.data),
-          VOLUME_M3: r.volume_m3 ?? "", VALOR_M3: r.valor_m3 ?? "", VALOR_TOTAL: r.valor_total ?? "", MOTIVO: r.motivo || "",
+          VOLUME_M3: r.volume_m3 ?? "", VALOR_M3: r.valor_m3 ?? "", VALOR_TOTAL: r.valor_total ?? "", MOTIVO: r.motivo || "", ENVIADA: !!(r.etapa_env ?? r.dados?.etapa),
         })),
         contatos: chk(cont).map(c => ({
           ID: c.id, ID_PROPOSTA: c.id_proposta, LADO: c.lado || "", NOME: c.nome || "",
@@ -1377,7 +1380,7 @@
         })),
         documentos: chk(doc).map(d => ({
           ID: d.id, ID_PROPOSTA: d.id_proposta, TIPO: d.tipo || "", NUMERO: d.numero || "",
-          DATA: iso(d.data), VALOR: d.valor ?? "", STATUS: d.status || "", LINK: d.link || "", OBS: d.obs || "",
+          DATA: iso(d.data), VALOR: d.valor ?? "", STATUS: d.status || "", LINK: d.link || "", OBS: d.obs || "", REV: d.rev || "", ARQUIVO: d.arquivo_nome || "",
         })),
         kickoff: chk(ko).map(k => ({
           ID: k.id, ID_PROPOSTA: k.id_proposta, ITEM: k.item || "", RESPONSAVEL: k.responsavel || "",
@@ -1468,12 +1471,10 @@
       if (!pr) throw err("Proposta não encontrada. Atualize a tela.");
       if (!cmTemAlgumServico(pr.escopo_base)) throw err("Marque os serviços do contrato e salve a proposta antes de aprovar.");
       const tem = s => cmTemServico(pr.escopo_base, s), temMont = tem("Montagem");
-      chk(await sb.from("com_propostas").update({ status: "APROVADA", obra_abrev: ob, atualizado_em: spAgora() }).eq("id", idProp));
       // a obra nasce da proposta (se ainda não existe); a Engenharia completa código, etapas etc.
       const jaObra = chk(await sb.from("obras").select("abreviacao").ilike("abreviacao", ob)).length;
       if (!jaObra) chk(await sb.from("obras").insert({ abreviacao: ob, nome: txt(pr.obra), tipo: "CLIENTE", contratante: txt(pr.cliente), proposta_ref: txt((pr.ref || "") + " REV " + (pr.rev || "00")), tem_montagem: temMont, ativa: true,
         observacao: "Criada pela aprovação da proposta " + (pr.ref || "") + " REV " + (pr.rev || "00") + "." }));
-      else await acertarMontagemDaObra(ob);
       // contrato para Medições: só se ainda não houver; o valor fica vazio (vem das propostas aprovadas)
       const PCT = { NOTA_ENTREGA: [0, 100, 0], NOTA_FABRICACAO: [100, 0, 0] }[pr.forma_faturamento] || [0, 0, 0];
       const total = num(pr.valor_total), adi = total && pr.adiantamento_pct ? Math.round(total * Number(pr.adiantamento_pct)) / 100 : 0;
@@ -1489,8 +1490,37 @@
       if (!existing.length) {
         chk(await sb.from("com_kickoff").insert(padrao.map(([setor, item]) => ({ id: uid("ck"), id_proposta: idProp, item, setor, status: "PENDENTE" }))));
       }
+      // por último: o banco confere documento, valor e kick-off; se recusar, dá para corrigir e tentar de novo sem duplicar nada
+      chk(await sb.from("com_propostas").update({ status: "APROVADA", obra_abrev: ob, atualizado_em: spAgora() }).eq("id", idProp));
+      if (jaObra) await acertarMontagemDaObra(ob);
       await registrarLog("Comercial", "aprovarProposta", `aprovou a proposta ${pr.ref} (obra ${ob})`);
       return sbApi("getComercial");
+    }
+    if (acao === "mudarEtapaProposta") { // [id, ENVIAR | RETORNO | ACEITAR | VOLTAR | ALTERAR | REABRIR | PERDER | KICKOFF, dados]
+      const [id, mov, dados] = args, antes = chk(await sb.from("com_propostas").select("ref,rev,status,obra_abrev").eq("id", id).single());
+      chk(await sb.rpc("com_proposta_mover", { p_id: id, p_acao: mov, p: dados || {} }));
+      if (antes.status === "APROVADA" && mov === "PERDER" && antes.obra_abrev) await acertarMontagemDaObra(antes.obra_abrev);
+      const fez = { ENVIAR: "marcou como enviada", RETORNO: "remarcou o retorno d", ACEITAR: "registrou o aceite d", VOLTAR: "desfez a etapa d", ALTERAR: "abriu nova revisão d", REABRIR: "reabriu", PERDER: "encerrou", KICKOFF: "marcou o kick-off d" }[mov];
+      await registrarLog("Comercial", acao, fez + (fez.endsWith(" d") ? "a" : " a") + " proposta " + antes.ref + " REV " + antes.rev);
+      return sbApi("getComercial");
+    }
+    if (acao === "salvarDocumentoProposta") {
+      const [d, dados] = args;
+      chk(await sb.rpc("com_documento_salvar", { p: { id_proposta: d.ID_PROPOSTA, tipo: d.TIPO, numero: txt(d.NUMERO), data: txt(d.DATA), valor: num(d.VALOR), status: "APROVADO", arquivo_nome: d.ARQUIVO }, p_dados: dados }));
+      await registrarLog("Comercial", acao, "anexou um documento de proposta");
+      return sbApi("getComercial");
+    }
+    if (acao === "getArquivoProposta") return chk(await sb.from("com_arquivos").select("dados").eq("id_documento", args[0]).single()).dados;
+    if (acao === "getRevisaoProposta") { const d = chk(await sb.from("com_revisoes").select("dados").eq("id", args[0]).single()).dados; return { ...mapProposta(d), SECOES: d.secoes }; }
+    if (acao === "getObrasNovas") {
+      const r = await sb.rpc("obras_novas");
+      if (r.error && ["PGRST202", "42883"].includes(r.error.code)) return []; // comercial_ciclo.sql ainda não rodado
+      return chk(r).map(o => ({ id: o.id, obra: o.obra || "", nome: o.nome || "", ref: o.ref || "", cliente: o.cliente || "", servicos: cmEscopoServicos(o.servicos), kickoff: iso(o.kickoff_em), hora: o.kickoff_hora || "", aditivo: !!o.aditivo, liberada: iso(o.liberada_em), setores: o.setores || [], cientes: o.cientes || [] }));
+    }
+    if (acao === "marcarObraCiente") {
+      chk(await sb.rpc("obra_ciente", { p_id: args[0] }));
+      await registrarLog("Comercial", acao, "confirmou estar ciente da obra " + (args[1] || ""));
+      return sbApi("getObrasNovas");
     }
     if (acao === "getKickoff") {
       const r = await sb.rpc("kickoff_lista");

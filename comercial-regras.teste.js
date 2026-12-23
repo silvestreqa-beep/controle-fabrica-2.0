@@ -1,6 +1,6 @@
 // node comercial-regras.teste.js  →  "ok"  (números fictícios)
 const assert = require("assert");
-const { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, cmProximaRef, CM_SETORES } = require("./comercial-regras.js");
+const { cmEscopoLer, cmEscopoMarcar, cmTemServico, cmTemAlgumServico, cmEscopoServicos, cmEscopoResumo, cmKickoffPadrao, cmConferirUnitario, cmNumerarLista, cmProximaRef, cmEtapaDe, cmConferencia, CM_SETORES } = require("./comercial-regras.js");
 
 // kick-off: só o que o escopo pede, sempre com setor conhecido
 const base = cmKickoffPadrao({ fab: true, transp: true, mont: false, adiPct: 0 });
@@ -42,4 +42,14 @@ const refs = [{ REF: "0099-25XYZ", EMPRESA: "Xis" }, { REF: "0007-26ABC", EMPRES
 assert.strictEqual(cmProximaRef(refs, "Abc Pré", "26"), "0013-26ABC");
 assert.strictEqual(cmProximaRef(refs, "Ômega Mix", "27"), "0100-27OMEGA");
 assert.strictEqual(cmProximaRef([], "Abc Pré", "26"), "0001-26ABC");
+// ciclo da proposta
+const prop = { STATUS: "EM ABERTO", ETAPA: "ACEITA", REV: "01", VALOR_TOTAL: 1000, ESCOPO_BASE: ["Transporte"], KICKOFF_EM: "2030-01-05" }, oc = { TIPO: "PEDIDO / OC", REV: "01", ARQUIVO: "oc.pdf", VALOR: "1000" };
+assert.strictEqual(cmEtapaDe(prop, []), "ACEITA");
+assert.strictEqual(cmEtapaDe(prop, [oc]), "CONFERENCIA");
+assert.strictEqual(cmEtapaDe(prop, [{ ...oc, REV: "00" }, { ...oc, ARQUIVO: "" }, { ...oc, TIPO: "ART" }]), "ACEITA"); // documento de outra revisão, sem arquivo ou de outro tipo não prova
+assert.strictEqual(cmEtapaDe({ ...prop, STATUS: "PERDIDA" }, [oc]), "PERDIDA");
+assert.strictEqual(cmEtapaDe({ ...prop, STATUS: "APROVADA", ETAPA: "ELABORANDO" }, []), "OBRA"); // aprovada antes do ciclo
+assert.deepStrictEqual(cmConferencia(prop, [oc]).map(x => x.ok), [true, true, true, true]);
+assert.deepStrictEqual(cmConferencia(prop, [{ ...oc, VALOR: "999" }]).map(x => x.ok), [true, false, true, true]);
+assert.deepStrictEqual(cmConferencia({ ...prop, ESCOPO_BASE: [], KICKOFF_EM: "" }, []).map(x => x.ok), [false, false, false, false]);
 console.log("ok");
