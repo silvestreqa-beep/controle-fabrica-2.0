@@ -22,6 +22,7 @@ const RDO_IC = {
   caminhao: '<path d="M2 6h11v10H2zM13 9h4.5L22 13v3h-9z"/><circle cx="6.5" cy="17.5" r="2" fill="#fff"/><circle cx="17.5" cy="17.5" r="2" fill="#fff"/>',
   montar: '<path d="M12 2v5M9 7h6v4H9zM5 22V13h14v9M9 13v9M15 13v9"/>', massa: '<path d="M3 13h18l-2 7H5zM8 13c0-4 2-5 4-9 2 4 4 5 4 9"/>',
   rolo: '<rect x="4" y="3" width="14" height="6" rx="1.5"/><path d="M18 6h3v5h-9v3M10.5 14h3v7h-3z"/>', alerta: '<path d="M12 3 2.5 20h19zM12 9.5v5M12 17.3h.01"/>',
+  reforco: '<rect x="3" y="7" width="18" height="10" rx="1.5"/><path stroke-width="3" d="M7 12h.01M12 12h.01M17 12h.01"/>',
   volta: '<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/>', portao: '<path d="M4 21V5M20 21V5M4 8h16M4 16h16M9 8v8M15 8v8"/>', cone: '<path d="M4 20h16M7 20l4-15h2l4 15M9 13h6M8 16.5h8"/>',
   escudo: '<path d="M12 3 4 6v6c0 5 3.5 7.5 8 9 4.5-1.5 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>', regua: '<path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/>',
   quebrou: '<path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.5 2.5 0 0 1-3.5-3.5zM14.5 6.5 17 3M4 4l4 4M4 8V4h4"/>', gerador: '<rect x="3" y="7" width="18" height="11" rx="2"/><path d="M6 18v3M18 18v3M12.5 9 10 13h4l-2.5 4"/>',

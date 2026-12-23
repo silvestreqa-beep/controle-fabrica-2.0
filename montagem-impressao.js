@@ -42,12 +42,12 @@ function miPecasAgrupadas(pecas) {
   const g = new Map();
   for (const p of pecas) {
     if (!p.marcas) { g.set(Symbol(), { p, ns: null }); continue; } // modelo antigo: como está
-    const k = [p.nomePeca, p.etapa, p.marcas.join("+"), p.motivo, p.obs].join("|");
+    const k = [p.nomePeca, p.etapa, p.marcas.join("+"), p.motivo, p.reforco, p.obs].join("|");
     if (!g.has(k)) g.set(k, { p, ns: [] });
     g.get(k).ns.push(Number(p.n) || 1);
   }
   return [...g.values()].map(({ p, ns }) => [p.nomePeca, p.etapa || "—", ns ? `nº ${miFaixas(ns)}${ns.length > 1 ? ` (${ns.length})` : ""}` : `${p.qtd || 0} un.`,
-    p.marcas ? p.marcas.join(" · ") : p.status || "", [p.motivo, p.obs].filter(Boolean).join(" · ")]);
+    p.marcas ? p.marcas.join(" · ") : p.status || "", [p.motivo, mpRefMarca(p) && p.reforco, p.obs].filter(Boolean).join(" · ")]);
 }
 // mede o relatório numa moldura escondida e devolve o HTML já encolhido para caber numa folha
 async function htmlMontagemRDOFolha(d, cor) {
@@ -86,7 +86,8 @@ function htmlMontagemRDO(d, cor, zoom = 1) {
   const pen = L("pendencias").map(p => [p.atividade, p.responsavel, _rfD(p.prazo), p.prioridade]);
 
   const fotosRdo = ((d.fotosOcorrencias || {})[MF_OC] || []).map(x => x && x.foto).filter(mfOk).slice(0, MF_MAX);
-  const fotosOc = L("ocorrencias").flatMap(o => fOc(o.id).map(x => [x.foto, `${o.tipo}: ${o.descricao}`]));
+  const fotosOc = [...L("ocorrencias").flatMap(o => fOc(o.id).map(x => [x.foto, `${o.tipo}: ${o.descricao}`])),
+    ...L("pecas").filter(p => mpRefMarca(p) && p.refFoto).flatMap(p => fOc(p.refFoto).map(x => [x.foto, [`${mpRot(p)}: ${mpRefMarca(p)}`, p.reforco].filter(Boolean).join(" · ")]))];
   const rodape = miCssTxt(`RDO Montagem · ${d.obra} · ${dataBr}`);
   const cab = sub => `<div class="top"><div><h1>RELATÓRIO DIÁRIO DE OBRA · MONTAGEM${sub}</h1><div class="emp">${E(d.empresa)}${typeof egLinhaRelatorio === "function" ? egLinhaRelatorio(d.empresa).replace(/<\/?div[^>]*>/g, " ") : ""}</div>
     ${ac.img ? `<span class="ok">✓ Assinado pelo cliente em ${E(asQuando(ac.em))}</span>` : ""}</div><div class="idt"><small>Data</small><b>${E(dataBr)}</b><small>Obra</small><b>${E(d.obra)}</b></div></div>`;
@@ -114,6 +115,6 @@ function htmlMontagemRDO(d, cor, zoom = 1) {
 </div></section>
 ${fotosRdo.length || fotosOc.length ? `<section class="pg">${cab(" · ANEXO FOTOGRÁFICO")}
   ${fotosRdo.length ? `<div class="fg">${fotosRdo.map((x, i) => `<figure><img src="${E(x)}" alt=""><figcaption>Foto ${i + 1}</figcaption></figure>`).join("")}</div>` : ""}
-  ${fotosOc.length ? `<h3>Fotos das ocorrências</h3><div class="fg">${fotosOc.map(([x, leg]) => `<figure><img src="${E(x)}" alt=""><figcaption>${E(leg)}</figcaption></figure>`).join("")}</div>` : ""}
+  ${fotosOc.length ? `<h3>Fotos das ocorrências e dos reforços</h3><div class="fg">${fotosOc.map(([x, leg]) => `<figure><img src="${E(x)}" alt=""><figcaption>${E(leg)}</figcaption></figure>`).join("")}</div>` : ""}
 </section>` : ""}</body></html>`;
 }

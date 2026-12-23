@@ -6,7 +6,10 @@ const RDO_RESPS = [["Cliente", "Cliente"], ["Nossa empresa", "Nossa empresa"], [
 const RDO_RESP_SUGERIDA = { [RDO_CHUVA]: "Clima", "Frente não liberada / Aguardando cliente": "Cliente" };
 const RDO_PAROU = [["p", "Pessoas", "gente"], ["m", "Máquinas", "guindaste"], ["pm", "Os dois", "dois"]];
 const RDO_ACOES = { Recebida: ["Chegou na obra", "caminhao", "Que peças chegaram hoje?"], Montada: ["Montamos", "montar", "Que peças vocês montaram hoje?"], Solidarizada: ["Solidarizamos", "massa", "Que peças foram solidarizadas hoje?"], Acabamento: ["Fizemos acabamento", "rolo", "Que peças tiveram acabamento hoje?"] };
-const RDO_MARCA = { Recebida: ["Chegou", "caminhao"], Montada: ["Montada", "montar"], Solidarizada: ["Solidarizada", "massa"], Acabamento: ["Acabamento", "rolo"], Reprovada: ["Reprovada", "alerta"], Reparada: ["Consertada aqui", "martelo"], Resolvida: ["Liberada sem conserto", "ok"], Devolvida: ["Voltou para a fábrica", "volta"] };
+const RDO_MARCA = { Recebida: ["Chegou", "caminhao"], Montada: ["Montada", "montar"], Solidarizada: ["Solidarizada", "massa"], Acabamento: ["Acabamento", "rolo"], Reprovada: ["Reprovada", "alerta"], Reparada: ["Consertada aqui", "martelo"], Resolvida: ["Liberada sem conserto", "ok"], Devolvida: ["Voltou para a fábrica", "volta"],
+  [MP_PRECISA]: ["Precisa de reforço", "reforco"], [MP_EXECUTA]: ["Reforço em execução", "martelo"], [MP_CONCLUIU]: ["Reforço concluído", "ok"] };
+const RDO_REFORCO = [[MP_PRECISA, "Precisa", "reforco"], [MP_EXECUTA, "Em execução", "martelo"], [MP_CONCLUIU, "Concluído", "ok"]];
+const RDO_REFORCOS = ["Reforço metálico", "Inserido"];
 const RDO_FALHAS = ["Trinca", "Quebrada", "Medida errada", "Inserto errado", "Furo fora do lugar"];
 const RDO_DESDE_SEMPRE = "2000-01-01";
 
@@ -14,27 +17,63 @@ const RDO_DESDE_SEMPRE = "2000-01-01";
 const rdoCatalogo = () => (mtRdoD.auto && mtRdoD.auto.catalogoPecas) || [];
 const rdoProblema = p => !!p.marcas && mpTemMotivo(p);
 const rdoUnidades = () => rdoCatalogo().flatMap(e => (e.unidades || []).map(u => ({ nomePeca: e.nomePeca, etapa: e.etapa, n: u.n, volUnit: e.volUnit || 0, idQual: e.idQual || "", u, uid: mpUid(e.nomePeca, e.etapa, u.n) })));
+const rdoRefHoje = x => mpRefMarca(mtRdoD.pecas.find(p => p.uid === x.uid) || {}) || (x.u.ref ? x.u.ref.estado : ""); // a marca de hoje vale mais que a dos outros dias
+const rdoRefEspera = x => [MP_PRECISA, MP_EXECUTA].includes(rdoRefHoje(x));
 function rdoMarcarPecas(lista, mc, motivo) {
   const r = mtRdoD;
   mpAplicar(r, lista.map(({ nomePeca, etapa, n, volUnit, idQual }) => ({ nomePeca, etapa, n, volUnit, idQual })), mc);
   if (motivo) lista.forEach(x => { const p = r.pecas.find(y => y.uid === x.uid); if (p) { p.motivo = motivo; mpOcDaPeca(r, p); } });
 }
 function rdoTelaPecas() {
-  const r = mtRdoD, hojeTem = new Set(r.pecas.map(p => p.uid)), esperando = rdoLer() ? [] : rdoUnidades().filter(x => x.u.rep && !hojeTem.has(x.uid));
+  const r = mtRdoD, hojeTem = new Set(r.pecas.map(p => p.uid)), esperando = rdoLer() ? [] : rdoUnidades().filter(x => x.u.rep && !hojeTem.has(x.uid)), refs = rdoLer() ? [] : rdoUnidades().filter(rdoRefEspera);
   const cartao = (p, i) => rdoLinha({ icone: "peca", titulo: mpRot(p) || "Peça sem nome", ruim: rdoProblema(p), abrir: () => rdoFichaPeca(i),
-    texto: [p.etapa && "Etapa " + p.etapa, p.marcas ? p.motivo : `${p.qtd || 0} un. · ${p.status || "Montada"} (modelo antigo)`, p.obs].filter(Boolean).join(" · "),
-    etqs: (p.marcas || []).map(m => rdoEtq(RDO_MARCA[m] ? RDO_MARCA[m][0] : m, MP_MOTIVO.includes(m) ? "ruim" : "ok")) });
+    texto: [p.etapa && "Etapa " + p.etapa, p.marcas ? [p.motivo, mpRefMarca(p) && p.reforco].filter(Boolean).join(" · ") : `${p.qtd || 0} un. · ${p.status || "Montada"} (modelo antigo)`, p.obs].filter(Boolean).join(" · "),
+    etqs: (p.marcas || []).map(m => rdoEtq(RDO_MARCA[m] ? RDO_MARCA[m][0] : m, MP_MOTIVO.includes(m) ? "ruim" : [MP_PRECISA, MP_EXECUTA].includes(m) ? "am" : "ok")) });
   return [rdoH("div", { className: "rdo-ops rdo-edita" }, MP_ETAPAS.map(e => rdoBt("rdo-op alto", RDO_ACOES[e][0], () => rdoEscolherPecas(e), RDO_ACOES[e][1]))),
-    rdoBt("rdo-bt ruim cheio rdo-edita", "Peça com problema", () => rdoEscolherPecas("Reprovada"), "alerta", { style: "margin:8px 0 12px" }),
+    rdoBt("rdo-bt ruim cheio rdo-edita", "Peça com problema", () => rdoEscolherPecas("Reprovada"), "alerta", { style: "margin:8px 0 8px" }),
+    rdoBt("rdo-bt s cheio rdo-edita", "Reforço ou inserido", () => rdoEscolherReforco(), "reforco", { style: "margin:0 0 12px" }),
     ...esperando.map(x => rdoFaixa(`${x.nomePeca} nº ${x.n} está reprovada`, `${x.u.rep.motivo || "Sem motivo"} (${br(x.u.rep.data)})`, rdoBt("rdo-bt s", "Resolver", () => rdoResolverPeca(x)))),
+    refs.length > 0 && rdoFaixa(rdoPlural(refs.length, "peça com reforço pendente", "peças com reforço pendente"), rdoTextoReforcos(refs), rdoBt("rdo-bt s", "Marcar", () => rdoEscolherReforco(refs.some(x => rdoRefHoje(x) === MP_PRECISA) ? MP_EXECUTA : MP_CONCLUIU))),
     rdoSub(r.pecas.length ? `Lançadas hoje: ${r.pecas.length}` : "Lançadas hoje"), r.pecas.length ? rdoH("div", { className: "rdo-cartoes" }, r.pecas.map(cartao)) : rdoNota("Nenhuma ainda.")];
 }
 const rdoCamposMotivo = (o, re) => [rdoSub("Qual é o problema?"), rdoSugestoes(RDO_FALHAS, o, "motivo", re), rdoCampo("Outro problema", o, "motivo")];
 
+// "P1 nº 2: Inserido · P4 nº 1: em execução · e mais 3"
+function rdoTextoReforcos(refs) {
+  const de = x => (mtRdoD.pecas.find(p => p.uid === x.uid) || {}).reforco || (x.u.ref && x.u.ref.texto) || "";
+  const t = refs.slice(0, 3).map(x => `${x.nomePeca} nº ${x.n}: ${[rdoRot(RDO_REFORCO, rdoRefHoje(x)).toLowerCase(), de(x)].filter(Boolean).join(", ")}`);
+  return [...t, refs.length > 3 && `e mais ${refs.length - 3}`].filter(Boolean).join(" · ");
+}
+// várias peças de uma vez: primeiro a situação, depois os números
+function rdoEscolherReforco(estado = MP_PRECISA) {
+  const r = mtRdoD, tudo = rdoUnidades(); let q = "";
+  const SERVE = { [MP_PRECISA]: x => !rdoRefEspera(x), [MP_EXECUTA]: x => rdoRefHoje(x) === MP_PRECISA, [MP_CONCLUIU]: rdoRefEspera };
+  rdoFicha({ titulo: "Reforço ou inserido", obj: { estado, uids: [], fora: "", reforco: "" }, okTxt: "Registrar",
+    valida: o => (!o.uids.length && !o.fora.trim() ? "Toque no número das peças." : o.estado === MP_PRECISA && !o.reforco.trim() && "Diga o que a peça precisa."),
+    guardar: o => {
+      const nome = o.fora.trim().toUpperCase(), l = [...tudo.filter(x => o.uids.includes(x.uid)), ...(nome ? [{ nomePeca: nome, etapa: "", n: 1, volUnit: 0, idQual: "", uid: mpUid(nome, "", 1) }] : [])];
+      rdoMarcarPecas(l, o.estado);
+      l.forEach(x => { const p = r.pecas.find(y => y.uid === x.uid); p.reforco = o.reforco.trim() || p.reforco || (x.u && x.u.ref && x.u.ref.texto) || ""; });
+      rdoAvisa(`${rdoPlural(l.length, "peça marcada", "peças marcadas")}. Salve o RDO e toque na peça para pôr a foto.`);
+    },
+    corpo: (o, re) => {
+      const sel = new Set(o.uids), caixa = h("div"), alterna = (uids, por) => { o.uids = por ? [...new Set([...o.uids, ...uids])] : o.uids.filter(x => !uids.includes(x)); re(); };
+      const pinta = () => {
+        const l = tudo.filter(x => sel.has(x.uid) || (SERVE[o.estado](x) && (!q || `${x.nomePeca} ${x.n}`.toUpperCase().includes(q))));
+        caixa.replaceChildren(...(!l.length && !q && tudo.length ? [rdoNota(o.estado === MP_EXECUTA ? "Nenhuma peça esperando reforço." : o.estado === MP_CONCLUIU ? "Nenhuma peça com reforço pendente." : "Todas as peças já têm reforço pendente.")] : rdoGradePecas(l, tudo, true, sel, alterna)));
+      };
+      pinta();
+      return [rdoSub("Como está?"), rdoOps(o, "estado", RDO_REFORCO, re, { n: 3, depois: () => { o.uids = []; } }), ...(o.estado === MP_PRECISA ? rdoCamposReforco(o, re) : []), rdoSub("Quais peças?"), tudo.length > 0 && rdoBusca("Buscar peça", q, v => { q = v; pinta(); }), caixa,
+        o.uids.length > 0 && rdoSub(rdoPlural(o.uids.length, "peça escolhida", "peças escolhidas")),
+        rdoMais("Peça que não está na lista", rdoCampo("Nome da peça", o, "fora", { maxLength: 80 }))];
+    } });
+}
+const rdoCamposReforco = (o, re) => [rdoSub("O que a peça precisa?"), rdoSugestoes(RDO_REFORCOS, o, "reforco", re), rdoCampo("Descreva", o, "reforco", { placeholder: "Ex.: chapa no consolo" })];
+
 // grade de números de uma peça (ou das peças que só têm uma unidade)
 function rdoGrupoPecas(nome, sub, l, unicas, sel, alterna) {
   const us = l.map(x => x.uid), cheio = us.every(u => sel.has(u));
-  const botao = x => rdoH("button", { type: "button", className: "rdo-num" + (x.u.rep ? " rep" : ""), "aria-pressed": sel.has(x.uid), "aria-label": `${x.nomePeca} número ${x.n}${x.etapa ? ", etapa " + x.etapa : ""}${x.u.rep ? ", reprovada" : ""}`, onclick: () => alterna([x.uid], !sel.has(x.uid)) }, unicas ? x.nomePeca : "nº " + x.n, x.u.rep && h("small", {}, "reprovada"));
+  const botao = x => rdoH("button", { type: "button", className: "rdo-num" + (x.u.rep ? " rep" : rdoRefEspera(x) ? " ref" : ""), "aria-pressed": sel.has(x.uid), "aria-label": `${x.nomePeca} número ${x.n}${x.etapa ? ", etapa " + x.etapa : ""}${x.u.rep ? ", reprovada" : ""}${rdoRefEspera(x) ? ", " + rdoRefHoje(x).toLowerCase() : ""}`, onclick: () => alterna([x.uid], !sel.has(x.uid)) }, unicas ? x.nomePeca : "nº " + x.n, x.u.rep && h("small", {}, "reprovada"), rdoRefEspera(x) && h("small", {}, "reforço"));
   return rdoH("section", { className: "rdo-grupo" }, h("div", { className: "rdo-gcab" }, h("span", {}, h("b", {}, nome), h("small", {}, sub)), rdoBt("rdo-chip", cheio ? "Nenhuma" : "Todas", () => alterna(us, !cheio), null, { "aria-label": `${cheio ? "Desmarcar" : "Marcar"} todas: ${nome}` })),
     rdoH("div", { className: "rdo-nums" + (unicas ? " largos" : "") }, l.map(botao)));
 }
@@ -77,13 +116,20 @@ function rdoFichaPeca(i) {
   const r = mtRdoD, p = r.pecas[i], nome = mpRot(p) || "Peça sem nome", u = p.uid && mpMapaUnidades(rdoCatalogo()).get(p.uid)?.u;
   const remover = () => rdoComDesfazer(`${nome} saiu do dia.`, () => { if (p.marcas) mpTirarOc(r, p); r.pecas.splice(i, 1); });
   if (!p.marcas) return rdoFicha({ titulo: nome, obj: p, remover, guardar: o => { r.pecas[i] = o; }, corpo: o => [rdoNota(`Lançada no modelo antigo: ${p.qtd || 0} un. · ${p.status || "Montada"}${p.etapa ? " · Etapa " + p.etapa : ""}.`), rdoCampo("Observação", o, "obs")] });
-  const marcas = (o, re) => MP_MARCAS.filter(m => !MP_OK.includes(m) || (u && u.rep) || o.marcas.some(x => MP_OK.includes(x))).map(m => {
+  const marcas = (o, re) => MP_MARCAS.filter(m => !MP_REFORCO.includes(m) && (!MP_OK.includes(m) || (u && u.rep) || o.marcas.some(x => MP_OK.includes(x)))).map(m => {
     const on = o.marcas.includes(m);
     return rdoBt("rdo-op lado " + (MP_MOTIVO.includes(m) ? "ruim" : "pront"), RDO_MARCA[m][0], () => { o.marcas = on ? o.marcas.filter(x => x !== m) : mpJuntar(o.marcas, m); re(); }, RDO_MARCA[m][1], { "aria-pressed": on });
   });
-  rdoFicha({ titulo: nome, obj: p, remover, valida: o => mpTemMotivo(o) && !String(o.motivo || "").trim() && "Diga qual é o problema da peça.",
+  // situação do reforço no dia, o que precisa e as fotos (só depois de salvar o RDO, como nas paradas)
+  const fotos = p.refFoto && r.salvas.has(p.refFoto) ? mtOcFotos(r, { id: p.refFoto }, rdoLer()) : null;
+  const reforco = (o, re) => {
+    const est = mpRefMarca(o), toca = m => { o.marcas = est === m ? o.marcas.filter(x => x !== m) : mpJuntar(o.marcas, m); if (!o.reforco && u && u.ref) o.reforco = u.ref.texto; re(); };
+    return [rdoSub("Reforço ou inserido"), rdoH("div", { className: "rdo-ops", style: "--n:3", role: "group", "aria-label": "Reforço ou inserido" }, RDO_REFORCO.map(([m, t, ic]) => rdoBt("rdo-op", t, () => toca(m), ic, { "aria-pressed": est === m }))),
+      ...(est ? [...rdoCamposReforco(o, re), fotos || rdoNota("Para pôr a foto: guarde, salve o RDO e abra a peça de novo.")] : [])];
+  };
+  rdoFicha({ titulo: nome, obj: p, remover, valida: o => (mpTemMotivo(o) && !String(o.motivo || "").trim() ? "Diga qual é o problema da peça." : mpRefMarca(o) === MP_PRECISA && !String(o.reforco || "").trim() && "Diga o que a peça precisa."),
     guardar: o => { mpAcertar(o); r.pecas[i] = o; if (mpTemMotivo(o)) mpOcDaPeca(r, o); else mpTirarOc(r, o); },
-    corpo: (o, re) => [rdoNota(u ? (mpAntes(u) ? "Antes de hoje: " + mpAntes(u) : "Nada antes de hoje.") : "Fora da lista de peças da obra."), rdoH("div", { className: "rdo-ops" }, marcas(o, re)), ...(mpTemMotivo(o) ? rdoCamposMotivo(o, re) : []), rdoCampo("Observação", o, "obs")] });
+    corpo: (o, re) => [rdoNota(u ? (mpAntes(u) ? "Antes de hoje: " + mpAntes(u) : "Nada antes de hoje.") : "Fora da lista de peças da obra."), rdoH("div", { className: "rdo-ops" }, marcas(o, re)), ...(mpTemMotivo(o) ? rdoCamposMotivo(o, re) : []), ...reforco(o, re), rdoCampo("Observação", o, "obs")] });
 }
 
 // ---- paradas ----

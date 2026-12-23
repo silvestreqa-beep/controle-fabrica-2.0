@@ -46,7 +46,7 @@ const RDO_BLOCOS = [
 const rdoNFotos = r => (r.fotosOcorrencias[MF_OC] || []).length;
 function rdoTextoPecas(r) {
   const c = (e, um, v) => { const n = r.pecas.filter(p => (p.marcas || []).includes(e)).length; return n && rdoPlural(n, um, v); }, ruins = r.pecas.filter(rdoProblema).length, antigas = rdoSoma(r.pecas.filter(p => !p.marcas), p => p.qtd);
-  return [c("Recebida", "chegou", "chegaram"), c("Montada", "montada", "montadas"), c("Solidarizada", "solidarizada", "solidarizadas"), c("Acabamento", "com acabamento", "com acabamento"), ruins && ruins + " com problema", antigas && rdoPlural(antigas, "montada", "montadas")].filter(Boolean).join(" · ")
+  return [c("Recebida", "chegou", "chegaram"), c("Montada", "montada", "montadas"), c("Solidarizada", "solidarizada", "solidarizadas"), c("Acabamento", "com acabamento", "com acabamento"), ruins && ruins + " com problema", (n => n && n + " com reforço")(r.pecas.filter(mpRefMarca).length), antigas && rdoPlural(antigas, "montada", "montadas")].filter(Boolean).join(" · ")
     || (r.pecas.length ? rdoPlural(r.pecas.length, "peça", "peças") : rdoVistos.has("pecas") ? "Nenhuma hoje" : "O que chegou e montou");
 }
 function rdoSituacao(b) {

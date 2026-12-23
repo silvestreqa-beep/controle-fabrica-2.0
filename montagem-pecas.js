@@ -2,9 +2,13 @@
 // Cada unidade de uma peça (P3 PILAR nº 2) ganha marcas no RDO do dia: recebida, montada, solidarizada, acabamento, reprovada,
 // reparada (consertada em campo), resolvida (liberada sem reparo) ou devolvida (voltou para a fábrica: as etapas recomeçam).
 // As marcas ficam no próprio RDO (dados.pecas); a situação da unidade é a soma de todos os RDOs da obra, em ordem de data.
+// Reforço ou inserido: precisa → em execução → concluído. Corre ao lado das etapas; a peça pode ser montada com ele pendente.
+// O que precisa fica em p.reforco; as fotos do dia, em montagem_rdo_fotos com ocorrencia = p.refFoto.
 // RDO antigo: peça sem "marcas" vale como "qtd" unidades montadas, nas primeiras ainda sem montagem.
 const MP_ETAPAS = ["Recebida", "Montada", "Solidarizada", "Acabamento"];
-const MP_MARCAS = [...MP_ETAPAS, "Reprovada", "Reparada", "Resolvida", "Devolvida"];
+const MP_PRECISA = "Precisa de reforço", MP_EXECUTA = "Reforço em execução", MP_CONCLUIU = "Reforço concluído";
+const MP_REFORCO = [MP_PRECISA, MP_EXECUTA, MP_CONCLUIU]; // no mesmo dia vale só uma
+const MP_MARCAS = [...MP_ETAPAS, "Reprovada", "Reparada", "Resolvida", "Devolvida", ...MP_REFORCO];
 const MP_OK = ["Reparada", "Resolvida"]; // tiram a reprovação
 const MP_MOTIVO = ["Reprovada", "Devolvida"]; // pedem motivo e viram ocorrência ligada à peça (fotos)
 const MP_RESP = ["—", "Cliente", "Nossa empresa", "Terceiro", "Clima"];
@@ -14,10 +18,20 @@ const mpChave = (nome, etapa) => `${String(nome || "").trim().toUpperCase()}|${S
 const mpUid = (nome, etapa, n) => `${mpChave(nome, etapa)}#${n}`;
 const mpRot = p => (p.n ? `${p.nomePeca} nº ${p.n}` : p.nomePeca);
 
-// regs: [{data, n, marcas, qtd, motivo}] em ordem de data → unidades [{n, m:{Recebida: data…}, rep:{data, motivo}|null, dev:{data, motivo}|null, hist:[…]}]
+const mpRefMarca = p => (p.marcas || []).find(x => MP_REFORCO.includes(x)) || "";
+const mpRefPendente = u => !!u.ref && u.ref.estado !== MP_CONCLUIU;
+// situação do reforço da unidade depois do registro r; antes = a que ela tinha
+function mpRefSeguinte(antes, estado, r) {
+  const novo = !antes || (estado === MP_PRECISA && antes.estado === MP_CONCLUIU); // concluiu e precisou de novo
+  return { estado, data: r.data, desde: novo ? r.data : antes.desde, texto: r.reforco || (novo ? "" : antes.texto),
+    fotos: [...(antes ? antes.fotos : []), ...(r.refFoto ? [{ id: r.refFoto, estado, data: r.data }] : [])] };
+}
+
+// regs: [{data, n, marcas, qtd, motivo, reforco, refFoto}] em ordem de data
+// → unidades [{n, m:{Recebida: data…}, rep:{data, motivo}|null, dev:{data, motivo}|null, ref:{estado, data, desde, texto, fotos}|null, hist:[…]}]
 function mpSituacao(total, regs) {
   const un = [];
-  const pega = n => { while (un.length < n) un.push({ n: un.length + 1, m: {}, rep: null, dev: null, hist: [] }); return un[n - 1]; };
+  const pega = n => { while (un.length < n) un.push({ n: un.length + 1, m: {}, rep: null, dev: null, ref: null, hist: [] }); return un[n - 1]; };
   pega(total);
   for (const r of regs) {
     if (!Array.isArray(r.marcas)) { // RDO antigo: qtd montadas
@@ -34,12 +48,14 @@ function mpSituacao(total, regs) {
       else if (mc === "Reprovada") u.rep = { data: r.data, motivo: r.motivo || "" };
       else if (MP_OK.includes(mc)) u.rep = null;
       else if (mc === "Devolvida") { u.dev = { data: r.data, motivo: r.motivo || "" }; u.m = {}; u.rep = null; }
+      else if (MP_REFORCO.includes(mc)) u.ref = mpRefSeguinte(u.ref, mc, r);
     }
     u.hist.push({ data: r.data, marcas: r.marcas, motivo: r.motivo || "" });
   }
   return un;
 }
-const mpContar = un => Object.fromEntries([...MP_ETAPAS.map(e => [e, un.filter(u => u.m[e]).length]), ["Reprovada", un.filter(u => u.rep).length], ["Devolvida", un.filter(u => u.dev).length]]);
+const mpContar = un => Object.fromEntries([...MP_ETAPAS.map(e => [e, un.filter(u => u.m[e]).length]), ["Reprovada", un.filter(u => u.rep).length], ["Devolvida", un.filter(u => u.dev).length],
+  ...MP_REFORCO.map(e => [e, un.filter(u => u.ref && u.ref.estado === e).length])]);
 
 // impedimentos com hora parada de uma lista de RDOs {data, obra, dados}
 const mpPessoas = (oc, nRdo) => (oc.pessoasParadas == null || oc.pessoasParadas === "" ? nRdo : Number(oc.pessoasParadas) || 0);
@@ -128,6 +144,7 @@ function mpAcertar(p) {
   p.qtd = p.marcas.includes("Montada") ? 1 : 0;
   p.volTotal = Math.round(p.qtd * (Number(p.volUnit) || 0) * 1000) / 1000;
   p.status = p.marcas.join(" · ");
+  if (mpRefMarca(p) && !p.refFoto) p.refFoto = lgOcId(); // onde entram as fotos do reforço deste dia
 }
 // Peça reprovada vira ocorrência de Qualidade ligada a ela: é onde vão as fotos.
 function mpOcDaPeca(r, p) {
@@ -147,10 +164,10 @@ function mpMapaUnidades(cat) {
   for (const e of cat) (e.unidades || []).forEach(u => m.set(mpUid(e.nomePeca, e.etapa, u.n), { e, u }));
   return m;
 }
-const mpAntes = u => [...MP_ETAPAS.filter(e => u.m[e]).map(e => `${e} ${br(u.m[e])}`), ...(u.rep ? [`Reprovada ${br(u.rep.data)}`] : []), ...(u.dev ? [`Devolvida ${br(u.dev.data)}`] : [])].join(" · ");
+const mpAntes = u => [...MP_ETAPAS.filter(e => u.m[e]).map(e => `${e} ${br(u.m[e])}`), ...(u.rep ? [`Reprovada ${br(u.rep.data)}`] : []), ...(u.dev ? [`Devolvida ${br(u.dev.data)}`] : []), ...(u.ref ? [`${u.ref.estado} ${br(u.ref.data)}${u.ref.texto ? ` (${u.ref.texto})` : ""}`] : [])].join(" · ");
 const mpTemMotivo = p => MP_MOTIVO.some(x => p.marcas.includes(x));
-// junta a marca mc às do dia: reprovada e reparada/resolvida se excluem, e reparada e resolvida também
-const mpJuntar = (marcas, mc) => MP_MARCAS.filter(x => x === mc || (marcas.includes(x) && !(mc === "Reprovada" && MP_OK.includes(x)) && !(MP_OK.includes(mc) && (x === "Reprovada" || MP_OK.includes(x)))));
+// junta a marca mc às do dia: reprovada e reparada/resolvida se excluem, reparada e resolvida também, e do reforço fica só a última
+const mpJuntar = (marcas, mc) => MP_MARCAS.filter(x => x === mc || (marcas.includes(x) && !(mc === "Reprovada" && MP_OK.includes(x)) && !(MP_OK.includes(mc) && (x === "Reprovada" || MP_OK.includes(x))) && !(MP_REFORCO.includes(mc) && MP_REFORCO.includes(x))));
 
 // corpo da seção 2. mudou(): marca o RDO como alterado; redesenhar(): desenha o RDO todo de novo (ocorrências ligadas mudaram).
 function mpSecaoPecas(r, ro, cat, mudou, redesenhar) {
@@ -163,7 +180,7 @@ function mpSecaoPecas(r, ro, cat, mudou, redesenhar) {
     if (!r.pecas.length) return [info, h("p", { className: "dica" }, "Nenhuma peça lançada neste dia.")];
     return [info, h("div", { className: "rolagem" }, h("table", { className: "lgreltab" },
       h("thead", {}, h("tr", {}, ...["Peça", "Etapa / Eixo", "Nº / Qtd", "Marcado no dia", "Motivo / Obs."].map(t => h("th", {}, t)))),
-      h("tbody", {}, ...r.pecas.map(p => h("tr", {}, ...[p.nomePeca, p.etapa || "—", p.n ? "nº " + p.n : `${p.qtd || 0} un.`, p.marcas ? p.marcas.join(" · ") : p.status, [p.motivo, p.obs].filter(Boolean).join(" · ")]
+      h("tbody", {}, ...r.pecas.map(p => h("tr", {}, ...[p.nomePeca, p.etapa || "—", p.n ? "nº " + p.n : `${p.qtd || 0} un.`, p.marcas ? p.marcas.join(" · ") : p.status, [p.motivo, p.reforco, p.obs].filter(Boolean).join(" · ")]
         .map((v, i) => { const c = h("td", {}, v); c.setAttribute("data-r", ["Peça", "Etapa", "Nº", "Marcado", "Obs."][i]); return c; }))))))];
   }
   const lista = h("div", { className: "mplista" });
@@ -196,7 +213,7 @@ function mpLinha(r, p, i, mapa, mudou, redesenhar, desenha) {
   const linha = h("div", { className: "mppeca" + (mpTemMotivo(p) ? " reprovada" : "") },
     h("div", { className: "mptit" }, h("b", {}, mpRot(p)), h("small", {}, [p.etapa ? "Etapa " + p.etapa : "", antes ? (mpAntes(antes.u) ? "Antes: " + mpAntes(antes.u) : "Nada antes") : "Fora da lista"].filter(Boolean).join(" · "))),
     h("button", { type: "button", className: "sec mptira", "aria-label": "Tirar " + mpRot(p) + " do RDO", onclick: () => { mpTirarOc(r, p); r.pecas.splice(i, 1); mudou(); redesenhar(); } }, "×"),
-    chips, ...(motivo ? [motivo] : []), campo("obs", "Observação", "Observação"));
+    chips, ...(motivo ? [motivo] : []), ...(mpRefMarca(p) ? [campo("reforco", "O que a peça precisa (reforço ou inserido)", "Reforço")] : []), campo("obs", "Observação", "Observação"));
   return linha;
 }
 
@@ -255,9 +272,17 @@ function mpAplicar(r, pecas, mc) {
 const mpFaltaMotivo = r => r.pecas.filter(p => p.marcas && mpTemMotivo(p) && !String(p.motivo || "").trim());
 
 // ---- aba Peças da obra: unidades de uma peça ----
-function mpVerPeca(e) {
-  const cols = ["Nº", ...MP_ETAPAS, "Reprovada", "Devolvida"];
+function mpVerPeca(e, obra) {
+  const cols = ["Nº", ...MP_ETAPAS, "Reprovada", "Devolvida"], comRef = (e.unidades || []).filter(u => u.ref);
+  const fotos = comRef.flatMap(u => u.ref.fotos.map(f => ({ ...f, n: u.n }))), caixaFotos = h("div", { className: "ocfotos", role: "status" });
+  const verFotos = async () => {
+    let achadas; try { achadas = await api("getFotosReforco", obra, fotos.map(f => f.id)); } catch (x) { caixaFotos.textContent = "Não deu para buscar as fotos. Confira a internet e tente de novo."; return; }
+    caixaFotos.replaceChildren(...(achadas.length ? fotos.flatMap(f => achadas.filter(a => a.ocorrencia === f.id).map(a => h("span", { className: "ocfoto" },
+      h("img", { src: a.foto, alt: `${f.estado}, peça nº ${f.n} (toque para ampliar)`, onclick: () => lgFotoVer(a.foto) }), h("small", {}, `nº ${f.n} · ${f.estado} · ${br(f.data)}`)))) : ["Nenhuma foto de reforço nesta peça."]));
+  };
   const d = h("dialog", { className: "pergunta mpdlg", "aria-label": e.nomePeca }, h("h3", { tabIndex: -1, autofocus: true }, e.nomePeca + (e.etapa ? " · Etapa " + e.etapa : "")), // sem isso o foco ia para a tabela e a janela abria rolada
+    ...(comRef.length ? [h("ul", { className: "mprefs", "aria-label": "Reforço ou inserido" }, ...comRef.map(u => h("li", {}, h("b", {}, `nº ${u.n}: ${u.ref.estado}`), ` · ${br(u.ref.data)}${u.ref.texto ? " · " + u.ref.texto : ""}`))),
+      ...(fotos.length ? [h("button", { type: "button", className: "sec", onclick: verFotos }, "Ver fotos do reforço")] : []), caixaFotos] : []),
     h("p", { className: "dica" }, `${(e.unidades || []).length} unidade(s). Data em que cada etapa foi marcada no RDO.`),
     h("div", { className: "rolagem" }, h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(t => h("th", {}, t)))),
       h("tbody", {}, ...(e.unidades || []).map(u => h("tr", { className: u.rep ? "mprep" : "" }, h("td", {}, "nº " + u.n),
@@ -266,4 +291,4 @@ function mpVerPeca(e) {
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
 
-if (typeof module !== "undefined") module.exports = { mpSituacao, mpContar, mpParadas, mpHH, mpHorasMaquina, mpApropriar, mpParadasQuem, mpMinEntre, mpTempo, mpAberta, mpFaltou, mpUid, MP_ETAPAS, mpHorasEntre, mpAcertarParada, mpTemConteudo };
+if (typeof module !== "undefined") module.exports = { mpSituacao, mpContar, mpParadas, mpHH, mpHorasMaquina, mpApropriar, mpParadasQuem, mpMinEntre, mpTempo, mpAberta, mpFaltou, mpUid, MP_ETAPAS, mpHorasEntre, mpAcertarParada, mpTemConteudo, mpRefPendente, mpJuntar };

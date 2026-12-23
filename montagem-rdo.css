@@ -88,7 +88,7 @@ body:has(#flutuante:not(:empty)) .rdo-passo { padding-bottom: 96px; } /* dá par
 :is(#mtrdo, .rdo-dlg) button.rdo-veio { flex: none; width: 80px; border: 0; border-right: 1px solid #e5e7eb; border-radius: 0; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; background: var(--rokf); color: var(--rok); }
 :is(#mtrdo, .rdo-dlg) button.rdo-veio.nao { background: var(--rruf); color: var(--rru); }
 .rdo-etq { display: inline-block; font-size: 14px; font-weight: 700; border-radius: 8px; padding: 2px 8px; margin: 3px 4px 0 0; background: var(--cor-claro); color: var(--cor); }
-.rdo-etq.ruim { background: var(--rruf); color: var(--rru); } .rdo-etq.ok { background: var(--rokf); color: var(--rok); }
+.rdo-etq.ruim { background: var(--rruf); color: var(--rru); } .rdo-etq.ok { background: var(--rokf); color: var(--rok); } .rdo-etq.am { background: var(--rfaf); color: var(--rfa); }
 .rdo-faixa { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--rl); border-radius: 16px; padding: 8px 8px 8px 14px; margin-bottom: 10px; }
 .rdo-faixa span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .rdo-faixa b { display: block; } .rdo-faixa.am { background: var(--rfaf); border-color: #f5c542; }
 .rdo-dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -122,6 +122,7 @@ body:has(#flutuante:not(:empty)) .rdo-passo { padding-bottom: 96px; } /* dá par
 .rdo-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; } .rdo-nums.largos { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 .rdo-num { min-height: 56px; border: 2px solid var(--rl); border-radius: 12px; background: #fff; line-height: 1.1; padding: 4px; overflow-wrap: anywhere; } .rdo-num small { display: block; font-size: 14px; font-weight: 600; margin-top: 2px; }
 :is(#mtrdo, .rdo-dlg) .rdo-num[aria-pressed="true"] { background: var(--cor); border-color: var(--cor); color: #fff; }
+:is(#mtrdo, .rdo-dlg) .rdo-num.ref:not([aria-pressed="true"]) { border-color: #f5c542; background: var(--rfaf); }
 :is(#mtrdo, .rdo-dlg) .rdo-num.rep { border-color: var(--rru); color: var(--rru); } :is(#mtrdo, .rdo-dlg) .rdo-num.rep[aria-pressed="true"] { background: var(--rru); color: #fff; }
 
 /* conferir; fotos e assinatura usam os blocos do programa, com botões maiores */
@@ -131,7 +132,7 @@ body:has(#flutuante:not(:empty)) .rdo-passo { padding-bottom: 96px; } /* dá par
 .rdo-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .rdo-numeros div { background: #fff; border: 1px solid var(--rl); border-radius: 14px; padding: 7px 4px; text-align: center; font-size: 14px; line-height: 1.15; } .rdo-numeros b { display: block; font-size: 21px; }
 :is(#mtrdo, .rdo-dlg) :is(.mffotos, .ocfotos, .asbloco) button:not(.ocfoto button) { min-height: 52px; font-size: 16px; font-weight: 700; border-radius: 14px; padding: 8px 14px; }
-:is(#mtrdo, .rdo-dlg) .ocfoto img { width: 96px; height: 96px; } :is(#mtrdo, .rdo-dlg) .ocfoto small { font-size: 14px; }
+:is(#mtrdo, .rdo-dlg) .ocfotos { margin: 12px 0; } :is(#mtrdo, .rdo-dlg) .ocfoto img { width: 96px; height: 96px; } :is(#mtrdo, .rdo-dlg) .ocfoto small { font-size: 14px; }
 :is(#mtrdo, .rdo-dlg) .ocfoto button { top: 0; right: 0; width: 48px; height: 48px; min-height: 48px; font-size: 26px; border-radius: 0 8px 0 12px; border: 0; background: #000000b0; color: #fff; } :is(#mtrdo, .rdo-dlg) .ocfoto button::after { content: none; }
 :is(#mtrdo, .rdo-dlg) .ocfotos { font-size: 16px; }
 #mtrdo .asbloco input { min-height: 52px; font-size: 17px; border: 2px solid #7f8798; border-radius: 12px; } #mtrdo .asbloco .rasccampo { font-size: 16px; font-weight: 700; } #mtrdo .asbloco small { font-size: 15px; }

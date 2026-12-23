@@ -244,6 +244,7 @@
   .modcard.mt .modicone { background: linear-gradient(145deg, #7c3aed, #5b21b6); }
   .modcard.fin .modicone { background: linear-gradient(145deg, #ef4444, #991b1b); }
   /* peças uma a uma no RDO (montagem-pecas.js) */
+  .mprefs { margin: 0 0 8px; padding: 0; list-style: none; max-height: 30vh; overflow-y: auto; } .mprefs li { padding: 6px 0; border-bottom: 1px solid var(--borda); }
   .mplista { display: grid; gap: 8px; }
   .mppeca { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; background: #fff; }
   .mppeca.reprovada { border-color: #fca5a5; background: #fef2f2; }
@@ -2618,6 +2619,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
       <option value="acab">Falta acabamento</option>
       <option value="reprovada">Com peça reprovada</option>
       <option value="devolvida">Com peça devolvida à fábrica</option>
+      <option value="reforco">Com reforço pendente</option>
       <option value="montada">100% montadas</option>
     </select>
     <input type="search" id="mtp_busca" placeholder="🔍 Buscar peça ou etapa" aria-label="Buscar peça">
@@ -2627,7 +2629,7 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
   </div>
   <div class="cards" id="mtp_cards"></div>
   <p class="dica" id="mtp_info"></p>
-  <div class="rolagem"><table><thead><tr><th>PEÇA / ELEMENTO</th><th>ETAPA</th><th>TOTAL</th><th>ENVIADAS</th><th>RECEBIDAS</th><th>MONTADAS</th><th>SOLIDARIZADAS</th><th>ACABAMENTO</th><th>REPROVADAS</th><th>DEVOLVIDAS</th><th>ÚLT. RDO</th></tr></thead><tbody id="mtp_corpo"></tbody></table></div>
+  <div class="rolagem"><table><thead><tr><th>PEÇA / ELEMENTO</th><th>ETAPA</th><th>TOTAL</th><th>ENVIADAS</th><th>RECEBIDAS</th><th>MONTADAS</th><th>SOLIDARIZADAS</th><th>ACABAMENTO</th><th>REPROVADAS</th><th>DEVOLVIDAS</th><th>REFORÇO PENDENTE</th><th>ÚLT. RDO</th></tr></thead><tbody id="mtp_corpo"></tbody></table></div>
 </section>
 
 <section id="mthe" hidden>
@@ -7671,6 +7673,7 @@ async function mtRdoAbrir() {
   if (mtRdoDia !== $("#mtrdo_data").value || mtRdoObra !== obra) await mtRdoCarregar($("#mtrdo_data").value, obra);
   else mtRdoDesenhar();
 }
+const mtIdsFoto = r => new Set([...(r.ocorrencias || []).map(o => o.id), ...(r.pecas || []).map(p => p.refFoto)].filter(Boolean)); // o que já está salvo e aceita foto
 async function mtRdoCarregar(d, obra) {
   if (!d || !obra) return;
   const req = ++mtRdoReq;
@@ -7684,7 +7687,7 @@ async function mtRdoCarregar(d, obra) {
   r.responsavel = r.responsavel || (soVer() ? "" : (eu && (eu.nome || eu.usuario)) || "");
   r.fotos = r.fotos || { enviados: false, naoSeAplica: false, pendentes: false };
   r.fotosOcorrencias = r.fotosOcorrencias || {};
-  r.salvas = new Set((r.ocorrencias || []).map(o => o.id).filter(Boolean));
+  r.salvas = mtIdsFoto(r);
   (r.ocorrencias || []).forEach(o => { o.id = o.id || lgOcId(); });
   // Se o RDO ainda não existe e há pessoas em OBRA EXTERNA no Apontamento ligadas a esta obra, pré-carrega como sugestão editável
   const extMesma = ((r.auto && r.auto.externosDia) || []).filter(e => e.mesmaObra);
@@ -7784,7 +7787,7 @@ async function mtRdoSalvar() {
     Object.assign(r, {
       pessoas: m.pessoas, pecas: m.pecas, equipamentos: m.equipamentos, atividades: m.atividades,
       ocorrencias: m.ocorrencias, pendencias: m.pendencias, fotosOcorrencias: offUltimoGuardado ? r.fotosOcorrencias : m.fotosOcorrencias || {}, // na fila do aparelho as fotos não voltam na resposta
-      salvas: new Set(m.ocorrencias.map(o => o.id)), existe: true, assinaturaCliente: m.assinaturaCliente || {},
+      salvas: mtIdsFoto(m), existe: true, assinaturaCliente: m.assinaturaCliente || {},
     });
     salvou = true;
     if (mtRdoD === r) { mtRdoSujo = false; rdoPreparar(r); rdoSalvoEm = rdoAgora(); mtRdoDesenhar(); }
@@ -7827,11 +7830,12 @@ async function mtPecasCarregar() {
 }
 const mtpTotal = p => (p.unidades || []).length || p.qtdProd || p.qtdPlan || 0;
 const mtpCont = (p, k) => (p.cont && p.cont[k]) || 0;
+const mtpRef = p => (p.unidades || []).filter(mpRefPendente).length;
 function mtPecasFiltradas() {
   const lista = (mtPecasDados && mtPecasDados.lista) || [];
   const flt = $("#mtp_filtro").value, q = $("#mtp_busca").value.trim().toUpperCase();
   const ok = { todas: () => true, pendente: p => mtpCont(p, "Montada") < mtpTotal(p), solid: p => mtpCont(p, "Solidarizada") < mtpTotal(p), acab: p => mtpCont(p, "Acabamento") < mtpTotal(p),
-    reprovada: p => mtpCont(p, "Reprovada") > 0, devolvida: p => mtpCont(p, "Devolvida") > 0, montada: p => mtpTotal(p) > 0 && mtpCont(p, "Montada") >= mtpTotal(p) }[flt] || (() => true);
+    reprovada: p => mtpCont(p, "Reprovada") > 0, devolvida: p => mtpCont(p, "Devolvida") > 0, reforco: p => mtpRef(p) > 0, montada: p => mtpTotal(p) > 0 && mtpCont(p, "Montada") >= mtpTotal(p) }[flt] || (() => true);
   return lista.filter(p => ok(p) && (!q || [p.nomePeca, p.etapa].some(x => String(x || "").toUpperCase().includes(q))));
 }
 const MTP_COLS = ["Recebida", "Montada", "Solidarizada", "Acabamento", "Reprovada", "Devolvida"];
@@ -7841,12 +7845,13 @@ function mtPecasDesenhar() {
   const soma = k => all.reduce((s, p) => s + mtpCont(p, k), 0), tot = all.reduce((s, p) => s + mtpTotal(p), 0);
   const volMont = all.reduce((s, p) => s + mtpCont(p, "Montada") * (p.volUnit || 0), 0);
   $("#mtp_cards").replaceChildren(c(tot, "Peças da obra"), c(soma("Recebida"), "Recebidas"), c(soma("Montada"), "Montadas"), c(soma("Solidarizada"), "Solidarizadas"),
-    c(soma("Acabamento"), "Com acabamento"), c(soma("Reprovada"), "Reprovadas agora"), c(soma("Devolvida"), "Devolvidas à fábrica"), c(fmtM3(volMont, 2) + " m³", "Volume montado"));
+    c(soma("Acabamento"), "Com acabamento"), c(soma("Reprovada"), "Reprovadas agora"), c(soma("Devolvida"), "Devolvidas à fábrica"),
+    c(soma(MP_PRECISA), "Precisam de reforço"), c(soma(MP_EXECUTA), "Reforço em execução"), c(soma(MP_CONCLUIU), "Reforço concluído"), c(fmtM3(volMont, 2) + " m³", "Volume montado"));
   $("#mtp_info").textContent = `${ls.length} de ${all.length} tipo(s) de peça · ${mtPecasDados?.obra || ""}. Toque numa linha para ver cada unidade e as datas.`;
-  $("#mtp_corpo").replaceChildren(...(ls.length ? ls.map(p => h("tr", { className: "clicavel" + (mtpCont(p, "Reprovada") || mtpCont(p, "Devolvida") ? " mprep" : ""), tabIndex: 0, onclick: () => mpVerPeca(p), onkeydown: e => { if (e.key === "Enter") mpVerPeca(p); } },
+  $("#mtp_corpo").replaceChildren(...(ls.length ? ls.map(p => h("tr", { className: "clicavel" + (mtpCont(p, "Reprovada") || mtpCont(p, "Devolvida") ? " mprep" : ""), tabIndex: 0, onclick: () => mpVerPeca(p, mtPecasDados.obra), onkeydown: e => { if (e.key === "Enter") mpVerPeca(p, mtPecasDados.obra); } },
     h("td", {}, p.nomePeca), h("td", {}, p.etapa || "—"), h("td", {}, String(mtpTotal(p))), h("td", {}, String(p.qtdEnviada || 0)),
-    ...MTP_COLS.map(k => h("td", {}, k === "Montada" ? h("b", {}, String(mtpCont(p, k))) : String(mtpCont(p, k)))), h("td", {}, p.ultimoRdo ? br(p.ultimoRdo) : "—")))
-    : [h("tr", {}, h("td", { colSpan: 10, className: "kvazio" }, "Nenhuma peça encontrada para esta obra."))]));
+    ...MTP_COLS.map(k => h("td", {}, k === "Montada" ? h("b", {}, String(mtpCont(p, k))) : String(mtpCont(p, k)))), h("td", {}, String(mtpRef(p))), h("td", {}, p.ultimoRdo ? br(p.ultimoRdo) : "—")))
+    : [h("tr", {}, h("td", { colSpan: 12, className: "kvazio" }, "Nenhuma peça encontrada para esta obra."))]));
 }
 $("#mtp_obra").onchange = mtPecasCarregar;
 $("#mtp_filtro").onchange = mtPecasDesenhar;
@@ -7854,18 +7859,20 @@ $("#mtp_busca").oninput = mtPecasDesenhar;
 $("#mtp_atu").onclick = mtPecasCarregar;
 $("#mtp_xlsx").onclick = () => {
   const ls = mtPecasFiltradas(); if (!ls.length) return aviso("Nenhuma peça na tabela.", true);
-  const cab = ["PEÇA", "ETAPA", "TOTAL", "ENVIADAS", "RECEBIDAS", "MONTADAS", "SOLIDARIZADAS", "ACABAMENTO", "REPROVADAS", "DEVOLVIDAS", "VOL. UNIT. (m³)", "ÚLT. RDO"];
+  const cab = ["PEÇA", "ETAPA", "TOTAL", "ENVIADAS", "RECEBIDAS", "MONTADAS", "SOLIDARIZADAS", "ACABAMENTO", "REPROVADAS", "DEVOLVIDAS", "PRECISAM DE REFORÇO", "REFORÇO EM EXECUÇÃO", "REFORÇO CONCLUÍDO", "VOL. UNIT. (m³)", "ÚLT. RDO"];
   const rows = ls.map(p => ({ PEÇA: p.nomePeca, ETAPA: p.etapa, TOTAL: mtpTotal(p), ENVIADAS: p.qtdEnviada || 0, RECEBIDAS: mtpCont(p, "Recebida"), MONTADAS: mtpCont(p, "Montada"), SOLIDARIZADAS: mtpCont(p, "Solidarizada"),
-    ACABAMENTO: mtpCont(p, "Acabamento"), REPROVADAS: mtpCont(p, "Reprovada"), DEVOLVIDAS: mtpCont(p, "Devolvida"), "VOL. UNIT. (m³)": p.volUnit || 0, "ÚLT. RDO": p.ultimoRdo ? br(p.ultimoRdo) : "" }));
+    ACABAMENTO: mtpCont(p, "Acabamento"), REPROVADAS: mtpCont(p, "Reprovada"), DEVOLVIDAS: mtpCont(p, "Devolvida"),
+    "PRECISAM DE REFORÇO": mtpCont(p, MP_PRECISA), "REFORÇO EM EXECUÇÃO": mtpCont(p, MP_EXECUTA), "REFORÇO CONCLUÍDO": mtpCont(p, MP_CONCLUIU), "VOL. UNIT. (m³)": p.volUnit || 0, "ÚLT. RDO": p.ultimoRdo ? br(p.ultimoRdo) : "" }));
   const un = ls.flatMap(p => (p.unidades || []).map(u => ({ PEÇA: p.nomePeca, ETAPA: p.etapa, "Nº": u.n, ...Object.fromEntries(MP_ETAPAS.map(e => [e.toUpperCase(), u.m[e] ? br(u.m[e]) : ""])),
-    REPROVADA: u.rep ? br(u.rep.data) : "", DEVOLVIDA: u.dev ? br(u.dev.data) : "", MOTIVO: (u.rep || u.dev || {}).motivo || "" })));
+    REPROVADA: u.rep ? br(u.rep.data) : "", DEVOLVIDA: u.dev ? br(u.dev.data) : "", MOTIVO: (u.rep || u.dev || {}).motivo || "",
+    "REFORÇO OU INSERIDO": u.ref ? u.ref.estado : "", "O QUE PRECISA": u.ref ? u.ref.texto : "", "DESDE": u.ref ? br(u.ref.desde) : "", "ATUALIZADO": u.ref ? br(u.ref.data) : "" })));
   baixarXlsx([tabelaXlsx("Peças Montagem", { cabecalho: cab, linhas: rows }),
-    tabelaXlsx("Peça a peça", { cabecalho: ["PEÇA", "ETAPA", "Nº", ...MP_ETAPAS.map(e => e.toUpperCase()), "REPROVADA", "DEVOLVIDA", "MOTIVO"], linhas: un })], `Montagem_Pecas_${arquivoHoje()}.xlsx`);
+    tabelaXlsx("Peça a peça", { cabecalho: ["PEÇA", "ETAPA", "Nº", ...MP_ETAPAS.map(e => e.toUpperCase()), "REPROVADA", "DEVOLVIDA", "MOTIVO", "REFORÇO OU INSERIDO", "O QUE PRECISA", "DESDE", "ATUALIZADO"], linhas: un })], `Montagem_Pecas_${arquivoHoje()}.xlsx`);
 };
 $("#mtp_png").onclick = () => {
   const ls = mtPecasFiltradas(); if (!ls.length) return aviso("Nenhuma peça na tabela.", true);
-  const cab = ["PEÇA", "ETAPA", "TOTAL", "ENV.", "REC.", "MONT.", "SOLID.", "ACAB.", "REPR.", "DEV.", "ÚLT.RDO"];
-  baixarPng(`Montagem_Pecas_${arquivoHoje()}.png`, tabelaPng(`Montagem · Peças · ${mtPecasDados?.obra || ""}`, cab, ls.map(p => [p.nomePeca, p.etapa, mtpTotal(p), p.qtdEnviada || 0, ...MTP_COLS.map(k => mtpCont(p, k)), p.ultimoRdo ? br(p.ultimoRdo) : ""])));
+  const cab = ["PEÇA", "ETAPA", "TOTAL", "ENV.", "REC.", "MONT.", "SOLID.", "ACAB.", "REPR.", "DEV.", "REF.PEND.", "ÚLT.RDO"];
+  baixarPng(`Montagem_Pecas_${arquivoHoje()}.png`, tabelaPng(`Montagem · Peças · ${mtPecasDados?.obra || ""}`, cab, ls.map(p => [p.nomePeca, p.etapa, mtpTotal(p), p.qtdEnviada || 0, ...MTP_COLS.map(k => mtpCont(p, k)), mtpRef(p), p.ultimoRdo ? br(p.ultimoRdo) : ""])));
 };
 
 // -- 3. APROPRIAÇÃO & H.E. --

@@ -2469,7 +2469,7 @@
           if (!e.volUnit && Number(pc.volUnit) > 0) e.volUnit = Number(pc.volUnit);
           if (dt > e.ultimoRdo) e.ultimoRdo = dt;
           if (!regs.has(e.key)) regs.set(e.key, []);
-          regs.get(e.key).push({ data: dt, n: pc.n, marcas: pc.marcas, qtd: pc.qtd, motivo: pc.motivo });
+          regs.get(e.key).push({ data: dt, n: pc.n, marcas: pc.marcas, qtd: pc.qtd, motivo: pc.motivo, reforco: pc.reforco, refFoto: pc.refFoto });
         });
       });
       return [...mapa.values()].map(e => {
@@ -2592,6 +2592,7 @@
           ...(Array.isArray(p.marcas) ? { // peça lançada uma a uma (montagem-pecas.js)
             uid: txt(p.uid) || "", n: Number(p.n) || 1, marcas: p.marcas.filter(m => MP_MARCAS.includes(m)),
             motivo: txt(p.motivo) || "", ...(p.ocId ? { ocId: txt(p.ocId) } : {}),
+            ...(p.reforco ? { reforco: txt(p.reforco) } : {}), ...(p.refFoto ? { refFoto: txt(p.refFoto) } : {}),
           } : {}),
         };
       });
@@ -2665,6 +2666,11 @@
     if (acao === "excluirFotoMontagemRDO") {
       chk(await sb.from("montagem_rdo_fotos").delete().eq("id", args[0]));
       return true;
+    }
+
+    if (acao === "getFotosReforco") { // só as fotos da peça aberta
+      const [obra, ids] = args;
+      return ids.length ? chk(await sb.from("montagem_rdo_fotos").select("id,ocorrencia,foto").eq("obra", obra).in("ocorrencia", ids)) : [];
     }
 
     if (acao === "getMontagemPecas") {
