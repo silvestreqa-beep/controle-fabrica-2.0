@@ -93,6 +93,7 @@ function rascSalvar(r) {
 function rascExcluir(r) { rascGravarLista(rascLista().filter(x => x.id !== r.id)); }
 
 // ---- rascunho do Apontamento ----
+const rascSemJust = linhas => Object.entries(linhas).filter(([, v]) => psSemJustificativa({ ...v, "OBSERVAÇÃO": v.OBS })).map(([n]) => n);
 function rascApont(orig) {
   const base = rascBase(), r = { id: rascId(), data: hoje, autor: "", obra: "", linhas: {}, extras: [], ...orig, tipo: "apont" };
   const linhas = structuredClone(r.linhas), extras = [...(r.extras || [])];
@@ -103,11 +104,14 @@ function rascApont(orig) {
   const pessoas = () => [...(base?.pessoas || []), ...extras.map(n => ({ NOME: n, EQUIPE: "", "FUNÇÃO": "fora da lista deste aparelho" }))];
   const linha = p => {
     const v = (linhas[p.NOME] ||= { "MANHÃ": "", TARDE: "" });
+    const just = h("input", { value: v.OBS || "", maxLength: 200, placeholder: "Justifique a falta abonada", ariaLabel: "Justificativa da falta abonada de " + p.NOME });
+    const verJust = () => { just.hidden = !psAbonada(v); just.setAttribute("aria-invalid", String(psSemJustificativa({ ...v, "OBSERVAÇÃO": v.OBS }))); };
+    just.oninput = () => { v.OBS = just.value; verJust(); }; verJust();
     const sel = turno => { // vazio mostra o nome do turno: no celular não há cabeçalho de coluna
       const s = rascSelect(sits, v[turno], turno === "MANHÃ" ? "Manhã…" : "Tarde…"), pinta = () => s.classList.toggle("rascvazio", !s.value);
-      s.setAttribute("aria-label", turno + " de " + p.NOME); s.onchange = () => { v[turno] = s.value; pinta(); }; pinta(); return s;
+      s.setAttribute("aria-label", turno + " de " + p.NOME); s.onchange = () => { v[turno] = s.value; pinta(); verJust(); }; pinta(); return s;
     };
-    return h("div", { className: "rascl" }, h("span", {}, h("b", {}, p.NOME), h("small", {}, [p["FUNÇÃO"], p.EQUIPE].filter(Boolean).join(" · "))), sel("MANHÃ"), sel("TARDE"));
+    return h("div", { className: "rascl" }, h("span", {}, h("b", {}, p.NOME), h("small", {}, [p["FUNÇÃO"], p.EQUIPE].filter(Boolean).join(" · "))), sel("MANHÃ"), sel("TARDE"), just);
   };
   const desenhar = () => {
     const q = busca.value.trim().toUpperCase(), eq = fEquipe.value;
@@ -123,6 +127,8 @@ function rascApont(orig) {
     if (!data.value) return (erro.textContent = "Escolha a data.");
     const pre = Object.fromEntries(Object.entries(linhas).filter(([, v]) => v["MANHÃ"] || v.TARDE));
     if (!Object.keys(pre).length) return (erro.textContent = "Aponte pelo menos uma pessoa.");
+    const semJust = rascSemJust(pre);
+    if (semJust.length) return (erro.textContent = `Justifique a falta abonada de ${semJust.join(", ")}.`);
     rascSalvar({ ...r, autor: autor.value.trim(), data: data.value, obra: obra.value, linhas: pre, extras: extras.filter(n => pre[n]) });
     d.close(); flutuar("Rascunho guardado neste aparelho", "Para enviar, entre com internet e revise.", "", null, 6000);
   };
@@ -226,13 +232,15 @@ function rascParaFila(acao, chave, montar) {
   offSalvarFila(fila);
 }
 async function rascEnviarApont(r) {
+  const semJust = rascSemJust(r.linhas); // rascunho guardado antes desta regra
+  if (semJust.length) { await confirmar(`Falta abonada sem justificativa: ${semJust.join(", ")}. Abra o rascunho e escreva o motivo antes de enviar.`); return false; }
   const cadAgora = await api("getCadastros"), porNome = Object.fromEntries(cadAgora.pessoas.filter(p => p.ATIVO !== "NÃO").map(p => [p.NOME, p]));
   const fora = rascPreenchidas(r).filter(([n]) => !porNome[n]).map(([n]) => n);
   if (fora.length && !(await confirmar(`Estes nomes não estão no cadastro de pessoas ativas e não vão ser enviados: ${fora.join(", ")}. Cadastre e lance à mão depois. Enviar os outros?`))) return false;
   const linhas = rascPreenchidas(r).filter(([n]) => porNome[n]).map(([n, v]) => {
     const p = porNome[n], ob = t => (v[t] ? r.obra : "");
     return { NOME: n, EQUIPE: p.EQUIPE, "FUNÇÃO": p["FUNÇÃO"], "CLASSIFICAÇÃO": p["CLASSIFICAÇÃO"], EMPRESA: p.EMPRESA, TC: p.TC,
-      "MANHÃ": v["MANHÃ"], "OBRA MANHÃ": ob("MANHÃ"), "ATIVIDADE MANHÃ": "", TARDE: v.TARDE, "OBRA TARDE": ob("TARDE"), "ATIVIDADE TARDE": "", "OBSERVAÇÃO": "" };
+      "MANHÃ": v["MANHÃ"], "OBRA MANHÃ": ob("MANHÃ"), "ATIVIDADE MANHÃ": "", TARDE: v.TARDE, "OBRA TARDE": ob("TARDE"), "ATIVIDADE TARDE": "", "OBSERVAÇÃO": psAbonada(v) ? v.OBS.trim() : "" };
   }); // só quem tem manhã ou tarde: linha vazia apagaria o que já está no servidor
   if (!linhas.length) return true;
   rascParaFila("salvarDia", r.data, item => { item.linhas ||= {}; linhas.forEach(l => { item.linhas[l.NOME] = { local: l, base: null }; }); }); // base nula: se o servidor já tiver algo, pergunta

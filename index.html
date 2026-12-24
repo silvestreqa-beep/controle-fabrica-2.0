@@ -1252,7 +1252,8 @@ header #bavisos, header #bcal { position: relative; display: inline-grid; place-
 .rascacoes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.rascacoes button{flex:1 1 140px;padding:8px 10px}
 .rascpessoas{border:1px solid var(--borda);border-radius:8px;margin:8px 0}
 .rascl{display:grid;grid-template-columns:minmax(0,1fr) 140px 140px;gap:6px 8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--borda)}.rascl:last-child{border-bottom:0}
-.rascl b{overflow-wrap:anywhere}.rascl small{display:block;color:#52606d;font-size:12px}.rascl select{width:100%;margin:0}.rascl select.rascvazio{color:#7b8794}
+.rascl b{overflow-wrap:anywhere}.rascl small{display:block;color:#52606d;font-size:12px}.rascl select{width:100%;margin:0}.rascl select.rascvazio{color:#7b8794}.rascl input{grid-column:1/-1;width:100%;margin:0}
+#grade input[aria-invalid=true],.rascl input[aria-invalid=true]{border-color:#b91c1c;background:#fef2f2}
 .rasccab{background:#f3f5f7;font-weight:700;font-size:13px;border-radius:8px 8px 0 0}
 @media (max-width: 560px) { .rascl{grid-template-columns:1fr 1fr} .rascl>span{grid-column:1/-1} .rasccab{display:none} }
 .rascrodape{position:sticky;bottom:0;z-index:2;background:#fff;border-top:1px solid var(--borda);margin:8px -16px 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom))}.rascrodape .lgerro:empty{display:none}.rascrodape .barra{margin:0}
@@ -2753,9 +2754,9 @@ dialog > .dlgx:hover { background: #e8edf2; } dialog > .dlgx:focus-visible { out
 <script src="comercial-proposta.js?v=v2.221226-1"></script>
 <script src="qualidade.js"></script>
 <script src="atividade.js?v=v2.211226-1"></script>
-<script src="pessoas-sinais.js?v=v2.171226-1"></script>
+<script src="pessoas-sinais.js?v=v2.231226-1"></script>
 <script src="janelas.js?v=v2.171226-1"></script>
-<script src="rascunho.js?v=v2.211226-1"></script>
+<script src="rascunho.js?v=v2.231226-1"></script>
 <script src="assinatura.js?v=v2.171226-4"></script>
 <script src="montagem-fotos.js?v=v2.221226-1"></script>
 <script src="montagem-impressao.js?v=v2.231226-1"></script>
@@ -3323,13 +3324,26 @@ const desligou = ls => ls.some(r => r["MANHÃ"] === "DESLIGADO" || r["TARDE"] ==
 
 // "Obra externa" continua gravada no início da OBSERVAÇÃO (é o que o Resumo usa); a caixa só liga/desliga esse prefixo.
 const OBRA_EXT = "OBRA EXTERNA";
-const partesObs = v => { const m = /^OBRA EXTERNA(?:\s*—\s*)?/i.exec(v); return m ? [true, v.slice(m[0].length)] : [false, v]; };
 const juntarObs = (ext, txt) => ext ? OBRA_EXT + (txt ? " — " + txt : "") : txt;
+
+const semJustificativa = r => psSemJustificativa(r, cad.pessoas.find(p => p.NOME === r.NOME)?.["OBSERVAÇÃO PADRÃO"]);
+// true = pode salvar; senão avisa e leva ao campo da primeira pessoa sem justificativa
+function abonadasJustificadas(ls) {
+  const faltam = ls.filter(semJustificativa);
+  if (!faltam.length) return true;
+  aviso("Falta abonada precisa de justificativa na OBSERVAÇÃO: " + faltam.map(r => r.NOME).join(", ") + ". Nada foi salvo.", true);
+  const r = faltam[0];
+  r._tr.hidden = false; r._tr.classList.add("aberto"); r._el["OBSERVAÇÃO"].focus();
+  return false;
+}
 
 function sync(r) {
   CAMPOS.forEach(c => {
     const e = r._el[c], v = r[c] || "";
-    if (c === "OBSERVAÇÃO") { const [x, t] = partesObs(v); if (e.value !== t) e.value = t; r._ext.checked = x; return; }
+    if (c === "OBSERVAÇÃO") {
+      const [x, t] = partesObs(v); if (e.value !== t) e.value = t; r._ext.checked = x;
+      e.placeholder = psAbonada(r) ? "Justifique a falta abonada" : ""; e.setAttribute("aria-invalid", String(semJustificativa(r))); return;
+    }
     if (e.tagName === "SELECT" && ![...e.options].some(o => o.value === v)) e.append(h("option", { value: v }, /^(OBRA|ATIVIDADE)/.test(c) ? v + " (fora do cadastro)" : v));
     e.value = v;
     if (e.tagName === "SELECT") pintar(e, v);
@@ -3501,6 +3515,7 @@ function marcarPresente() {
 
 // Salva só uma pessoa, sem recarregar a grade (as outras edições continuam pendentes).
 async function salvarLinha(r) {
+  if (!abonadasJustificadas([r])) return;
   const s = snap(r), dados = Object.fromEntries(Object.entries(r).filter(([k]) => k[0] !== "_"));
   r._salvando = true; sync(r);
   aviso("Salvando " + r.NOME + "...");
@@ -3517,6 +3532,7 @@ async function salvarLinha(r) {
 async function salvar() {
   const alt = alteradas();
   if (!alt.length) return aviso("Nada para salvar.");
+  if (!abonadasJustificadas(alt)) return;
   aviso("Salvando...");
   const env = alt.map(r => Object.fromEntries(Object.entries(r).filter(([k]) => k[0] !== "_")));
   const n = await api("salvarDia", dataCarregada, env);
@@ -8361,7 +8377,7 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
 const VERSAO = "v2.231226-1";
 const NOVIDADES = [
-  ["v2.231226-1", "23/12/2026", ["REFORÇO OU INSERIDO NA PEÇA: no RDO de Montagem, em Peças, marque as peças que precisam de reforço metálico ou inserido e acompanhe: Precisa, Em execução e Concluído. Depois de salvar o RDO, dá para juntar até 3 fotos por peça em cada dia.", "REFORÇO PENDENTE NÃO É ESQUECIDO: o RDO lembra todo dia as peças que ainda faltam, e o aviso aparece no número da peça na hora de montar. Peças da obra ganhou os totais, o filtro, as fotos e a coluna no Excel. O RDO impresso também mostra.", "AGENDAR EXAME OU TREINAMENTO: em Segurança do Trabalho, o botão + Agendar marca a data para uma ou várias pessoas de uma vez, com hora e local. O Painel mostra o que está marcado, com Feito, Mudar data e Desmarcar.", "CALENDÁRIO: os exames e treinamentos marcados aparecem no dia, só para o administrador, a Segurança e o Administrativo. Na impressão e no Excel do calendário sai só a quantidade de pessoas, sem nomes.", "Corrigido: abrir o RDO de Montagem e voltar sem mudar nada não pergunta mais se quer descartar.", "Corrigido: o nome do programa aparece inteiro no alto da tela do celular.", "IMPORTANTE: feche e abra o programa de novo em todos os aparelhos. Um RDO salvo pela versão antiga perde a marca de reforço."]],
+  ["v2.231226-1", "23/12/2026", ["REFORÇO OU INSERIDO NA PEÇA: no RDO de Montagem, em Peças, marque as peças que precisam de reforço metálico ou inserido e acompanhe: Precisa, Em execução e Concluído. Depois de salvar o RDO, dá para juntar até 3 fotos por peça em cada dia.", "REFORÇO PENDENTE NÃO É ESQUECIDO: o RDO lembra todo dia as peças que ainda faltam, e o aviso aparece no número da peça na hora de montar. Peças da obra ganhou os totais, o filtro, as fotos e a coluna no Excel. O RDO impresso também mostra.", "AGENDAR EXAME OU TREINAMENTO: em Segurança do Trabalho, o botão + Agendar marca a data para uma ou várias pessoas de uma vez, com hora e local. O Painel mostra o que está marcado, com Feito, Mudar data e Desmarcar.", "CALENDÁRIO: os exames e treinamentos marcados aparecem no dia, só para o administrador, a Segurança e o Administrativo. Na impressão e no Excel do calendário sai só a quantidade de pessoas, sem nomes.", "FALTA ABONADA: no Apontamento Diário, só dá para salvar com a justificativa escrita na observação. Vale também no rascunho feito sem internet.", "Corrigido: abrir o RDO de Montagem e voltar sem mudar nada não pergunta mais se quer descartar.", "Corrigido: o nome do programa aparece inteiro no alto da tela do celular.", "IMPORTANTE: feche e abra o programa de novo em todos os aparelhos. Um RDO salvo pela versão antiga perde a marca de reforço."]],
   ["v2.221226-1", "22/12/2026", ["PROPOSTA MAIS FÁCIL DE PREENCHER: os campos ficam em blocos, cada um com explicação ou exemplo. O número da proposta é sugerido, e dá para colocar imagens com legenda em qualquer tópico.", "QUADRO DAS PROPOSTAS: do preparo até virar obra, com a resposta do cliente. Se ele pedir alteração, o programa cria a próxima revisão e guarda a que foi enviada. A obra só é liberada com o documento assinado e a conferência completa, e todos os setores recebem o aviso de Obra nova.", "ADITIVOS DA OBRA: uma proposta pode ser ligada a uma obra que já existe, com vários itens de preço. Em Medições e pleitos, o resumo mostra o contrato original e os aditivos.", "COBRAR HORAS PARADAS: em Comercial › Serviços por obra, o programa soma as horas paradas do RDO causadas pelo cliente, aplica o preço de cada função e máquina e monta a proposta. O mesmo dia não é cobrado duas vezes.", "ENGENHARIA › ART: número, responsável, prazo, assinatura e arquivo, com aviso de obra sem ART, prazo vencido ou perto de vencer. O prazo aparece no calendário.", "QUALIDADE › CARTA TRAÇO: dados da concreteira, resultados e arquivo, com a conferência da relação água/cimento e os rompimentos da obra.", "EMPRESA RB: aparece com um nome só, RB PRÉ-FABRICADOS. A obra RB agora tem 8 etapas.", "Frota: um veículo na etapa Manutenção de uma obra não aparece mais como parado na oficina."]],
   ["v2.211226-1", "21/12/2026", ["RDO DE MONTAGEM NOVO, EM ETAPAS: feito para o celular, com uma coisa de cada vez (tempo, equipe, máquinas, peças, serviços, paradas, amanhã e fotos) e uma conferência antes de assinar.", "HORAS PARADAS NO PRÓPRIO RDO: escolha o motivo, quem parou e o horário; o programa soma as horas por função e por máquina. As horas aparecem como 1h30, e o RDO não mostra preço. A Apropriação e o Excel ganharam a tabela Horas Paradas por Função e Máquina.", "HORAS DA MÁQUINA CALCULADAS: da chegada até a saída, menos o tempo parado. Dá para corrigir à mão e voltar em Calcular sozinho. Os RDOs antigos ficam como estavam.", "RDO: dá para salvar com uma parada ainda aberta, mas só assina depois de informar o fim. Se nada parou, toque em Não parou.", "Corrigido: a parada sem descrição sumia ao salvar o RDO.", "SERVIÇOS DO CONTRATO: na proposta, marque o que foi contratado (Projeto, Locação, Transporte, Produção e Concreto, Montagem) e o material que o cliente fornece. Na Montagem só aparecem as obras que têm montagem no contrato; quem define é o administrador ou o Comercial, na aba Comercial › SERVIÇOS POR OBRA.", "PERFIL NOVO COMERCIAL: usa só o módulo Comercial. O link sai em Usuários › Convidar."]],
   ["v2.181226-1", "18/12/2026", ["CONCRETO EM DUAS ABAS: SOLICITADO (o total do dia, com o resumo e o gráfico) e RECEBIDO (caminhão por caminhão, como na planilha da concreteira: data, nota, FCK, aplicação, centro de custo, m³ e frete). Os caminhões não entram mais na soma do Solicitado.", "RECEBIDO COM VALORES (para o administrador, o Financeiro e o Administrativo): valor R$/m³ da tabela do fornecedor na data, total, valor real com o nosso caminhão e a economia do mês.", "RDO DE MONTAGEM, PARADAS: em cada parada escolha o motivo, quem ficou parado (da equipe do dia), o início e o fim; o tempo parado e o homem-hora são calculados sozinhos.", "PERFIS NOVOS: PCP e COORD_PCP (Coordenador de PCP e Montagem) editam Planejamento e Montagem; ENC_MONTAGEM (Encarregado de Montagem) vê a Montagem e preenche o RDO.", "CENTRO DE CUSTO EM CADA APLICAÇÃO: escolha a obra (ou obra e etapa) quando quiser, na nota ou em lote: marque as linhas na tabela e aplique o centro de uma vez.", "O campo Fornecedor do + Total do dia sugere as concreteiras cadastradas no Financeiro."]],

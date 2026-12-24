@@ -19,6 +19,18 @@ function psUltimas(linhas) {
   return r;
 }
 
+// separa o prefixo "OBRA EXTERNA" do texto livre da observação
+const partesObs = v => { const m = /^OBRA EXTERNA(?:\s*—\s*)?/i.exec(v); return m ? [true, v.slice(m[0].length)] : [false, v]; };
+
+// Falta abonada só pode ser salva com a justificativa na observação (regra do usuário, 24/12/2026).
+const PS_ABONADA = "FALTA ABONADA";
+const psAbonada = r => [r["MANHÃ"], r.TARDE].includes(PS_ABONADA);
+// a observação padrão do cadastro e a marca de obra externa entram sozinhas: não valem como justificativa
+function psSemJustificativa(r, padrao) {
+  const livre = v => partesObs(String(v || ""))[1].trim(), obs = livre(r["OBSERVAÇÃO"]);
+  return psAbonada(r) && (!/\p{L}{3}/u.test(obs) || obs === livre(padrao));
+}
+
 let psAtencao = null; // nome -> { motivo, por, em }; null = quem está logado não usa bandeiras (ou o SQL ainda não foi rodado)
 let psDoDia = {}, psDeHoje = {}; // última situação antes do dia do Apontamento / até hoje, para os cartões de Equipes
 
@@ -113,3 +125,4 @@ function psLigarBarra() {
   new MutationObserver(pedir).observe($("#app"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
   document.body.append(barra);
 }
+if (typeof module !== "undefined") module.exports = { psSemJustificativa };
